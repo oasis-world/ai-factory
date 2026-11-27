@@ -1,10 +1,12 @@
 import { MODULES, type FactoryModule } from '../lib/modules'
+import { pathTo } from '../lib/router'
 import { Icon } from './Icon'
+import { RouteLink } from './RouteLink'
 
 function FlowCard({ module, full = false }: { module: FactoryModule; full?: boolean }) {
   return (
-    <a
-      href={`#/${module.id}`}
+    <RouteLink
+      to={pathTo(module.id)}
       className={`flow-card tone-${module.tone}${full ? ' flow-full' : ''}`}
       aria-label={`进入 ${module.name}`}
     >
@@ -13,7 +15,7 @@ function FlowCard({ module, full = false }: { module: FactoryModule; full?: bool
       <span className="flow-sub">{module.sub}</span>
       {full && <span className="flow-desc">{module.desc}</span>}
       <span className="flow-enter">进入 →</span>
-    </a>
+    </RouteLink>
   )
 }
 
@@ -30,6 +32,8 @@ export function FactoryMap() {
   return (
     <section className="factory-map">
       <FlowCard module={MODULES.manager} full />
+      <FlowArrow />
+      <FlowCard module={MODULES.studio} full />
       <FlowArrow />
       <div className="flow-grid">
         <FlowCard module={MODULES.game} />

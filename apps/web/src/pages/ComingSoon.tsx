@@ -1,5 +1,6 @@
 import { getModule } from '../lib/modules'
 import { Icon } from '../components/Icon'
+import { RouteLink } from '../components/RouteLink'
 import '../styles/home.css'
 
 export default function ComingSoon({ id }: { id: string }) {
@@ -7,9 +8,9 @@ export default function ComingSoon({ id }: { id: string }) {
   return (
     <main className="page-shell">
       <div className="page-head">
-        <a className="back-link" href="#/">
+        <RouteLink className="back-link" to="/">
           <Icon name="back" size={16} /> 返回首页
-        </a>
+        </RouteLink>
       </div>
       <section className={`panel soon-panel tone-${module.tone}`}>
         <span className="flow-icon"><Icon name={module.icon} size={44} /></span>
@@ -20,7 +21,7 @@ export default function ComingSoon({ id }: { id: string }) {
           该生产线尚未接入。当前原型先完成 AI Factory Manager 的
           「拆解 → 分配 → 执行 → 检查」流程。
         </p>
-        <a className="btn" href="#/manager">前往 AI Factory Manager</a>
+        <RouteLink className="btn" to="/manager">前往 AI Factory Manager</RouteLink>
       </section>
     </main>
   )

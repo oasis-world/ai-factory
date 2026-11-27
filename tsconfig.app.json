@@ -10,6 +10,11 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
+    "paths": {
+      "@prompt-engine": ["./services/prompt-engine/index.ts"],
+      "@prompt-engine/*": ["./services/prompt-engine/*"],
+      "@prompt-types": ["./packages/shared/prompt-types/index.ts"]
+    },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
@@ -22,5 +27,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["apps/web/src", "services", "packages/shared"]
 }

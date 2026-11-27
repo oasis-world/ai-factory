@@ -1,0 +1,143 @@
+.studio-shell { max-width: 1180px; }
+.studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.studio-form { padding: 22px 24px; }
+.studio-form-head { margin-bottom: 18px; }
+.field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #3e4744;
+  margin: 14px 0 0;
+}
+.field-label select,
+.field-label input,
+.textarea-wrap textarea,
+.preview-field textarea,
+.prompt-output textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfc;
+  padding: 10px 12px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field-label select:focus,
+.field-label input:focus,
+.textarea-wrap textarea:focus,
+.preview-field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(47, 110, 100, 0.1);
+}
+.textarea-wrap { position: relative; }
+.textarea-wrap textarea { padding-right: 40px; resize: vertical; line-height: 1.7; }
+.studio-clear { top: 12px; right: 10px; transform: none; }
+
+.studio-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.style-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+.style-chip {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 9px;
+  padding: 8px 4px;
+  font-size: 12px;
+  color: #4b5551;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.style-chip.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.studio-row, .studio-model-row { display: flex; gap: 12px; align-items: flex-end; }
+.studio-row .field-label, .studio-model-row .field-label { flex: 1; }
+.studio-model-row { margin-top: 14px; }
+.studio-model-row select { font-size: 12px; }
+.studio-submit { width: 100%; margin-top: 18px; }
+.studio-error {
+  background: #fdeceb;
+  color: #a33e37;
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 14px 0 0;
+}
+
+.studio-preview { padding: 22px 24px; }
+.preview-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.preview-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.preview-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+.preview-field textarea { min-height: 60px; resize: vertical; line-height: 1.6; }
+.preview-field:nth-child(6) { grid-column: 1 / -1; }
+.prompt-output {
+  margin-top: 18px;
+  border: 1px solid #cfe0d9;
+  background: #f4faf7;
+  border-radius: 14px;
+  padding: 14px;
+}
+.prompt-output-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.prompt-output-head h3 { font-size: 13px; margin: 0; }
+.prompt-actions { display: flex; gap: 6px; }
+.prompt-output textarea { margin-top: 10px; background: #fff; line-height: 1.7; resize: vertical; }
+.prompt-meta { font-size: 11px; color: var(--muted); margin: 8px 0 0; }
+
+.preview-empty {
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+  padding: 20px;
+}
+.preview-empty h2 { font-size: 18px; margin: 0; color: var(--text); }
+.preview-empty p { max-width: 420px; margin: 0; }
+.preview-empty .studio-error { max-width: 460px; }
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #d9e7e1;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 960px) {
+  .studio-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .style-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .preview-fields { grid-template-columns: 1fr; }
+  .preview-field:nth-child(6) { grid-column: auto; }
+}
+@media (hover: none), (pointer: coarse) {
+  .style-chip:hover { border-color: var(--line); background: #fff; color: #4b5551; }
+  .style-chip.selected:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+}

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Icon } from '../components/Icon'
+import { RouteLink } from '../components/RouteLink'
 import { TaskComposer } from '../components/TaskComposer'
 import { TaskDetail } from '../components/TaskDetail'
 import { TaskList } from '../components/TaskList'
 import { useTasks } from '../lib/useTasks'
 import '../styles/manager.css'
+import '../styles/manager-list.css'
 
 export default function ManagerPage() {
   const store = useTasks()
@@ -24,9 +26,9 @@ export default function ManagerPage() {
     <main className="page-shell manager-shell">
       <header className="page-head manager-head">
         <div>
-          <a className="back-link" href="#/">
+          <RouteLink className="back-link" to="/">
             <Icon name="back" size={16} /> 返回首页
-          </a>
+          </RouteLink>
           <div className="page-kicker">AI Factory Manager</div>
           <h1 className="page-title">任务管理中心</h1>
           <p className="page-subtitle">

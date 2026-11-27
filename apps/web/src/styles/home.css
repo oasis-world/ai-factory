@@ -101,6 +101,7 @@
 .tone-blue { background: #e9edfa; }
 .tone-violet { background: #f4ecfb; }
 .tone-cream { background: #fbf4e6; }
+.tone-peach { background: #fdf0e8; }
 .tone-white { background: #fff; border-color: var(--line); }
 
 .flow-full { min-height: 200px; padding: 30px 20px; }

@@ -13,18 +13,20 @@ Today it produces game assets; tomorrow the same architecture can produce comics
 ```mermaid
 flowchart TD
     M["AI Factory Manager<br/>Codex / Claude Code / local agents<br/>understand · decompose · assign · review"]
+    S["Prompt Studio / Prompt Engine<br/>Chinese idea · style · structured English prompt"]
     G["Game Factory<br/>SpriteKiln"]
     V["Video Factory<br/>FlixML / Spool"]
     C["Comic Factory<br/>Comic Pipeline"]
     W["ComfyUI + MCP + Workflow Engine<br/>unified model calls · workflows · queue · status · retries"]
     A["Unified Asset Library<br/>management · versioning · QA · metadata · export"]
 
-    M --> G & V & C --> W --> A
+    M --> S --> G & V & C --> W --> A
 ```
 
 ## What the platform is made of
 
 - 🧠 **AI Factory Manager** — Codex / Claude Code / local agents understand a request, break it into steps, assign each step to a production line, and review the results. This is the first module under active development.
+- ✍️ **Prompt Studio / Prompt Engine** — a Chinese idea + art style becomes a structured, editable English image prompt. The engine is provider-agnostic: Ollama / Qwen3 today, cloud LLMs later without rewriting.
 - 🎮 **Game Factory** — SpriteKiln: character sprites, tiles, UI and animation frames for games.
 - 🎬 **Video Factory** — FlixML / Spool: short dramas, ads and promotional video.
 - 📚 **Comic Factory** — Comic Pipeline: panels, pages and serialized comics.
@@ -49,24 +51,36 @@ npm run lint    # ESLint
 
 Open the dev URL to see the factory map on the home page. Click **AI Factory Manager** to try the working prototype: describe a task, decompose it into steps, assign pipelines, simulate execution, then review each result.
 
+For **Prompt Studio**, install Ollama and pull a model first (`ollama pull qwen3:8b`, then `ollama serve`). The dev server proxies `/ollama` to `http://127.0.0.1:11434`, so the browser can call the local model without CORS issues. Pick a model in the Studio, describe your idea in Chinese, choose a style, and generate. Set `VITE_OLLAMA_BASE_URL` if your Ollama runs elsewhere.
+
 ## Repository layout
 
 ```
-docs/architecture.svg   # functional architecture diagram shown above
-supabase/schema.sql     # reference design: tasks / steps / runs / assets
-src/
-  lib/          # data layer and pure logic (no React)
-  components/   # reusable UI
-  pages/        # route pages (Home / Manager / Coming Soon)
-  styles/       # segmented CSS
-AGENTS.md       # rules for agents working in this repo
-ARCHITECTURE.md # design notes and planned architecture
+apps/web/                       # Vite + React web app
+  src/
+    lib/        # data layer and pure logic (no React)
+    components/ # reusable UI and page fragments
+    pages/      # Home / Manager / Prompt Studio / Coming Soon
+    styles/     # segmented CSS
+services/prompt-engine/         # provider-agnostic prompt engine
+  providers/ollama.ts           # local Ollama provider
+  prompts/                      # system prompt + expansion rules
+  schemas/image-prompt.ts       # JSON output schema and parser
+  composer/prompt-composer.ts   # final English prompt composition
+  index.ts                      # engine facade
+packages/shared/prompt-types/   # contracts shared by engine and UI
+docs/architecture.svg           # functional architecture diagram shown above
+supabase/schema.sql             # reference design: tasks / steps / runs / assets
+AGENTS.md                       # rules for agents working in this repo
+ARCHITECTURE.md                 # design notes and planned architecture
 ```
 
 ## Roadmap
 
 - [x] Factory map home page with clickable module cards
 - [x] AI Factory Manager prototype (decompose → assign → execute → review)
+- [x] Prompt Engine (Ollama provider, JSON schema, composer) + Prompt Studio UI
+- [ ] ComfyUI hand-off: submit the final prompt to the MiniMax H3 Image workflow
 - [ ] Workflow Engine: unified queue, run state, retry and ComfyUI/MCP adapters
 - [ ] Unified Asset Library: versions, QA, metadata, export
 - [ ] Real production lines: SpriteKiln / FlixML·Spool / Comic Pipeline

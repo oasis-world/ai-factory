@@ -18,6 +18,14 @@ export const MODULES: Record<string, FactoryModule> = {
     icon: 'robot',
     tone: 'mint',
   },
+  studio: {
+    id: 'studio',
+    name: 'Prompt Studio',
+    sub: 'Prompt Engine · Ollama / Qwen3',
+    desc: '中文创意 → 艺术风格 → 结构化英文 Prompt',
+    icon: 'spark',
+    tone: 'peach',
+  },
   game: {
     id: 'game',
     name: 'Game Factory',

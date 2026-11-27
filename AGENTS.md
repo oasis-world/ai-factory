@@ -60,7 +60,9 @@
 
 ## 结构速览
 
-- `src/lib/` — 数据层与纯逻辑（不依赖 React）。
-- `src/components/` — UI 组件；`src/pages/` — 路由页面；`src/styles/` — 按段拆分的 CSS。
+- `apps/web/src/lib/` — 数据层与纯逻辑（不依赖 React）；`components/` — UI；`pages/` — 路由页面；`styles/` — 分段 CSS。
+- `services/prompt-engine/` — 提示词引擎：`providers/`（本地 Ollama，以后可加云端 LLM）、`prompts/`（提示词规则）、`schemas/`（JSON 输出结构）、`composer/`（最终英文 Prompt）。
+- `packages/shared/prompt-types/` — Engine 与 UI 共享的类型契约；改数据结构时三处同步。
+- Vite 把 `/ollama` 代理到 `http://127.0.0.1:11434`；模型密钥与服务端逻辑不进前端 `VITE_` 变量。
 - `supabase/schema.sql` — 数据库结构（唯一真实来源）。
 - `.env.local`（不入库）— 后续接入 Supabase / 模型服务时见 `.env.local.example`。
