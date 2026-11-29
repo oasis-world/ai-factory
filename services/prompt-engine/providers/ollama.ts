@@ -111,7 +111,7 @@ export function createOllamaChatProvider(options: OllamaOptions = {}): LLMProvid
           prompt,
           stream: false,
           think: false,
-          ...(opts.jsonMode ? { format: 'json' } : {}),
+          ...(opts.jsonSchema ? { format: opts.jsonSchema } : opts.jsonMode ? { format: 'json' } : {}),
           options: {
             temperature: opts.temperature ?? 0.85,
             num_predict: opts.maxTokens ?? TOKEN_BUDGET.default,

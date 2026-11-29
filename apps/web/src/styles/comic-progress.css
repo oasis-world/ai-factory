@@ -6,7 +6,22 @@
   padding: 12px 14px;
 }
 .gen-progress-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12px; }
+.gen-progress-info { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .gen-progress-head span { color: var(--muted); }
+.gen-stop {
+  flex-shrink: 0;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #000;
+  border-radius: 6px;
+  background: #000;
+  color: #fff;
+}
+.gen-stop:hover { background: #222; border-color: #222; color: #fff; }
 .gen-progress-track {
   margin-top: 9px;
   height: 8px;
@@ -24,3 +39,7 @@
 }
 @keyframes gen { to { background-position: -200% 0; } }
 .gen-progress-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+
+@media (hover: none), (pointer: coarse) {
+  .gen-stop:hover { background: #000; border-color: #000; color: #fff; }
+}

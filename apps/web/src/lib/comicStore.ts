@@ -32,6 +32,24 @@ export interface ComicPage {
   provider: string
 }
 
+export interface ComicPanelPrompt {
+  id: string
+  panelId: string
+  subject: string
+  composition: string
+  style: string
+  lighting: string
+  colorPalette: string
+  details: string[]
+  negativePrompt: string
+  englishPrompt: string
+  status: 'review' | 'approved'
+  version: number
+  createdAt: number
+  model: string
+  provider: string
+}
+
 export interface ComicProject {
   id: string
   title: string
@@ -40,6 +58,7 @@ export interface ComicProject {
   createdAt: number
   segments: ComicSegment[]
   pages: ComicPage[]
+  prompts: ComicPanelPrompt[]
 }
 
 export interface S2Layout {
@@ -72,7 +91,9 @@ export function loadProjects(): ComicProject[] {
     const parsed: unknown = raw ? JSON.parse(raw) : []
     if (!Array.isArray(parsed)) return []
     return (parsed as ComicProject[]).map((project) => ({
-      ...project, pages: Array.isArray(project.pages) ? project.pages : [],
+      ...project,
+      pages: Array.isArray(project.pages) ? project.pages : [],
+      prompts: Array.isArray(project.prompts) ? project.prompts : [],
     }))
   } catch {
     return []
@@ -101,4 +122,10 @@ export function tailText(project: ComicProject, max = 900): string {
 
 export function approvedPages(project: ComicProject): ComicPage[] {
   return project.pages.filter((page) => page.status === 'approved')
+}
+
+/** Drop prompts whose panel was removed by an S2 regeneration or layout change. */
+export function prunePrompts(pages: ComicPage[], prompts: ComicPanelPrompt[]): ComicPanelPrompt[] {
+  const ids = new Set(pages.flatMap((page) => page.panels.map((panel) => panel.id)))
+  return prompts.filter((prompt) => ids.has(prompt.panelId))
 }

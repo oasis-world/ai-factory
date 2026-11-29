@@ -92,8 +92,8 @@ run:    queued ─> running ─> succeeded | failed ─(attempt < max_attempts)�
 
 ## 八、当前原型与后续路径
 
-当前原型：首页功能图 → Manager 拆解/分配/执行/检查 → Comic Factory 流水线卡片（漫画项目 → 模型调用 → 故事大纲 → 正文 S1 → 分页分格 S2，localStorage）→ 隐藏的 Prompt Engine。
-后续：Comic S3 每格提示词（复用 Prompt Engine）→ S4 ComfyUI 出图 → S5 分页合成 → S6 导出；随后接入 Supabase、Workflow Engine 与 Asset Library。
+当前原型：首页功能图 → Manager 拆解/分配/执行/检查 → Comic Factory 流水线卡片（漫画项目 → 模型调用 → 故事大纲 → 正文 S1 → 分页分格 S2 → 分镜提示词 S3，localStorage）→ 隐藏的 Prompt Engine。S3 通过 `LLMProvider → PromptProvider` 桥接复用 Prompt Engine 的扩展、schema 校验与英文 Composer；只有 S2 已通过的页面才进入 S3，只有通过的提示词才进入 S4。
+后续：S4 ComfyUI 出图 → S5 分页合成 → S6 导出；随后接入 Supabase、Workflow Engine 与 Asset Library。
 
 ## 九、开发规约
 

@@ -8,6 +8,8 @@ const LABELS: Record<ComicLogEntry['operation'], string> = {
   's1-regenerate': '重新生成',
   's2-paginate': '生成分页分格',
   's2-regenerate': '重新分页',
+  's3-prompts': '生成分镜提示词',
+  's3-regenerate': '重生成单格提示词',
 }
 
 interface Props {

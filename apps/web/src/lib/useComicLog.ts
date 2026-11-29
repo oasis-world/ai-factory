@@ -6,7 +6,8 @@ const MAX_ENTRIES = 200
 export interface ComicLogEntry {
   id: string
   at: number
-  operation: 'outline-polish' | 's1-expand' | 's1-regenerate' | 's2-paginate' | 's2-regenerate'
+  operation: 'outline-polish' | 's1-expand' | 's1-regenerate'
+    | 's2-paginate' | 's2-regenerate' | 's3-prompts' | 's3-regenerate'
   mode?: 'start' | 'continue'
   provider: string
   model: string

@@ -49,11 +49,13 @@ npm run build   # tsc + vite build
 npm run lint    # ESLint
 ```
 
-打开开发地址即可看到首页功能图。点击 **AI Factory Manager** 体验任务原型；点击 **Comic Factory** 进入我们自研的漫画工作台，五个流水线卡片从左到右依次是漫画项目、模型调用、故事大纲、正文（S1）与分页分格（S2）。本地生成需保持 `ollama serve` 运行，开发服务器把 `/ollama` 代理到 `127.0.0.1:11434`，自动识别 `qwen3:8b`、`qwen3:14b`、`qwen3.8:latest` 三个模型。云端生成切到 **Gemma 4** 并填 Gemini API Key（自托管原型存在本地，上线必须移到服务端）。
+打开开发地址即可看到首页功能图。点击 **AI Factory Manager** 体验任务原型；点击 **Comic Factory** 进入我们自研的漫画工作台，六个流水线卡片从左到右依次是漫画项目、模型调用、故事大纲、正文（S1）、分页分格（S2）与分镜提示词（S3）。本地生成需保持 `ollama serve` 运行，开发服务器把 `/ollama` 代理到 `127.0.0.1:11434`，自动识别 `qwen3:8b`、`qwen3:14b`、`qwen3.8:latest` 三个模型。云端生成切到 **Gemma 4** 并填 Gemini API Key（自托管原型存在本地，上线必须移到服务端）。
 
 Comic Factory S1：新建中文大纲项目 → 润色大纲 → 生成正文 → 逐段通过/编辑/重生成。只有通过的段落才计入小说全文。删除段落需原地确认，不会误删。
 
 Comic Factory S2：以 S1 已通过的正文为输入，让模型输出严格 JSON 的分页分格结果（版式 single / stack2 / stack3 / grid4，每格含旁白、对白、画面提示与画面比例）。页面以页面缩略图预览分格，可切换版式、编辑文案、逐页通过审核；重新分页会产生新版本。只有通过的页面才进入 S3 的输入。
+
+Comic Factory S3：以 S2 已通过的页面为输入，把每格的画面提示、正文片段与对白交给隐藏的 Prompt Engine 扩展成结构化图像 Prompt，再由 Composer 拼成英文提示词。可选择画面风格（动漫/电影感/水彩等），逐格编辑、复制、通过审核或单独重新生成；修改 S2 分格会让对应提示词退回待审核。只有通过的提示词才进入未来的 S4 逐格出图。
 
 页面提供大纲/段落一键复制、按历史调用（首次用模型经验值）估算耗时的进度条，以及「查看调用日志」按钮（记录时间、模型、耗时、token）。大纲输入框按用户要求去掉了清空 × 按钮。Gemma 4 的 `<thought>` 思考块会在本地剥除；请求里不传 `reasoning_effort`（Gemini 会返回 400）。
 
@@ -71,9 +73,11 @@ services/prompt-engine/         # 隐藏的共享提示词引擎
   prompts/ schemas/ composer/   # 图像提示词资产
 services/comic-factory/         # 我们自研的 S1→S6 漫画流水线
   providers/openai-compatible.ts # Gemma 4 / 任意 OpenAI 兼容端点
+  providers/llm-as-prompt-provider.ts # LLMProvider → PromptProvider 桥接
   prompts/s1.md, s2.md, outline.md # 自写、版本化的提示词模板
   stages/s1.ts                  # 大纲润色 + 中文正文扩写
   stages/s2.ts                  # JSON 分页分格 + 结构校验
+  stages/s3.ts                  # 复用 Prompt Engine 生成每格提示词
   scripts/eval-s1.mjs           # 8B / 14B / 27B 同题对比
 packages/shared/
   prompt-types/                 # 图像 Prompt 契约
@@ -93,7 +97,7 @@ ARCHITECTURE.md                 # 设计说明与规划架构
 - [x] Prompt Engine 转为隐藏的共享服务（首页移除 Prompt Studio 卡片）
 - [x] Comic Factory S1：中文大纲润色 + 正文分段与审核门
 - [x] Comic Factory S2：分页分格（JSON 输出 + 版式预览 + 审核门）
-- [ ] Comic Factory S3：每格提示词（复用 Prompt Engine）
+- [x] Comic Factory S3：每格提示词（复用 Prompt Engine）
 - [ ] ComfyUI 对接：把最终 Prompt 提交给 MiniMax H3 Image 工作流
 - [ ] Workflow Engine：统一队列、运行状态、重试、ComfyUI/MCP 适配器
 - [ ] Unified Asset Library：版本、质量审核、元数据、导出

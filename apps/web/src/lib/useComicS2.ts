@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { createS2Engine } from '@comic'
 import type { LLMProvider } from '@llm'
 import {
-  newId, novelText, layoutSlots,
+  newId, novelText, layoutSlots, prunePrompts,
   type ComicPage, type ComicPanel, type ComicProject, type PanelShape,
 } from './comicStore'
 import type { ComicLogEntry } from './useComicLog'
@@ -78,7 +78,9 @@ export function useComicS2(base: S2Base) {
         status: 'review', version, createdAt: Date.now(),
         model: result.model, provider: result.provider,
       }))
-      update(projects.map((item) => item.id === project.id ? { ...item, pages } : item))
+      update(projects.map((item) => item.id === project.id
+        ? { ...item, pages, prompts: prunePrompts(pages, item.prompts) }
+        : item))
       addLog({
         operation, provider: providerId, model, durationMs: result.durationMs,
         promptTokens: result.usage.promptTokens, completionTokens: result.usage.completionTokens,
@@ -142,28 +144,29 @@ export function useComicS2(base: S2Base) {
                 panels: page.panels.map((panel) => panel.id === panelId ? { ...panel, ...patch } : panel),
               }
             : page),
+          prompts: project.prompts.map((prompt) =>
+            prompt.panelId === panelId ? { ...prompt, status: 'review' as const } : prompt),
         }
       : project))
   }, [projects, update])
 
   const setPageLayout = useCallback((projectId: string, pageId: string, layout: string) => {
     const slots = layoutSlots(layout)
-    update(projects.map((project) => project.id === projectId
-      ? {
-          ...project,
-          pages: project.pages.map((page) => {
-            if (page.id !== pageId) return page
-            const panels: ComicPanel[] = [...page.panels]
-            while (panels.length < slots) {
-              panels.push({ id: newId(), text: '', dialogue: '', note: '（待补充画面）', shape: 'wide' })
-            }
-            return {
-              ...page, layout, panels: panels.slice(0, slots),
-              status: 'review' as const, version: page.version + 1,
-            }
-          }),
+    update(projects.map((project) => {
+      if (project.id !== projectId) return project
+      const pages = project.pages.map((page) => {
+        if (page.id !== pageId) return page
+        const panels: ComicPanel[] = [...page.panels]
+        while (panels.length < slots) {
+          panels.push({ id: newId(), text: '', dialogue: '', note: '（待补充画面）', shape: 'wide' })
         }
-      : project))
+        return {
+          ...page, layout, panels: panels.slice(0, slots),
+          status: 'review' as const, version: page.version + 1,
+        }
+      })
+      return { ...project, pages, prompts: prunePrompts(pages, project.prompts) }
+    }))
   }, [projects, update])
 
   return {

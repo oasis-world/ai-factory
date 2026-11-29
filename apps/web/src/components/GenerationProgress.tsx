@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Icon } from './Icon'
 import '../styles/comic-progress.css'
 
 interface Props {
@@ -27,10 +28,20 @@ export function GenerationProgress({ label, estimateMs, onStop }: Props) {
   return (
     <div className="gen-progress" role="status" aria-live="polite">
       <div className="gen-progress-head">
-        <strong>{label}</strong>
-        <span>预计约 {seconds}s · 基于历史调用</span>
+        <div className="gen-progress-info">
+          <strong>{label}</strong>
+          <span>预计约 {seconds}s · 基于历史调用</span>
+        </div>
         {onStop && (
-          <button type="button" className="btn small ghost" onClick={onStop}>停止生成</button>
+          <button
+            type="button"
+            className="gen-stop"
+            aria-label="停止生成"
+            title="停止生成"
+            onClick={onStop}
+          >
+            <Icon name="stop" size={16} />
+          </button>
         )}
       </div>
       <div className="gen-progress-track">

@@ -5,7 +5,7 @@ import { estimateDuration } from './comicEstimate'
 import type { ComicLogEntry } from './useComicLog'
 
 /** Which pipeline card owns a piece of status information. */
-export type ComicScope = 'provider' | 'outline' | 'segments' | 'pages'
+export type ComicScope = 'provider' | 'outline' | 'segments' | 'pages' | 'prompts'
 
 interface Params {
   logs: ComicLogEntry[]

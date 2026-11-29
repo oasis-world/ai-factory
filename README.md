@@ -49,9 +49,13 @@ npm run build   # tsc + vite build
 npm run lint    # ESLint
 ```
 
-Open the dev URL to see the factory map. Click **AI Factory Manager** for the task prototype, or **Comic Factory** for S1. For local generation, keep `ollama serve` running; the dev server proxies `/ollama` to `127.0.0.1:11434`. Three local models are detected automatically (`qwen3:8b`, `qwen3:14b`, `qwen3.8:latest`). For cloud generation, switch to **Gemma 4** and enter a Gemini API key in the UI (self-hosted prototype stores it locally; production must keep it server-side).
+Open the dev URL to see the factory map. Click **AI Factory Manager** for the task prototype, or **Comic Factory** for the S1–S3 pipeline. For local generation, keep `ollama serve` running; the dev server proxies `/ollama` to `127.0.0.1:11434`. Three local models are detected automatically (`qwen3:8b`, `qwen3:14b`, `qwen3.8:latest`). For cloud generation, switch to **Gemma 4** and enter a Gemini API key in the UI (self-hosted prototype stores it locally; production must keep it server-side).
 
 Comic Factory S1: create a project with a Chinese outline, polish it, generate prose, then approve / edit / regenerate each segment. Only approved segments feed the novel text for S2. The page also has one-click copy buttons, a progress bar with a time estimate from recent calls (or model defaults for the first run), and a local call log (time, model, duration, tokens) opened via **查看调用日志**. The outline field has no clear× button. Gemma 4's `<thought>` blocks are stripped locally (we do not send `reasoning_effort` — Gemini rejects it with HTTP 400).
+
+Comic Factory S2: paginate the approved prose into strict-JSON pages and panels (layouts single / stack2 / stack3 / grid4). Pages can be re-laid-out, edited and approved one by one; only approved pages enter S3.
+
+Comic Factory S3: feed each approved panel's note / prose / dialogue into the hidden Prompt Engine to produce a structured image prompt, then compose the final English prompt. Pick an art style, edit or copy each result, approve it or regenerate a single panel. Editing an S2 panel sends its prompt back to review; only approved prompts are meant for the future S4 image stage.
 
 ## Repository layout
 
@@ -67,8 +71,11 @@ services/prompt-engine/         # hidden shared prompt engine
   prompts/ schemas/ composer/   # image prompt expansion assets
 services/comic-factory/         # our own S1→S6 pipeline
   providers/openai-compatible.ts # Google Gemma 4 / any OpenAI-compatible LLM
-  prompts/s1.md, outline.md     # versioned, self-authored prompt templates
+  providers/llm-as-prompt-provider.ts # LLMProvider → PromptProvider bridge
+  prompts/s1.md, s2.md, outline.md # versioned, self-authored prompt templates
   stages/s1.ts                  # outline polish + Chinese prose expansion
+  stages/s2.ts                  # strict-JSON pagination + validation
+  stages/s3.ts                  # per-panel prompts via the Prompt Engine
   scripts/eval-s1.mjs           # compare 8B / 14B / 27B on the same outline
 packages/shared/
   prompt-types/                 # image prompt contracts
@@ -87,8 +94,8 @@ ARCHITECTURE.md                 # design notes and planned architecture
 - [x] AI Factory Manager prototype (decompose → assign → execute → review)
 - [x] Prompt Engine as a hidden shared service (Prompt Studio card removed)
 - [x] Comic Factory S1: Chinese outline polish + prose segments with review gates
-- [ ] Comic Factory S2: storyboard / panel splitting
-- [ ] Comic Factory S3: per-panel prompts (reusing Prompt Engine)
+- [x] Comic Factory S2: storyboard / panel splitting
+- [x] Comic Factory S3: per-panel prompts (reusing Prompt Engine)
 - [ ] ComfyUI hand-off: submit the final prompt to the MiniMax H3 Image workflow
 - [ ] Workflow Engine: unified queue, run state, retry and ComfyUI/MCP adapters
 - [ ] Unified Asset Library: versions, QA, metadata, export

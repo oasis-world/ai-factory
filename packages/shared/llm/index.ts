@@ -11,6 +11,8 @@ export interface LLMOptions {
   maxTokens?: number
   /** Ask the provider to constrain output to valid JSON (Ollama supports this). */
   jsonMode?: boolean
+  /** Structured-output schema, forwarded by the Prompt Engine bridge. */
+  jsonSchema?: object
   /** Allows the UI to cancel an in-flight model call. */
   signal?: AbortSignal
 }
@@ -23,6 +25,7 @@ export const TOKEN_BUDGET = {
   outlinePolish: 8192,
   proseExpand: 8192,
   paginate: 8192,
+  s3Prompt: 8192,
   default: 8192,
 } as const
 
