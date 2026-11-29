@@ -11,6 +11,8 @@ export default defineConfig({
     alias: {
       '@prompt-engine': fromRoot('./services/prompt-engine'),
       '@prompt-types': fromRoot('./packages/shared/prompt-types'),
+      '@llm': fromRoot('./packages/shared/llm'),
+      '@comic': fromRoot('./services/comic-factory'),
     },
   },
   server: {

@@ -1,0 +1,26 @@
+.gen-progress {
+  margin-top: 14px;
+  border: 1px solid #cfe0d9;
+  background: #f4faf7;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.gen-progress-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12px; }
+.gen-progress-head span { color: var(--muted); }
+.gen-progress-track {
+  margin-top: 9px;
+  height: 8px;
+  border-radius: 999px;
+  background: #dfeae5;
+  overflow: hidden;
+}
+.gen-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5b9c8c, var(--accent), #7fb8a8, var(--accent));
+  background-size: 200% 100%;
+  animation: gen shimmer 1.4s linear infinite;
+  transition: width 0.2s ease-out;
+}
+@keyframes gen { to { background-position: -200% 0; } }
+.gen-progress-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); }

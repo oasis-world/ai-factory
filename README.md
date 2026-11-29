@@ -13,10 +13,10 @@ Today it produces game assets; tomorrow the same architecture can produce comics
 ```mermaid
 flowchart TD
     M["AI Factory Manager<br/>Codex / Claude Code / local agents<br/>understand · decompose · assign · review"]
-    S["Prompt Studio / Prompt Engine<br/>Chinese idea · style · structured English prompt"]
+    S["Prompt Engine (internal, hidden)<br/>shared LLM service for comic / game / video"]
     G["Game Factory<br/>SpriteKiln"]
     V["Video Factory<br/>FlixML / Spool"]
-    C["Comic Factory<br/>Comic Pipeline"]
+    C["Comic Factory<br/>S1: Chinese outline → prose"]
     W["ComfyUI + MCP + Workflow Engine<br/>unified model calls · workflows · queue · status · retries"]
     A["Unified Asset Library<br/>management · versioning · QA · metadata · export"]
 
@@ -26,10 +26,10 @@ flowchart TD
 ## What the platform is made of
 
 - 🧠 **AI Factory Manager** — Codex / Claude Code / local agents understand a request, break it into steps, assign each step to a production line, and review the results. This is the first module under active development.
-- ✍️ **Prompt Studio / Prompt Engine** — a Chinese idea + art style becomes a structured, editable English image prompt. The engine is provider-agnostic: Ollama / Qwen3 today, cloud LLMs later without rewriting.
+- ✍️ **Prompt Engine** — a hidden internal service (the Prompt Studio card is no longer on the home page). It provides provider-agnostic LLM calls for Comic Factory S1 (outline polish, Chinese prose) and later game/video prompt work. Cloud Gemma 4 and local Ollama plug into the same contract.
 - 🎮 **Game Factory** — SpriteKiln: character sprites, tiles, UI and animation frames for games.
 - 🎬 **Video Factory** — FlixML / Spool: short dramas, ads and promotional video.
-- 📚 **Comic Factory** — Comic Pipeline: panels, pages and serialized comics.
+- 📚 **Comic Factory** — our own S1→S6 pipeline, independent of third-party GPL code. S1 is implemented: Chinese outline → reviewable prose segments, with local Ollama or cloud Gemma 4. S2–S6 are next.
 - ⚙️ **ComfyUI + MCP + Workflow Engine** — one interface for model calls and workflow execution, with a shared queue, task state, and automatic error retry. New models/workflows plug in per production line.
 - 🗂️ **Unified Asset Library** — one home for all outputs: asset management, version control, quality review, metadata and export.
 
@@ -49,37 +49,46 @@ npm run build   # tsc + vite build
 npm run lint    # ESLint
 ```
 
-Open the dev URL to see the factory map on the home page. Click **AI Factory Manager** to try the working prototype: describe a task, decompose it into steps, assign pipelines, simulate execution, then review each result.
+Open the dev URL to see the factory map. Click **AI Factory Manager** for the task prototype, or **Comic Factory** for S1. For local generation, keep `ollama serve` running; the dev server proxies `/ollama` to `127.0.0.1:11434`. Three local models are detected automatically (`qwen3:8b`, `qwen3:14b`, `qwen3.8:latest`). For cloud generation, switch to **Gemma 4** and enter a Gemini API key in the UI (self-hosted prototype stores it locally; production must keep it server-side).
 
-For **Prompt Studio**, install Ollama and pull a model first (`ollama pull qwen3:8b`, then `ollama serve`). The dev server proxies `/ollama` to `http://127.0.0.1:11434`, so the browser can call the local model without CORS issues. Pick a model in the Studio, describe your idea in Chinese, choose a style, and generate. Set `VITE_OLLAMA_BASE_URL` if your Ollama runs elsewhere.
+Comic Factory S1: create a project with a Chinese outline, polish it, generate prose, then approve / edit / regenerate each segment. Only approved segments feed the novel text for S2. The page also has one-click copy buttons, a progress bar with a time estimate from recent calls (or model defaults for the first run), and a local call log (time, model, duration, tokens) opened via **查看调用日志**. The outline field has no clear× button. Gemma 4's `<thought>` blocks are stripped locally (we do not send `reasoning_effort` — Gemini rejects it with HTTP 400).
 
 ## Repository layout
 
 ```
 apps/web/                       # Vite + React web app
   src/
-    lib/        # data layer and pure logic (no React)
-    components/ # reusable UI and page fragments
-    pages/      # Home / Manager / Prompt Studio / Coming Soon
+    lib/        # data layer and hooks (no UI)
+    components/ # reusable UI, including Comic Factory panels
+    pages/      # Home / Manager / Comic Factory / Coming Soon
     styles/     # segmented CSS
-services/prompt-engine/         # provider-agnostic prompt engine
-  providers/ollama.ts           # local Ollama provider
-  prompts/                      # system prompt + expansion rules
-  schemas/image-prompt.ts       # JSON output schema and parser
-  composer/prompt-composer.ts   # final English prompt composition
-  index.ts                      # engine facade
-packages/shared/prompt-types/   # contracts shared by engine and UI
+services/prompt-engine/         # hidden shared prompt engine
+  providers/ollama.ts           # local Ollama (image prompt + chat)
+  prompts/ schemas/ composer/   # image prompt expansion assets
+services/comic-factory/         # our own S1→S6 pipeline
+  providers/openai-compatible.ts # Google Gemma 4 / any OpenAI-compatible LLM
+  prompts/s1.md, outline.md     # versioned, self-authored prompt templates
+  stages/s1.ts                  # outline polish + Chinese prose expansion
+  scripts/eval-s1.mjs           # compare 8B / 14B / 27B on the same outline
+packages/shared/
+  prompt-types/                 # image prompt contracts
+  llm/                          # shared LLMProvider contract
 docs/architecture.svg           # functional architecture diagram shown above
 supabase/schema.sql             # reference design: tasks / steps / runs / assets
 AGENTS.md                       # rules for agents working in this repo
 ARCHITECTURE.md                 # design notes and planned architecture
 ```
 
+> Prompt Studio is intentionally hidden from the home page; Prompt Engine is now a backend service used by Comic Factory and future factories.
+
 ## Roadmap
 
 - [x] Factory map home page with clickable module cards
 - [x] AI Factory Manager prototype (decompose → assign → execute → review)
-- [x] Prompt Engine (Ollama provider, JSON schema, composer) + Prompt Studio UI
+- [x] Prompt Engine as a hidden shared service (Prompt Studio card removed)
+- [x] Comic Factory S1: Chinese outline polish + prose segments with review gates
+- [ ] Comic Factory S2: storyboard / panel splitting
+- [ ] Comic Factory S3: per-panel prompts (reusing Prompt Engine)
 - [ ] ComfyUI hand-off: submit the final prompt to the MiniMax H3 Image workflow
 - [ ] Workflow Engine: unified queue, run state, retry and ComfyUI/MCP adapters
 - [ ] Unified Asset Library: versions, QA, metadata, export

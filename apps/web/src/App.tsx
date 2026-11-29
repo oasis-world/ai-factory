@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ComicPage from './pages/ComicPage'
 import ComingSoon from './pages/ComingSoon'
 import Home from './pages/Home'
 import ManagerPage from './pages/ManagerPage'
@@ -19,6 +20,7 @@ export default function App() {
 
   if (route.page === 'manager') return <ManagerPage />
   if (route.page === 'studio') return <PromptStudioPage />
+  if (route.page === 'comic') return <ComicPage />
   if (route.page === 'soon') return <ComingSoon id={route.id} />
   return <Home />
 }

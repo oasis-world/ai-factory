@@ -1,0 +1,52 @@
+/** Provider contract shared by the hidden Prompt Engine and Comic Factory. */
+
+export interface ChatMessage {
+  role: 'system' | 'user' | 'assistant'
+  content: string
+}
+
+export interface LLMOptions {
+  model: string
+  temperature?: number
+  maxTokens?: number
+  /** Ask the provider to constrain output to valid JSON (Ollama supports this). */
+  jsonMode?: boolean
+  /** Allows the UI to cancel an in-flight model call. */
+  signal?: AbortSignal
+}
+
+/**
+ * Generous output budgets shared by every provider. Reasoning models can spend
+ * a large part of their output on hidden thinking, which we strip afterwards.
+ */
+export const TOKEN_BUDGET = {
+  outlinePolish: 8192,
+  proseExpand: 8192,
+  paginate: 8192,
+  default: 8192,
+} as const
+
+/** Ollama context window; must comfortably fit prompt + the output budget. */
+export const OLLAMA_CONTEXT_TOKENS = 16384
+
+export interface LLMUsage {
+  promptTokens?: number
+  completionTokens?: number
+  totalTokens?: number
+}
+
+export interface LLMResult {
+  text: string
+  usage: LLMUsage
+}
+
+/**
+ * Minimal text-generation contract. Local Ollama, Google Gemini and any other
+ * OpenAI-compatible endpoint implement this the same way.
+ */
+export interface LLMProvider {
+  id: string
+  label: string
+  listModels(): Promise<string[]>
+  chat(messages: ChatMessage[], options: LLMOptions): Promise<LLMResult>
+}

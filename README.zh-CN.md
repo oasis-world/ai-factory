@@ -13,10 +13,10 @@
 ```mermaid
 flowchart TD
     M["AI Factory Manager<br/>Codex / Claude Code / 本地 Agent<br/>理解任务 · 拆解任务 · 分配生产线 · 检查结果"]
-    S["Prompt Studio / Prompt Engine<br/>中文创意 · 艺术风格 · 结构化英文 Prompt"]
+    S["Prompt Engine（隐藏的内部服务）<br/>为漫画 / 游戏 / 视频提供统一 LLM 服务"]
     G["Game Factory<br/>SpriteKiln"]
     V["Video Factory<br/>FlixML / Spool"]
-    C["Comic Factory<br/>Comic Pipeline"]
+    C["Comic Factory<br/>S1：中文大纲 → 正文"]
     W["ComfyUI + MCP + Workflow Engine<br/>统一模型调用 · 工作流执行 · 队列 · 任务状态 · 错误重试"]
     A["Unified Asset Library<br/>统一素材管理 · 版本控制 · 质量审核 · 元数据 · 导出"]
 
@@ -26,10 +26,10 @@ flowchart TD
 ## 平台由哪些部分组成
 
 - 🧠 **AI Factory Manager** —— Codex / Claude Code / 本地 Agent：理解任务、拆解任务、分配生产线、检查结果。当前优先开发这个模块。
-- ✍️ **Prompt Studio / Prompt Engine** —— 中文创意 + 艺术风格 → 结构化、可编辑的英文图像 Prompt。Engine 与 Provider 解耦：当前用本地 Ollama / Qwen3，以后换云端 LLM 不用重写。
+- ✍️ **Prompt Engine（隐藏的内部服务）** —— 首页已隐藏 Prompt Studio 卡片。Engine 为 Comic Factory S1（大纲润色、中文正文）以及未来的游戏/视频产线提供统一的 LLM 调用能力，本地 Ollama 与云端 Gemma 4 共用同一套 Provider 契约。
 - 🎮 **Game Factory** —— SpriteKiln：游戏角色 sprite、图块、UI 与动画帧。
 - 🎬 **Video Factory** —— FlixML / Spool：短剧、广告与宣传视频。
-- 📚 **Comic Factory** —— Comic Pipeline：分镜、页面与连载漫画。
+- 📚 **Comic Factory** —— 我们**完全自研**的 S1→S6 流水线，不拿第三方 GPL 代码。S1 已完成：中文大纲 → 可审核的正文分段，支持本地 Ollama 或云端 Gemma 4；S2–S6 陆续开发。
 - ⚙️ **ComfyUI + MCP + Workflow Engine** —— 统一模型调用与工作流执行，共享队列、任务状态与错误重试；新模型/工作流按生产线插拔。
 - 🗂️ **Unified Asset Library** —— 统一素材管理、版本控制、质量审核、元数据、导出。
 
@@ -49,37 +49,51 @@ npm run build   # tsc + vite build
 npm run lint    # ESLint
 ```
 
-打开开发地址即可看到首页的功能板块图。点击 **AI Factory Manager** 可以体验当前原型：输入任务 → 拆解步骤 → 分配生产线 → 模拟执行 → 检查结果。
+打开开发地址即可看到首页功能图。点击 **AI Factory Manager** 体验任务原型；点击 **Comic Factory** 进入我们自研的漫画工作台，五个流水线卡片从左到右依次是漫画项目、模型调用、故事大纲、正文（S1）与分页分格（S2）。本地生成需保持 `ollama serve` 运行，开发服务器把 `/ollama` 代理到 `127.0.0.1:11434`，自动识别 `qwen3:8b`、`qwen3:14b`、`qwen3.8:latest` 三个模型。云端生成切到 **Gemma 4** 并填 Gemini API Key（自托管原型存在本地，上线必须移到服务端）。
 
-**Prompt Studio** 需要先安装 Ollama 并下载模型（如 `ollama pull qwen3:8b`，保持 `ollama serve` 运行）。开发服务器把 `/ollama` 代理到 `http://127.0.0.1:11434`，浏览器因此可以直接调用本地模型、不受 CORS 限制。在 Studio 里选择模型、输入中文创意、选风格，即可生成并编辑英文 Prompt。若 Ollama 跑在别的地址，可设置 `VITE_OLLAMA_BASE_URL`。
+Comic Factory S1：新建中文大纲项目 → 润色大纲 → 生成正文 → 逐段通过/编辑/重生成。只有通过的段落才计入小说全文。删除段落需原地确认，不会误删。
+
+Comic Factory S2：以 S1 已通过的正文为输入，让模型输出严格 JSON 的分页分格结果（版式 single / stack2 / stack3 / grid4，每格含旁白、对白、画面提示与画面比例）。页面以页面缩略图预览分格，可切换版式、编辑文案、逐页通过审核；重新分页会产生新版本。只有通过的页面才进入 S3 的输入。
+
+页面提供大纲/段落一键复制、按历史调用（首次用模型经验值）估算耗时的进度条，以及「查看调用日志」按钮（记录时间、模型、耗时、token）。大纲输入框按用户要求去掉了清空 × 按钮。Gemma 4 的 `<thought>` 思考块会在本地剥除；请求里不传 `reasoning_effort`（Gemini 会返回 400）。
 
 ## 目录结构
 
 ```
 apps/web/                       # Vite + React 前端
   src/
-    lib/        # 数据层与纯逻辑（不依赖 React）
-    components/ # 可复用 UI 与页面片段
-    pages/      # 首页 / Manager / Prompt Studio / 敬请期待
+    lib/        # 数据层与 Hooks
+    components/ # 可复用 UI，包括 Comic Factory 面板
+    pages/      # 首页 / Manager / Comic Factory / 敬请期待
     styles/     # 分段 CSS
-services/prompt-engine/         # 与 Provider 解耦的提示词引擎
-  providers/ollama.ts           # 本地 Ollama Provider
-  prompts/                      # 系统提示词与扩展规则
-  schemas/image-prompt.ts       # JSON 输出结构与解析
-  composer/prompt-composer.ts   # 最终英文 Prompt 组合
-  index.ts                      # Engine 门面
-packages/shared/prompt-types/   # Engine 与 UI 共享的类型契约
+services/prompt-engine/         # 隐藏的共享提示词引擎
+  providers/ollama.ts           # 本地 Ollama（图像 Prompt + Chat）
+  prompts/ schemas/ composer/   # 图像提示词资产
+services/comic-factory/         # 我们自研的 S1→S6 漫画流水线
+  providers/openai-compatible.ts # Gemma 4 / 任意 OpenAI 兼容端点
+  prompts/s1.md, s2.md, outline.md # 自写、版本化的提示词模板
+  stages/s1.ts                  # 大纲润色 + 中文正文扩写
+  stages/s2.ts                  # JSON 分页分格 + 结构校验
+  scripts/eval-s1.mjs           # 8B / 14B / 27B 同题对比
+packages/shared/
+  prompt-types/                 # 图像 Prompt 契约
+  llm/                          # 共享 LLMProvider 契约
 docs/architecture.svg           # 上面的功能结构图
 supabase/schema.sql             # 参考设计：任务 / 步骤 / 运行 / 素材
 AGENTS.md                       # Agent 在本仓库的工作规则
 ARCHITECTURE.md                 # 设计说明与规划架构
 ```
 
+> Prompt Studio 已从首页隐藏；Prompt Engine 变成后台通用服务，服务漫画与未来的游戏/视频产线。
+
 ## 路线图
 
 - [x] 首页功能板块图，卡片可点击进入二级页面
 - [x] AI Factory Manager 原型（拆解 → 分配 → 执行 → 检查）
-- [x] Prompt Engine（Ollama Provider、JSON Schema、Composer）+ Prompt Studio UI
+- [x] Prompt Engine 转为隐藏的共享服务（首页移除 Prompt Studio 卡片）
+- [x] Comic Factory S1：中文大纲润色 + 正文分段与审核门
+- [x] Comic Factory S2：分页分格（JSON 输出 + 版式预览 + 审核门）
+- [ ] Comic Factory S3：每格提示词（复用 Prompt Engine）
 - [ ] ComfyUI 对接：把最终 Prompt 提交给 MiniMax H3 Image 工作流
 - [ ] Workflow Engine：统一队列、运行状态、重试、ComfyUI/MCP 适配器
 - [ ] Unified Asset Library：版本、质量审核、元数据、导出

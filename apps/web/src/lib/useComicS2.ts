@@ -1,0 +1,172 @@
+import { useCallback } from 'react'
+import { createS2Engine } from '@comic'
+import type { LLMProvider } from '@llm'
+import {
+  newId, novelText, layoutSlots,
+  type ComicPage, type ComicPanel, type ComicProject, type PanelShape,
+} from './comicStore'
+import type { ComicLogEntry } from './useComicLog'
+import type { ComicScope } from './useComicRun'
+
+function toMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
+/** Primitives from useComicS1 that the S2 stage needs. */
+export interface S2Base {
+  projects: ComicProject[]
+  update: (next: ComicProject[]) => void
+  getProvider: () => LLMProvider
+  model: string
+  providerKind: 'local' | 'cloud'
+  beginRun: (operation: ComicLogEntry['operation'], providerId: string, label: string, scope: ComicScope) => AbortSignal
+  setBusy: (value: boolean) => void
+  setError: (message: string, scope: ComicScope) => void
+  stop: () => void
+  addLog: (entry: Omit<ComicLogEntry, 'id' | 'at'>) => void
+}
+
+/** S2 orchestration: pagination, review gate and page-level operations. */
+export function useComicS2(base: S2Base) {
+  const {
+    projects, update, getProvider, model, providerKind,
+    beginRun, setBusy, setError, addLog,
+  } = base
+  const providerId = providerKind === 'cloud' ? 'google' : 'ollama'
+
+  const runPages = useCallback(async (
+    project: ComicProject,
+    pageCount: number,
+    operation: 's2-paginate' | 's2-regenerate',
+    label: string,
+  ) => {
+    const pending = project.segments
+      .map((segment, index) => segment.status === 'approved' ? null : index + 1)
+      .filter((value): value is number => value !== null)
+    if (pending.length) {
+      setError(`请先审核通过第 ${pending.join('、')} 段正文，再生成分页分格。`, 'pages')
+      return
+    }
+    const novel = novelText(project)
+    if (!novel) {
+      setError('还没有已通过的正文，请先生成并审核 S1 段落。', 'pages')
+      return
+    }
+    let engine: ReturnType<typeof createS2Engine>
+    try {
+      engine = createS2Engine(getProvider())
+    } catch (cause) {
+      setError(toMessage(cause), 'pages')
+      return
+    }
+    const signal = beginRun(operation, providerId, label, 'pages')
+    const inputChars = novel.length
+    try {
+      const result = await engine.paginate({
+        title: project.title, outline: project.outline,
+        novelText: novel, pageCount, signal,
+      }, model)
+      const version = operation === 's2-regenerate'
+        ? Math.max(0, ...project.pages.map((page) => page.version)) + 1 : 1
+      // Some local models ignore "exactly N pages"; clamp to the requested count.
+      const pages: ComicPage[] = result.pages.slice(0, pageCount).map((draft, index) => ({
+        id: newId(), index: index + 1, layout: draft.layout,
+        panels: draft.panels.map((panel) => ({
+          id: newId(), text: panel.text, dialogue: panel.dialogue,
+          note: panel.note, shape: panel.shape as PanelShape,
+        })),
+        status: 'review', version, createdAt: Date.now(),
+        model: result.model, provider: result.provider,
+      }))
+      update(projects.map((item) => item.id === project.id ? { ...item, pages } : item))
+      addLog({
+        operation, provider: providerId, model, durationMs: result.durationMs,
+        promptTokens: result.usage.promptTokens, completionTokens: result.usage.completionTokens,
+        totalTokens: result.usage.totalTokens, inputChars,
+        outputChars: JSON.stringify(result.pages).length, status: 'ok',
+      })
+    } catch (cause) {
+      if (signal.aborted) return
+      const message = toMessage(cause)
+      setError(message, 'pages')
+      addLog({
+        operation, provider: providerId, model, durationMs: 0,
+        inputChars, outputChars: 0, status: 'error', error: message,
+      })
+    } finally {
+      setBusy(false)
+    }
+  }, [projects, update, getProvider, model, providerId, beginRun, setBusy, setError, addLog])
+
+  const generatePages = useCallback((
+    project: ComicProject, pageCount: number,
+  ) => runPages(project, pageCount, 's2-paginate', '正在生成分页分格…'), [runPages])
+
+  const regeneratePages = useCallback((
+    project: ComicProject, pageCount: number,
+  ) => runPages(project, pageCount, 's2-regenerate', '正在重新分页…'), [runPages])
+
+  const patchPage = useCallback((projectId: string, pageId: string, patch: Partial<ComicPage>) => {
+    update(projects.map((project) => project.id === projectId
+      ? {
+          ...project,
+          pages: project.pages.map((page) => page.id === pageId ? { ...page, ...patch } : page),
+        }
+      : project))
+  }, [projects, update])
+
+  const approvePage = useCallback((projectId: string, pageId: string) => {
+    patchPage(projectId, pageId, { status: 'approved' })
+  }, [patchPage])
+
+  const removePage = useCallback((projectId: string, pageId: string) => {
+    update(projects.map((project) => project.id === projectId
+      ? {
+          ...project,
+          pages: project.pages
+            .filter((page) => page.id !== pageId)
+            .map((page, index) => ({ ...page, index: index + 1 })),
+        }
+      : project))
+  }, [projects, update])
+
+  const editPanel = useCallback((
+    projectId: string, pageId: string, panelId: string, patch: Partial<ComicPanel>,
+  ) => {
+    update(projects.map((project) => project.id === projectId
+      ? {
+          ...project,
+          pages: project.pages.map((page) => page.id === pageId
+            ? {
+                ...page, status: 'review' as const, version: page.version + 1,
+                panels: page.panels.map((panel) => panel.id === panelId ? { ...panel, ...patch } : panel),
+              }
+            : page),
+        }
+      : project))
+  }, [projects, update])
+
+  const setPageLayout = useCallback((projectId: string, pageId: string, layout: string) => {
+    const slots = layoutSlots(layout)
+    update(projects.map((project) => project.id === projectId
+      ? {
+          ...project,
+          pages: project.pages.map((page) => {
+            if (page.id !== pageId) return page
+            const panels: ComicPanel[] = [...page.panels]
+            while (panels.length < slots) {
+              panels.push({ id: newId(), text: '', dialogue: '', note: '（待补充画面）', shape: 'wide' })
+            }
+            return {
+              ...page, layout, panels: panels.slice(0, slots),
+              status: 'review' as const, version: page.version + 1,
+            }
+          }),
+        }
+      : project))
+  }, [projects, update])
+
+  return {
+    generatePages, regeneratePages, approvePage, removePage, editPanel, setPageLayout,
+  }
+}

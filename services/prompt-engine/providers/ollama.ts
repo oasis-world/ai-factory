@@ -1,3 +1,7 @@
+import {
+  OLLAMA_CONTEXT_TOKENS, TOKEN_BUDGET,
+  type ChatMessage, type LLMOptions, type LLMProvider, type LLMResult,
+} from '@llm'
 import type { GenerateOptions, PromptProvider } from '@prompt-types'
 
 const DEFAULT_BASE = '/ollama'
@@ -39,6 +43,7 @@ export function createOllamaProvider(options: OllamaOptions = {}): PromptProvide
       const response = await request('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: opts.signal,
         body: JSON.stringify({
           model: opts.model,
           system: opts.system,
@@ -48,7 +53,8 @@ export function createOllamaProvider(options: OllamaOptions = {}): PromptProvide
           format: opts.jsonSchema ?? 'json',
           options: {
             temperature: opts.temperature ?? 0.6,
-            num_predict: opts.maxTokens ?? 1024,
+            num_predict: opts.maxTokens ?? TOKEN_BUDGET.default,
+            num_ctx: OLLAMA_CONTEXT_TOKENS,
           },
         }),
       })
@@ -59,6 +65,78 @@ export function createOllamaProvider(options: OllamaOptions = {}): PromptProvide
       const data = await response.json() as { response?: string }
       if (!data.response?.trim()) throw new Error('Ollama 返回了空结果，请重试或换一个模型')
       return data.response
+    },
+  }
+}
+
+/**
+ * Plain text provider for Comic Factory S1. Uses the same local Ollama proxy
+ * but disables thinking, so long Chinese prose is not swallowed by reasoning.
+ */
+export function createOllamaChatProvider(options: OllamaOptions = {}): LLMProvider {
+  const base = resolveBase(options.baseUrl)
+
+  async function request(path: string, init?: RequestInit): Promise<Response> {
+    try {
+      return await fetch(`${base}${path}`, init)
+    } catch {
+      throw new Error('无法连接本地 Ollama。请确认 ollama serve 正在运行。')
+    }
+  }
+
+  return {
+    id: 'ollama',
+    label: '本地 Ollama',
+
+    async listModels(): Promise<string[]> {
+      const response = await request('/api/tags')
+      if (!response.ok) throw new Error(`读取模型列表失败（HTTP ${response.status}）`)
+      const data = await response.json() as { models?: { name: string }[] }
+      return (data.models ?? []).map((model) => model.name).filter(Boolean)
+    },
+
+    async chat(messages: ChatMessage[], opts: LLMOptions): Promise<LLMResult> {
+      const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n')
+      const prompt = messages
+        .filter((m) => m.role !== 'system')
+        .map((m) => `${m.role === 'assistant' ? '前文' : '用户'}：${m.content}`)
+        .join('\n\n')
+      const response = await request('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: opts.signal,
+        body: JSON.stringify({
+          model: opts.model,
+          system,
+          prompt,
+          stream: false,
+          think: false,
+          ...(opts.jsonMode ? { format: 'json' } : {}),
+          options: {
+            temperature: opts.temperature ?? 0.85,
+            num_predict: opts.maxTokens ?? TOKEN_BUDGET.default,
+            num_ctx: OLLAMA_CONTEXT_TOKENS,
+          },
+        }),
+      })
+      if (!response.ok) {
+        const detail = await response.text().catch(() => '')
+        throw new Error(`Ollama 生成失败（HTTP ${response.status}）：${detail.slice(0, 160)}`)
+      }
+      const data = await response.json() as {
+        response?: string
+        prompt_eval_count?: number
+        eval_count?: number
+      }
+      if (!data.response?.trim()) throw new Error('模型返回空内容，请重试或换一个模型')
+      return {
+        text: data.response,
+        usage: {
+          promptTokens: data.prompt_eval_count,
+          completionTokens: data.eval_count,
+          totalTokens: (data.prompt_eval_count ?? 0) + (data.eval_count ?? 0),
+        },
+      }
     },
   }
 }

@@ -4,6 +4,7 @@ export type Route =
   | { page: 'home' }
   | { page: 'manager' }
   | { page: 'studio' }
+  | { page: 'comic' }
   | { page: 'soon'; id: string }
 
 export const PATHS = {
@@ -21,6 +22,7 @@ export function parsePath(pathname: string): Route {
   if (!id) return { page: 'home' }
   if (id === 'manager') return { page: 'manager' }
   if (id === 'studio') return { page: 'studio' }
+  if (id === 'comic') return { page: 'comic' }
   return { page: 'soon', id }
 }
 

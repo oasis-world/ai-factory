@@ -21,7 +21,13 @@ export default function ComingSoon({ id }: { id: string }) {
           该生产线尚未接入。当前原型先完成 AI Factory Manager 的
           「拆解 → 分配 → 执行 → 检查」流程。
         </p>
-        <RouteLink className="btn" to="/manager">前往 AI Factory Manager</RouteLink>
+        {module.url ? (
+          <a className="btn" href={module.url} target="_blank" rel="noopener noreferrer">
+            打开 {module.name} UI
+          </a>
+        ) : (
+          <RouteLink className="btn" to="/manager">前往 AI Factory Manager</RouteLink>
+        )}
       </section>
     </main>
   )

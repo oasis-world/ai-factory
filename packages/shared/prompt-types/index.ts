@@ -51,6 +51,7 @@ export interface GenerateOptions {
   jsonSchema?: object
   temperature?: number
   maxTokens?: number
+  signal?: AbortSignal
 }
 
 /** Add a cloud LLM provider later by implementing this interface only. */

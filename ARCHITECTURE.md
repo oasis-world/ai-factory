@@ -35,20 +35,36 @@
 └──────────────────────────────────────────────┘
 ```
 
-## 三、Prompt Engine（已实现）
+## 三、Prompt Engine（隐藏的共享服务）
 
 ```text
 中文创意 + 风格 → buildUserPrompt → Provider(Ollama) → JSON Schema 解析
-              → Composer 拼装 → 英文 Prompt（可在 Studio 中编辑/重组）
+              → Composer 拼装 → 英文 Prompt（供 S3 等产线使用）
 ```
 
-- `providers/ollama.ts`：`/api/tags` 列模型，`/api/generate` 生成；`think: false` 避免 Qwen3 的思考占用输出；Vite 把 `/ollama` 代理到本地 11434 端口，绕开浏览器 CORS。
-- `schemas/image-prompt.ts`：同一份 schema 同时约束模型输出（`format`）与前端解析；JSON 外护城河处理代码块、多余文本、缺字段回退。
-- `composer/prompt-composer.ts`：把结构字段去重拼成最终英文 Prompt；改结构字段后点击「重新组合」即可同步。
-- `packages/shared/prompt-types/`：`PromptProvider.generate/listModels` 是唯一 provider 契约。以后接云端 LLM，只需新增一个实现该接口的 provider，UI 与引擎不动。
+- 首页已隐藏 Prompt Studio 卡片；Engine 不再是一个面向用户的独立页面，而是后台通用 LLM 服务。
+- `providers/ollama.ts`：同时提供图像 Prompt 的 `generate()` 与通用文本的 `chat()`；`think: false` 避免 Qwen3 思考占满输出；Vite 把 `/ollama` 代理到本地 11434。
+- `packages/shared/llm/` 的 `LLMProvider` 是新的统一契约；本地 Ollama 与云端 Gemma 4 都实现 `chat/listModels`。`packages/shared/prompt-types/` 继续服务图像 Prompt 结构。
 - 第 6 步（暂缓）：把 `englishPrompt` 作为输入提交给 ComfyUI 的 MiniMax H3 Image 工作流。
 
-## 四、核心数据模型（`supabase/schema.sql`）
+## 四、Comic Factory S1 / S2（已实现，自研）
+
+```text
+中文标题 + 大纲 → 润色大纲（可选）→ S1 扩写 → 正文段落（review）
+              → 通过 / 编辑 / 重新生成 → 小说全文
+              → S2 分页分格（JSON）→ 页面 / 分格（review）→ 通过 → 供 S3 使用
+```
+
+- `services/comic-factory/prompts/*.md`：我们**自己编写**的版本化提示词模板，不复制第三方项目内容；`?raw` 导入后抽出系统提示词与用户模板。
+- `stages/s1.ts`：Provider 无关；`polishOutline()` 润色大纲，`expand()` 生成中文正文；`think: false`。
+- 输出预算统一放在 `packages/shared/llm` 的 `TOKEN_BUDGET`：润色/正文/分页各 8192 tokens；本地 Ollama 同时把 `num_ctx` 提到 16384，云端 OpenAI 兼容端点 `max_tokens` 默认 8192，避免思考块与长中文被截断。
+- `providers/openai-compatible.ts`：Google Gemini OpenAI 兼容端点，默认 pre-set 为 `gemma-4-31b-it` 与 `gemma-4-26b-a4b-it`；自托管原型把 API Key 存在本地，上线必须移到服务端。
+- 审核门：只有 `approved` 段落进入小说全文；续写只带已通过段落的尾部；编辑/重生成产生新版本且不覆盖旧版本。
+- `stages/s2.ts`：Provider 无关；`prompts/s2.md` 要求输出严格 JSON，本地解析并校验版式与格数；页面含缩略预览、版式切换、文案编辑、逐页审核与重新分页（版本递增）。
+- 产物血缘：S2 只消费 S1 已通过正文；页面编辑会回到 `review` 并递增版本，通过后才进入 S3 的输入。
+- 评测：`scripts/eval-s1.mjs` 用同一份大纲对比 `qwen3:8b` / `14b` / `3.8:latest`，结果写入 `data/eval/`。
+
+## 五、核心数据模型（`supabase/schema.sql`）
 
 - `factory_tasks`：一个用户目标 = 一行；`status: draft → running → review → done`。
 - `factory_steps`：任务拆解出的步骤，`pipeline` 指向生产线，`status` + `attempt/max_attempts` 支撑重试。
@@ -57,7 +73,7 @@
 
 设计惯例（来自 one-hour 经验）：`create table if not exists` + `alter ... add column if not exists` 保持脚本可重复执行；RLS 限定 owner，服务端角色用 `SECURITY DEFINER` 函数做兜底；Realtime 表 `replica identity full` 才能拿到完整 UPDATE/DELETE 载荷；密钥只放服务端。
 
-## 五、状态机与重试
+## 六、状态机与重试
 
 ```text
 task:   draft ──拆解──> draft(steps) ──分配──> running ──全部执行──> review ──人工/Agent验收──> done
@@ -68,17 +84,17 @@ run:    queued ─> running ─> succeeded | failed ─(attempt < max_attempts)�
 - 前端原型用定时器模拟执行；接后端后由 `workflow_runs` 队列驱动，前端只订阅状态。
 - 失败重试在服务端做幂等（幂等键 + 乐观锁 `version`），避免多客户端重复领取同一任务。
 
-## 六、扩展方式
+## 七、扩展方式
 
 - **新生产线**：在 `PIPELINES` 注册表增加 id / 名称 / 颜色 / 默认工作流，页面与数据结构不变。
 - **新模型/工作流**：只改该产线的适配层；Workflow Engine 提供统一调用接口与队列。
 - **新 Agent**：通过 Manager 的结构化接口读写任务与步骤，不直接操作 UI。
 
-## 七、当前原型与后续路径
+## 八、当前原型与后续路径
 
-当前原型：首页功能图 → Manager 拆解/分配/执行/检查（localStorage）→ Prompt Studio 中文扩写（本地 Ollama）。
-后续：ComfyUI 提交 Prompt → 接入 Supabase（Auth + 上述表）→ Workflow Engine（ComfyUI / MCP 适配器）→ Asset Library → 三条真实产线 → Agent 自动化。
+当前原型：首页功能图 → Manager 拆解/分配/执行/检查 → Comic Factory 流水线卡片（漫画项目 → 模型调用 → 故事大纲 → 正文 S1 → 分页分格 S2，localStorage）→ 隐藏的 Prompt Engine。
+后续：Comic S3 每格提示词（复用 Prompt Engine）→ S4 ComfyUI 出图 → S5 分页合成 → S6 导出；随后接入 Supabase、Workflow Engine 与 Asset Library。
 
-## 八、开发规约
+## 九、开发规约
 
 详见 `AGENTS.md`：提交前 `npm run build` 与 `npm run lint` 必须通过；不主动 commit/push；单文件尽量 ≤200 行；输入框 Enter 必须接 `useImeEnter`；移动端列表 hover 不粘滞。

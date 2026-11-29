@@ -1,0 +1,104 @@
+const STORAGE_KEY = 'ai-factory-comic-v1'
+
+export interface ComicSegment {
+  id: string
+  text: string
+  status: 'review' | 'approved'
+  version: number
+  createdAt: number
+  model: string
+  provider: string
+}
+
+export type PanelShape = 'wide' | 'tall' | 'square'
+
+export interface ComicPanel {
+  id: string
+  text: string
+  dialogue: string
+  note: string
+  shape: PanelShape
+}
+
+export interface ComicPage {
+  id: string
+  index: number
+  layout: string
+  panels: ComicPanel[]
+  status: 'review' | 'approved'
+  version: number
+  createdAt: number
+  model: string
+  provider: string
+}
+
+export interface ComicProject {
+  id: string
+  title: string
+  outline: string
+  targetChars: number
+  createdAt: number
+  segments: ComicSegment[]
+  pages: ComicPage[]
+}
+
+export interface S2Layout {
+  id: string
+  label: string
+  slots: number
+}
+
+/** Self-owned layout presets; S2 output must pick one of these ids. */
+export const S2_LAYOUTS: S2Layout[] = [
+  { id: 'single', label: '整页 1 格', slots: 1 },
+  { id: 'stack2', label: '上下 2 格', slots: 2 },
+  { id: 'stack3', label: '三段式', slots: 3 },
+  { id: 'grid4', label: '四格 2×2', slots: 4 },
+]
+
+export function layoutSlots(layout: string): number {
+  return S2_LAYOUTS.find((item) => item.id === layout)?.slots ?? 1
+}
+
+export function newId(): string {
+  return typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `id-${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+export function loadProjects(): ComicProject[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    const parsed: unknown = raw ? JSON.parse(raw) : []
+    if (!Array.isArray(parsed)) return []
+    return (parsed as ComicProject[]).map((project) => ({
+      ...project, pages: Array.isArray(project.pages) ? project.pages : [],
+    }))
+  } catch {
+    return []
+  }
+}
+
+export function saveProjects(projects: ComicProject[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(projects))
+  } catch {
+    /* storage unavailable or full */
+  }
+}
+
+export function novelText(project: ComicProject): string {
+  return project.segments
+    .filter((segment) => segment.status === 'approved')
+    .map((segment) => segment.text)
+    .join('\n\n')
+}
+
+export function tailText(project: ComicProject, max = 900): string {
+  const text = novelText(project)
+  return text.length > max ? text.slice(-max) : text
+}
+
+export function approvedPages(project: ComicProject): ComicPage[] {
+  return project.pages.filter((page) => page.status === 'approved')
+}

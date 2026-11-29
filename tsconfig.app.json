@@ -13,7 +13,9 @@
     "paths": {
       "@prompt-engine": ["./services/prompt-engine/index.ts"],
       "@prompt-engine/*": ["./services/prompt-engine/*"],
-      "@prompt-types": ["./packages/shared/prompt-types/index.ts"]
+      "@prompt-types": ["./packages/shared/prompt-types/index.ts"],
+      "@llm": ["./packages/shared/llm/index.ts"],
+      "@comic": ["./services/comic-factory/index.ts"]
     },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,

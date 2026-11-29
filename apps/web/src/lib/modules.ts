@@ -7,6 +7,8 @@ export interface FactoryModule {
   desc: string
   icon: IconName
   tone: string
+  /** External tools open in a new tab instead of an internal route. */
+  url?: string
 }
 
 export const MODULES: Record<string, FactoryModule> = {
@@ -18,6 +20,7 @@ export const MODULES: Record<string, FactoryModule> = {
     icon: 'robot',
     tone: 'mint',
   },
+  // Hidden from the homepage: Prompt Engine is now an internal service.
   studio: {
     id: 'studio',
     name: 'Prompt Studio',
@@ -46,7 +49,7 @@ export const MODULES: Record<string, FactoryModule> = {
     id: 'comic',
     name: 'Comic Factory',
     sub: 'Comic Pipeline',
-    desc: '分镜、页面与连载漫画的生产线',
+    desc: '分镜、页面与连载漫画的生产线 · S1 正文扩写',
     icon: 'comic',
     tone: 'cream',
   },

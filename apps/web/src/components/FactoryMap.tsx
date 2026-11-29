@@ -4,17 +4,33 @@ import { Icon } from './Icon'
 import { RouteLink } from './RouteLink'
 
 function FlowCard({ module, full = false }: { module: FactoryModule; full?: boolean }) {
-  return (
-    <RouteLink
-      to={pathTo(module.id)}
-      className={`flow-card tone-${module.tone}${full ? ' flow-full' : ''}`}
-      aria-label={`进入 ${module.name}`}
-    >
+  const className = `flow-card tone-${module.tone}${full ? ' flow-full' : ''}`
+  const body = (
+    <>
       <span className="flow-icon"><Icon name={module.icon} size={full ? 30 : 27} /></span>
       <strong className="flow-name">{module.name}</strong>
       <span className="flow-sub">{module.sub}</span>
       {full && <span className="flow-desc">{module.desc}</span>}
-      <span className="flow-enter">进入 →</span>
+      <span className="flow-enter">{module.url ? '打开 →' : '进入 →'}</span>
+    </>
+  )
+
+  if (module.url) {
+    return (
+      <a
+        href={module.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+        aria-label={`打开 ${module.name}`}
+      >
+        {body}
+      </a>
+    )
+  }
+  return (
+    <RouteLink to={pathTo(module.id)} className={className} aria-label={`进入 ${module.name}`}>
+      {body}
     </RouteLink>
   )
 }
@@ -32,8 +48,6 @@ export function FactoryMap() {
   return (
     <section className="factory-map">
       <FlowCard module={MODULES.manager} full />
-      <FlowArrow />
-      <FlowCard module={MODULES.studio} full />
       <FlowArrow />
       <div className="flow-grid">
         <FlowCard module={MODULES.game} />
