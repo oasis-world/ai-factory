@@ -55,7 +55,7 @@ Comic Factory S1: create a project with a Chinese outline, polish it, generate p
 
 Comic Factory S2: paginate the approved prose into strict-JSON pages and panels (layouts single / stack2 / stack3 / grid4). Pages can be re-laid-out, edited and approved one by one; only approved pages enter S3.
 
-Comic Factory S3: feed each approved panel's note / prose / dialogue into the hidden Prompt Engine to produce a structured image prompt, then compose the final English prompt. Pick an art style, edit or copy each result, approve it or regenerate a single panel. Editing an S2 panel sends its prompt back to review; only approved prompts are meant for the future S4 image stage.
+Comic Factory S3: feed each approved panel's note / prose / dialogue into the hidden Prompt Engine to produce a structured image prompt, then compose the final English prompt. The style dropdown offers 20 merged Chinese presets in three groups (comic schools / painting & film / digital & fantasy); each preset carries its own English tag, targeted visual rules and exclusion terms, so switching styles changes the actual LLM request rather than just a label. Edit or copy each result, approve it or regenerate a single panel. Editing an S2 panel sends its prompt back to review; only approved prompts are meant for the future S4 image stage.
 
 ## Repository layout
 

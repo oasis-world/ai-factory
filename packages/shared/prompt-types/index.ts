@@ -1,12 +1,27 @@
 /** Shared contracts for the Prompt Engine, its providers and the Studio UI. */
 
 export type ArtisticStyle =
+  // 漫画流派
+  | 'american-modern'
+  | 'american-1950'
+  | 'anime'          // 日式漫画 / 动漫（合并原 Japanese 与 anime）
+  | 'nihonga'
+  | 'franco-belgian'
+  | 'haddock'
+  | 'humanoid'
+  | 'flying-saucer'
+  | 'armorican'
+  | 'photonovel'
+  // 绘画与影像
   | 'cinematic'
-  | 'anime'
-  | 'pixel-art'
+  | 'photorealistic' // 合并原写实摄影与 Stock photo
   | 'watercolor'
-  | 'photorealistic'
+  | 'klimt'
+  | 'medieval'
+  | 'egyptian'
+  | 'pixel-art'
   | '3d-render'
+  // 数字与幻想
   | 'illustration'
   | 'cyberpunk'
 
@@ -15,7 +30,14 @@ export type DetailLevel = 'standard' | 'detailed'
 export interface StylePreset {
   id: ArtisticStyle
   label: string
+  /** Short English style tag inserted into the LLM request. */
   english: string
+  /** Targeted visual rules for this style, inserted into the LLM request. */
+  guidance: string
+  /** Conflicting styles that must be explicitly excluded for this style. */
+  avoid: string
+  /** Dropdown grouping in the UI. */
+  group: '漫画流派' | '绘画与影像' | '数字与幻想'
 }
 
 export interface PromptRequest {

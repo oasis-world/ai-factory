@@ -55,8 +55,12 @@ export function ComicPrompts({
             disabled={busy}
             onChange={(event) => setStyle(event.target.value as ArtisticStyle)}
           >
-            {STYLE_PRESETS.map((preset) => (
-              <option key={preset.id} value={preset.id}>{preset.label}</option>
+            {(['漫画流派', '绘画与影像', '数字与幻想'] as const).map((group) => (
+              <optgroup key={group} label={group}>
+                {STYLE_PRESETS.filter((preset) => preset.group === group).map((preset) => (
+                  <option key={preset.id} value={preset.id}>{preset.label}</option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>

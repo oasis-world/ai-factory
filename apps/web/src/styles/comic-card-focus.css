@@ -6,6 +6,12 @@
   pointer-events: none;
   transition: opacity 0.28s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* Cap every card while focus mode is active. Otherwise the outgoing card
+   regains its full height only after the switch animation ends, shifting the
+   incoming card's grid row and making it jump down at the last moment. */
+.comic-pipeline.has-focused-card .pipeline-card {
+  max-height: calc(100vh - 100px);
+}
 .comic-pipeline.has-focused-card .pipeline-card:not(.is-focused) {
   opacity: 0;
   transform: translateX(70px) scale(0.95);
