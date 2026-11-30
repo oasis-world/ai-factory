@@ -1,5 +1,5 @@
 import { RenderSection } from './RenderSection'
-import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
+import type { ComfyRoute, ComfyWorkflows } from '../lib/useComfyWorkflows'
 import '../styles/comic-render.css'
 
 /** S4 setup: ComfyUI connection and installed workflow selection. */
@@ -30,6 +30,39 @@ export function ComicRenderSetup({ comfy }: { comfy: ComfyWorkflows }) {
       </RenderSection>
 
       <RenderSection title="② 工作流库" hint={`已发现 ${comfy.workflows.length} 个工作流`}>
+        <label className="field-label render-field">
+          出图路由
+          <select
+            value={comfy.route}
+            onChange={(event) => comfy.setRoute(event.target.value as ComfyRoute)}
+          >
+            <option value="qwen">Qwen-Image-2.1 · 改写对白 + LoRA</option>
+            <option value="default">默认 · 原样提交工作流</option>
+          </select>
+        </label>
+        {comfy.route === 'qwen' && (
+          <div className="render-lora-fields">
+            <label className="field-label render-field">
+              字体 LoRA（强度 0.35）
+              <input
+                value={comfy.fontLora}
+                placeholder="Qwen-Image-2.1-Font.safetensors"
+                onChange={(event) => comfy.setFontLora(event.target.value)}
+              />
+            </label>
+            <label className="field-label render-field">
+              漫画分页 LoRA（强度 0.4）
+              <input
+                value={comfy.mangaLora}
+                placeholder="qwen-image-2.1-turbo-manga-lora-v2.safetensors"
+                onChange={(event) => comfy.setMangaLora(event.target.value)}
+              />
+            </label>
+            <p className="render-meta">
+              Qwen 路线会先改写提示词（保留引号内原样台词），再把字写进气泡。
+            </p>
+          </div>
+        )}
         <label className="field-label render-field">
           选择出图工作流
           <select

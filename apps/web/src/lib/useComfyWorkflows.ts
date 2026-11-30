@@ -5,13 +5,27 @@ import type {
 } from './comfyTypes'
 import { convertWorkflow } from './workflowConvert'
 
-// v2: old mappings could point at CONDITIONING inputs (positive/negative).
-const CONFIG_KEY = 'ai-factory-comic-s4-config-v2'
+// v3: adds the Qwen-Image route and its two LoRA filenames.
+const CONFIG_KEY = 'ai-factory-comic-s4-config-v3'
 const IMPORT_KEY = 'ai-factory-comic-s4-imports-v1'
 
+export type ComfyRoute = 'default' | 'qwen'
+
 interface ImportedWorkflow { id: string; name: string; raw: unknown }
-interface Config { path: string; promptSlot: string; negativeSlot: string }
-const EMPTY_CONFIG: Config = { path: '', promptSlot: '', negativeSlot: '' }
+interface Config {
+  path: string
+  promptSlot: string
+  negativeSlot: string
+  route: ComfyRoute
+  fontLora: string
+  mangaLora: string
+}
+const EMPTY_CONFIG: Config = {
+  path: '', promptSlot: '', negativeSlot: '',
+  route: 'qwen',
+  fontLora: 'Qwen-Image-2.1-Font.safetensors',
+  mangaLora: 'qwen-image-2.1-turbo-manga-lora-v2.safetensors',
+}
 
 function loadConfig(): Config {
   try {
@@ -65,10 +79,14 @@ export function useComfyWorkflows() {
   const [graph, setGraph] = useState<WorkflowGraph | null>(null)
   const [promptSlot, setPromptSlot] = useState(initial.promptSlot)
   const [negativeSlot, setNegativeSlot] = useState(initial.negativeSlot)
+  const [route, setRoute] = useState<ComfyRoute>(initial.route)
+  const [fontLora, setFontLora] = useState(initial.fontLora)
+  const [mangaLora, setMangaLora] = useState(initial.mangaLora)
 
   useEffect(() => {
-    try { localStorage.setItem(CONFIG_KEY, JSON.stringify({ path: selectedPath, promptSlot, negativeSlot })) } catch { /* ignore */ }
-  }, [selectedPath, promptSlot, negativeSlot])
+    const config = { path: selectedPath, promptSlot, negativeSlot, route, fontLora, mangaLora }
+    try { localStorage.setItem(CONFIG_KEY, JSON.stringify(config)) } catch { /* ignore */ }
+  }, [selectedPath, promptSlot, negativeSlot, route, fontLora, mangaLora])
   useEffect(() => {
     try { localStorage.setItem(IMPORT_KEY, JSON.stringify(imported)) } catch { /* ignore */ }
   }, [imported])
@@ -153,6 +171,7 @@ export function useComfyWorkflows() {
   return {
     status, workflows: allWorkflows, loading, error, selectedPath, graph,
     promptSlot, negativeSlot, setPromptSlot, setNegativeSlot,
+    route, setRoute, fontLora, setFontLora, mangaLora, setMangaLora,
     refresh, selectWorkflow: loadByPath, importWorkflow, removeImported,
   }
 }

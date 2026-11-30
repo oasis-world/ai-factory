@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCardFocus } from './CardFocus'
 import { useComicS1 } from '../lib/useComicS1'
 import { ComicOutlineEditor } from './ComicOutlineEditor'
 import { ComicPages } from './ComicPages'
@@ -15,6 +16,7 @@ import '../styles/comic-pipeline.css'
 
 /** The seven collapsible Comic Factory stages, from project setup to S4 images. */
 export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
+  const focus = useCardFocus()
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const toggle = (id: string) => setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }))
   const open = (id: string) => !collapsed[id]
@@ -28,8 +30,9 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
   const needProject = <p className="pipeline-placeholder">请先在第 1 步创建或选择一个漫画项目。</p>
 
   return (
-    <div className="comic-pipeline">
+    <div className={`comic-pipeline${focus.focusedId ? ' has-focused-card' : ''}`}>
       <PipelineCard
+        cardId="project"
         step={1}
         title="漫画项目"
         hint="流水线起点 · 创建或选择项目"
@@ -46,6 +49,7 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
       </PipelineCard>
 
       <PipelineCard
+        cardId="model"
         step={2}
         title="模型调用"
         hint="本地 Ollama / 云端 Gemma 4"
@@ -66,6 +70,7 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
       </PipelineCard>
 
       <PipelineCard
+        cardId="outline"
         step={3}
         title="故事大纲"
         hint="中文大纲 → 中文正文（可润色）"
@@ -93,6 +98,7 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
       </PipelineCard>
 
       <PipelineCard
+        cardId="segments"
         step={4}
         title="正文"
         badge="S1"
@@ -120,6 +126,7 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
       </PipelineCard>
 
       <PipelineCard
+        cardId="pages"
         step={5}
         title="分页分格"
         badge="S2"
@@ -150,6 +157,7 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
       </PipelineCard>
 
       <PipelineCard
+        cardId="prompts"
         step={6}
         title="分镜提示词"
         badge="S3"
@@ -178,7 +186,12 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
         ) : needProject}
       </PipelineCard>
 
-      <ComicRenderStage s1={s1} expanded={open('images')} onToggle={() => toggle('images')} />
+      <ComicRenderStage
+        s1={s1}
+        cardId="images"
+        expanded={open('images')}
+        onToggle={() => toggle('images')}
+      />
     </div>
   )
 }

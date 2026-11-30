@@ -26,6 +26,7 @@ export const TOKEN_BUDGET = {
   proseExpand: 8192,
   paginate: 8192,
   s3Prompt: 8192,
+  promptEnhance: 8192,
   default: 8192,
 } as const
 

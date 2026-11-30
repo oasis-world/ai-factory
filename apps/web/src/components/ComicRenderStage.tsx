@@ -4,17 +4,19 @@ import { PipelineCard } from './PipelineCard'
 
 interface Props {
   s1: ReturnType<typeof useComicS1>
+  cardId: string
   expanded: boolean
   onToggle: () => void
 }
 
 /** S4 stage card: ComfyUI setup, workflow selection and panel images. */
-export function ComicRenderStage({ s1, expanded, onToggle }: Props) {
+export function ComicRenderStage({ s1, cardId, expanded, onToggle }: Props) {
   const selected = s1.selected
   const approved = selected?.images.filter((image) => image.status === 'approved').length ?? 0
   const total = selected?.images.length ?? 0
   return (
     <PipelineCard
+      cardId={cardId}
       step={7}
       title="逐格出图"
       badge="S4"

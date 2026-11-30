@@ -12,6 +12,7 @@ const LABELS: Record<ComicLogEntry['operation'], string> = {
   's3-regenerate': '重生成单格提示词',
   's4-render': '逐格出图',
   's4-regenerate': '重生成单格图片',
+  's4-enhance': 'Qwen 提示词改写',
 }
 
 interface Props {

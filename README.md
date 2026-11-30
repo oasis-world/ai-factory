@@ -29,7 +29,7 @@ flowchart TD
 - ✍️ **Prompt Engine** — a hidden internal service (the Prompt Studio card is no longer on the home page). It provides provider-agnostic LLM calls for Comic Factory S1 (outline polish, Chinese prose) and later game/video prompt work. Cloud Gemma 4 and local Ollama plug into the same contract.
 - 🎮 **Game Factory** — SpriteKiln: character sprites, tiles, UI and animation frames for games.
 - 🎬 **Video Factory** — FlixML / Spool: short dramas, ads and promotional video.
-- 📚 **Comic Factory** — our own S1→S6 pipeline, independent of third-party GPL code. S1 is implemented: Chinese outline → reviewable prose segments, with local Ollama or cloud Gemma 4. S2–S6 are next.
+- 📚 **Comic Factory** — our own S1→S6 pipeline, independent of third-party GPL code. S1–S4 are implemented: Chinese outline → prose → pagination → image prompts → ComfyUI panel images. S4 offers a Qwen-Image-2.1 route that rewrites prompts (PE-T2I style) and injects Font + Manga LoRAs so dialogue is lettered into balloons during generation; existing SDXL/FLUX workflows remain selectable. S5/S6 are not enabled yet.
 - ⚙️ **ComfyUI + MCP + Workflow Engine** — one interface for model calls and workflow execution, with a shared queue, task state, and automatic error retry. New models/workflows plug in per production line.
 - 🗂️ **Unified Asset Library** — one home for all outputs: asset management, version control, quality review, metadata and export.
 

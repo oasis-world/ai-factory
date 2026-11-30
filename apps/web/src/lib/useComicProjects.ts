@@ -1,0 +1,37 @@
+import { useCallback, useState } from 'react'
+import { loadProjects, newId, saveProjects, type ComicProject } from './comicStore'
+
+/** Project list, selection and persistence shared by every Comic Factory stage. */
+export function useComicProjects() {
+  const [projects, setProjects] = useState<ComicProject[]>(loadProjects)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  const update = useCallback((next: ComicProject[]) => {
+    setProjects(next)
+    saveProjects(next)
+  }, [])
+
+  const createProject = useCallback((title: string, outline: string, targetChars: number) => {
+    const project: ComicProject = {
+      id: newId(), title, outline, targetChars,
+      createdAt: Date.now(), segments: [], pages: [], prompts: [], images: [],
+    }
+    update([project, ...projects])
+    setSelectedId(project.id)
+    return project.id
+  }, [projects, update])
+
+  const updateProject = useCallback((id: string, patch: Partial<ComicProject>) => {
+    update(projects.map((project) => project.id === id ? { ...project, ...patch } : project))
+  }, [projects, update])
+
+  const deleteProject = useCallback((id: string) => {
+    update(projects.filter((project) => project.id !== id))
+    setSelectedId(null)
+  }, [projects, update])
+
+  return {
+    projects, selectedId, setSelectedId, update,
+    createProject, updateProject, deleteProject,
+  }
+}

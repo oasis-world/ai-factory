@@ -19,6 +19,16 @@ function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+/** Available LoRA filenames, as reported by ComfyUI's node introspection. */
+export async function listLoraNames(signal?: AbortSignal): Promise<string[]> {
+  const info = await getJson<Record<string, {
+    input?: { required?: Record<string, unknown> }
+  }>>('/object_info/LoraLoaderModelOnly', signal)
+  const field = info?.LoraLoaderModelOnly?.input?.required?.lora_name
+  const names = Array.isArray(field) && Array.isArray(field[0]) ? field[0] : []
+  return names.filter((name): name is string => typeof name === 'string')
+}
+
 /** Returns null when ComfyUI is not reachable. */
 export async function checkStatus(): Promise<ComfySystemStats | null> {
   try {

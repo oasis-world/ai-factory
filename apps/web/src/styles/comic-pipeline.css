@@ -15,14 +15,16 @@
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: var(--shadow);
-  transition: box-shadow 0.25s, border-color 0.25s;
+  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease, border-color 0.25s, opacity 0.3s ease;
 }
 .pipeline-card.is-expanded { border-color: #cfe0d9; }
 .pipeline-card:hover { box-shadow: 0 18px 46px rgba(31, 45, 42, 0.11); }
 
-.pipeline-card-head { padding: 14px 16px 12px; }
+.pipeline-card-head { padding: 14px 16px 12px; display: flex; align-items: center; gap: 8px; }
 .pipeline-card-toggle {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -31,6 +33,29 @@
   padding: 0;
   text-align: left;
 }
+.pipeline-focus-btn,
+.pipeline-card-chevron-btn {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.pipeline-focus-btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pipeline-focus-btn:hover,
+.pipeline-card-chevron-btn:hover { background: var(--accent-soft); color: var(--accent); }
 .pipeline-step {
   flex-shrink: 0;
   width: 34px;
@@ -66,7 +91,7 @@
 }
 .pipeline-card.is-expanded .pipeline-chevron { stroke: var(--accent); }
 .pipeline-card:not(.is-expanded) .pipeline-chevron { transform: rotate(-90deg); }
-.pipeline-card-toggle:hover .pipeline-chevron { stroke: var(--accent); }
+.pipeline-card-chevron-btn:hover .pipeline-chevron { stroke: var(--accent); }
 
 .pipeline-card-fold {
   display: grid;
@@ -102,6 +127,44 @@
   color: var(--muted);
 }
 
+/* Enlarged card mode: neighbours slide away and the chosen card glides to
+   the centre. No overlay, so it still reads as part of the page. */
+.comic-shell.has-focused-card > .page-head,
+.comic-shell.has-focused-card > .pipeline-next {
+  opacity: 0;
+  transform: translateY(-16px);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.comic-pipeline.has-focused-card .pipeline-card:not(.is-focused) {
+  opacity: 0;
+  transform: translateX(70px) scale(0.95);
+  pointer-events: none;
+}
+.pipeline-card.is-focused {
+  position: relative;
+  z-index: 90;
+  width: min(720px, calc(100vw - 40px));
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 26px 70px rgba(31, 45, 42, 0.16);
+}
+/* Title bar stays put; only the body scrolls while enlarged. */
+.pipeline-card.is-focused .pipeline-card-head { flex-shrink: 0; }
+.pipeline-card.is-focused .pipeline-card-toggle { cursor: default; }
+.pipeline-card.is-focused .pipeline-card-chevron-btn { display: none; }
+.pipeline-card.is-focused .pipeline-card-fold {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
 @media (max-width: 1180px) {
   .comic-pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -110,9 +173,14 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .pipeline-chevron, .pipeline-card-fold, .pipeline-card-content { transition: none; }
+  .pipeline-card,
+  .comic-shell.has-focused-card > .page-head,
+  .comic-shell.has-focused-card > .pipeline-next { transition: none; }
 }
 @media (hover: none), (pointer: coarse) {
   .pipeline-card:hover { box-shadow: var(--shadow); }
-  .pipeline-card-toggle:hover .pipeline-chevron { stroke: var(--muted); }
+  .pipeline-card-chevron-btn:hover .pipeline-chevron { stroke: var(--muted); }
   .pipeline-card.is-expanded .pipeline-chevron { stroke: var(--accent); }
+  .pipeline-focus-btn:hover,
+  .pipeline-card-chevron-btn:hover { background: transparent; color: var(--muted); }
 }

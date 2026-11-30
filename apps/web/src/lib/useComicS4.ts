@@ -1,7 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
+import type { LLMProvider } from '@llm'
 import {
   extractImages, findHistoryError, getHistory, submitPrompt, watchProgress,
 } from './comfyClient'
+import { injectLoras, qwenLoras, validateLoras } from './comfyLora'
+import { randomizeSeeds, wait } from './comfyRender'
 import type { ComfyApiGraph } from './comfyTypes'
 import {
   newId, type ComicProject, type ComicRenderImage, type ComicRenderImageRef,
@@ -9,10 +12,14 @@ import {
 import type { ComicLogEntry } from './useComicLog'
 import type { ComicScope } from './useComicRun'
 import { slotKey, useComfyWorkflows } from './useComfyWorkflows'
+import { useS4Enhancer } from './useS4Enhancer'
 
 interface S4Base {
   projects: ComicProject[]
   update: (next: ComicProject[]) => void
+  getProvider: () => LLMProvider
+  model: string
+  providerKind: 'local' | 'cloud'
   beginRun: (
     operation: ComicLogEntry['operation'], providerId: string,
     label: string, scope: ComicScope,
@@ -31,31 +38,13 @@ export interface RenderProgress {
   stepNode?: string
 }
 
-function wait(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const onAbort = () => { window.clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')) }
-    const timer = window.setTimeout(() => {
-      signal.removeEventListener('abort', onAbort)
-      resolve()
-    }, ms)
-    signal.addEventListener('abort', onAbort, { once: true })
-  })
-}
-
-/** Vary seed-like widgets so every generation produces a new image. */
-function randomizeSeeds(graph: ComfyApiGraph): void {
-  for (const node of Object.values(graph)) {
-    for (const key of ['seed', 'noise_seed']) {
-      if (typeof node.inputs[key] === 'number') {
-        node.inputs[key] = Math.floor(Math.random() * 2_000_000_000)
-      }
-    }
-  }
-}
-
 /** S4 orchestration: submit each panel's approved prompt to ComfyUI. */
 export function useComicS4(base: S4Base) {
   const comfy = useComfyWorkflows()
+  const enhance = useS4Enhancer({
+    getProvider: base.getProvider, model: base.model,
+    providerKind: base.providerKind, addLog: base.addLog,
+  })
   const [progress, setProgress] = useState<RenderProgress | null>(null)
   const [renderingId, setRenderingId] = useState<string | null>(null)
   const [errorPanelId, setErrorPanelId] = useState<string | null>(null)
@@ -102,16 +91,25 @@ export function useComicS4(base: S4Base) {
     setProgress({ done: 0, total: targets.length, panelId: targets[0].panelId })
     setRenderingId(targets[0].panelId)
     try {
+      if (comfy.route === 'qwen') {
+        await validateLoras([comfy.fontLora, comfy.mangaLora], signal)
+      }
       for (let index = 0; index < targets.length; index += 1) {
         if (signal.aborted) break
         const prompt = targets[index]
         activePanelId = prompt.panelId
         setProgress({ done: index, total: targets.length, panelId: prompt.panelId })
         setRenderingId(prompt.panelId)
+        const effectivePrompt = comfy.route === 'qwen'
+          ? await enhance(prompt.englishPrompt, signal)
+          : prompt.englishPrompt
         const graph = structuredClone(comfy.graph.graph) as ComfyApiGraph
-        graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = prompt.englishPrompt
+        graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = effectivePrompt
         if (negativeSlot && prompt.negativePrompt) {
           graph[negativeSlot.nodeId].inputs[negativeSlot.inputName] = prompt.negativePrompt
+        }
+        if (comfy.route === 'qwen') {
+          injectLoras(graph, qwenLoras(comfy.fontLora, comfy.mangaLora))
         }
         randomizeSeeds(graph)
         const panelStarted = Date.now()
@@ -133,7 +131,7 @@ export function useComicS4(base: S4Base) {
         created.push({
           id: newId(), panelId: prompt.panelId, promptId,
           workflowName: comfy.selectedPath.split('/').pop() ?? '工作流',
-          prompt: prompt.englishPrompt, negativePrompt: prompt.negativePrompt,
+          prompt: effectivePrompt, negativePrompt: prompt.negativePrompt,
           images, status: 'review',
           version: (project.images.find((item) => item.panelId === prompt.panelId)?.version ?? 0) + 1,
           createdAt: Date.now(), durationMs: Date.now() - panelStarted,
@@ -152,8 +150,12 @@ export function useComicS4(base: S4Base) {
         base.update(base.projects.map((item) => item.id === project.id
           ? {
               ...item,
+              // A full regeneration replaces the entire batch. Only replacing
+              // the panels generated this time leaves stale images behind for
+              // panels whose prompts are no longer approved.
               images: [
-                ...item.images.filter((image) => !created.some((fresh) => fresh.panelId === image.panelId)),
+                ...(options.force ? [] : item.images.filter(
+                  (image) => !created.some((fresh) => fresh.panelId === image.panelId))),
                 ...created,
               ],
             }
@@ -170,7 +172,7 @@ export function useComicS4(base: S4Base) {
       setProgress(null)
       setRenderingId(null)
     }
-  }, [base, comfy])
+  }, [base, comfy, enhance])
 
   const approveImage = useCallback((projectId: string, imageId: string) => {
     base.update(base.projects.map((project) => project.id === projectId

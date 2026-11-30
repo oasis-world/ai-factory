@@ -46,7 +46,8 @@
 .render-status-info p { margin: 3px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
 
 .render-field { display: block; margin: 10px 0 0; }
-.render-field select {
+.render-field select,
+.render-field input {
   display: block;
   width: 100%;
   margin-top: 5px;
@@ -56,6 +57,7 @@
   background: #fff;
   font-size: 12px;
 }
+.render-lora-fields { display: flex; flex-direction: column; gap: 2px; }
 .render-meta {
   margin: 10px 0 0;
   font-size: 11px;

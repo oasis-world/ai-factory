@@ -92,8 +92,10 @@ run:    queued ─> running ─> succeeded | failed ─(attempt < max_attempts)�
 
 ## 八、当前原型与后续路径
 
-当前原型：首页功能图 → Manager 拆解/分配/执行/检查 → Comic Factory 流水线卡片（漫画项目 → 模型调用 → 故事大纲 → 正文 S1 → 分页分格 S2 → 分镜提示词 S3，localStorage）→ 隐藏的 Prompt Engine。S3 通过 `LLMProvider → PromptProvider` 桥接复用 Prompt Engine 的扩展、schema 校验与英文 Composer；只有 S2 已通过的页面才进入 S3，只有通过的提示词才进入 S4。
-后续：S4 ComfyUI 出图 → S5 分页合成 → S6 导出；随后接入 Supabase、Workflow Engine 与 Asset Library。
+当前原型：首页功能图 → Manager 拆解/分配/执行/检查 → Comic Factory 流水线卡片（漫画项目 → 模型调用 → 故事大纲 → 正文 S1 → 分页分格 S2 → 分镜提示词 S3 → ComfyUI 逐格出图 S4，localStorage）→ 隐藏的 Prompt Engine。S3 通过 `LLMProvider → PromptProvider` 桥接复用 Prompt Engine 的扩展、schema 校验与英文 Composer；只有 S2 已通过的页面才进入 S3，只有通过的提示词才进入 S4。
+
+S4 出图：支持在 ComfyUI 工作流列表里选择 **Qwen-Image-2.1 路线**——先用 PE-T2I 提示词改写器把分格与对白重写成模型擅长渲染的长提示词，再在提交图里注入 Font LoRA（0.35）与 Manga Page LoRA（0.4），让画面与气泡台词在生图阶段一次完成；原有 SDXL / FLUX 等工作流照常保留可选。文字由模型直接绘制，不再有独立的 S5 叠字/编辑阶段。
+后续：S5 分页合成 / S6 整册导出（暂未启用）；随后接入 Supabase、Workflow Engine 与 Asset Library。
 
 ## 九、开发规约
 

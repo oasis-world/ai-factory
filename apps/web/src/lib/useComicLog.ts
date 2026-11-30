@@ -8,7 +8,7 @@ export interface ComicLogEntry {
   at: number
   operation: 'outline-polish' | 's1-expand' | 's1-regenerate'
     | 's2-paginate' | 's2-regenerate' | 's3-prompts' | 's3-regenerate'
-    | 's4-render' | 's4-regenerate'
+    | 's4-render' | 's4-regenerate' | 's4-enhance'
   mode?: 'start' | 'continue'
   provider: string
   model: string

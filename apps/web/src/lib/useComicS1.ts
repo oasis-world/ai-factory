@@ -1,8 +1,6 @@
 import { useCallback, useState } from 'react'
-import {
-  loadProjects, newId, saveProjects, tailText,
-  type ComicProject, type ComicSegment,
-} from './comicStore'
+import { newId, tailText, type ComicProject, type ComicSegment } from './comicStore'
+import { useComicProjects } from './useComicProjects'
 import { useComicProvider } from './useComicProvider'
 import { useComicLog } from './useComicLog'
 import { useComicSegmentActions } from './useComicSegmentActions'
@@ -18,8 +16,10 @@ export function useComicS1() {
   const logger = useComicLog()
   const { add: addLog, logs, clear: clearLogs } = logger
   const { provider: getProvider, model } = pm
-  const [projects, setProjects] = useState<ComicProject[]>(loadProjects)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const {
+    projects, selectedId, setSelectedId, update,
+    createProject: addProject, updateProject, deleteProject,
+  } = useComicProjects()
   const [busy, setBusy] = useState(false)
   const [regeneratingId, setRegeneratingId] = useState<string | null>(null)
   const [errors, setErrors] = useState<Partial<Record<ComicScope, string>>>({})
@@ -31,27 +31,13 @@ export function useComicS1() {
 
   const selected = projects.find((p) => p.id === selectedId) ?? projects[0] ?? null
 
-  const update = useCallback((next: ComicProject[]) => { setProjects(next); saveProjects(next) }, [])
-
-  const createProject = useCallback((title: string, outline: string, targetChars: number) => {
-    const project: ComicProject = {
-      id: newId(), title, outline, targetChars,
-      createdAt: Date.now(), segments: [], pages: [], prompts: [], images: [],
-    }
-    update([project, ...projects])
-    setSelectedId(project.id)
+  const createProject = useCallback((
+    title: string, outline: string, targetChars: number,
+  ) => {
+    const id = addProject(title, outline, targetChars)
     setErrors({})
-    return project.id
-  }, [projects, update])
-
-  const updateProject = useCallback((id: string, patch: Partial<ComicProject>) => {
-    update(projects.map((p) => p.id === id ? { ...p, ...patch } : p))
-  }, [projects, update])
-
-  const deleteProject = useCallback((id: string) => {
-    update(projects.filter((p) => p.id !== id))
-    setSelectedId(null)
-  }, [projects, update])
+    return id
+  }, [addProject])
 
   const polishOutline = useCallback(async (project: ComicProject) => {
     const providerId = pm.providerKind === 'cloud' ? 'google' : 'ollama'

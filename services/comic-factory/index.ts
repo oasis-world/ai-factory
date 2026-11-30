@@ -6,6 +6,8 @@ export { createS3Engine } from './stages/s3'
 export type {
   S3PanelInput, S3PanelPrompt, S3Request, S3Result,
 } from './stages/s3'
+export { createS4Enhancer } from './stages/s4'
+export type { S4EnhanceResult } from './stages/s4'
 export {
   createOpenAICompatibleProvider,
   GEMMA_PRESETS,
