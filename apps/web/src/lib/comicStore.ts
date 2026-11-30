@@ -73,6 +73,25 @@ export interface ComicRenderImage {
   durationMs: number
 }
 
+/** S5 output: one assembled page built from approved S4 panel images. */
+export interface ComicComposedPage {
+  id: string
+  pageId: string
+  index: number
+  imageIds: string[]
+  status: 'review' | 'approved'
+  version: number
+  createdAt: number
+}
+
+export interface ComicExportRecord {
+  id: string
+  format: 'pdf' | 'cbz'
+  pages: number
+  size: number
+  createdAt: number
+}
+
 export interface ComicProject {
   id: string
   title: string
@@ -83,6 +102,8 @@ export interface ComicProject {
   pages: ComicPage[]
   prompts: ComicPanelPrompt[]
   images: ComicRenderImage[]
+  composed: ComicComposedPage[]
+  exports: ComicExportRecord[]
 }
 
 export interface S2Layout {
@@ -121,6 +142,8 @@ export function loadProjects(): ComicProject[] {
         ? project.prompts.map((prompt) => ({ ...prompt, dialogue: prompt.dialogue ?? '' }))
         : [],
       images: Array.isArray(project.images) ? project.images : [],
+      composed: Array.isArray(project.composed) ? project.composed : [],
+      exports: Array.isArray(project.exports) ? project.exports : [],
     }))
   } catch {
     return []

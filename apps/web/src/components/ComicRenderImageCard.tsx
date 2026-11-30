@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { imageUrl } from '../lib/comfyClient'
 import type { ComicRenderImage } from '../lib/comicStore'
 import type { RenderProgress as ProgressState } from '../lib/useComicS4'
-import { Icon } from './Icon'
 import { ImageLightbox } from './ImageLightbox'
+import { ItemHead } from './ItemHead'
 import { RenderProgress } from './RenderProgress'
 
 interface Props {
@@ -32,26 +32,17 @@ export function ComicRenderImageCard({
 
   return (
     <li className={`render-image-item${expanded ? '' : ' is-collapsed'}`}>
-      <div className="render-image-head">
-        <button
-          type="button"
-          className="prompt-collapse"
-          aria-expanded={expanded}
-          aria-label={expanded ? `收起${label}` : `展开${label}`}
-          onClick={() => setExpanded((value) => !value)}
-        >
-          <span className={`collapse-arrow${expanded ? '' : ' collapsed'}`}>
-            <Icon name="arrow" size={16} />
+      <ItemHead
+        expanded={expanded}
+        onToggle={() => setExpanded((value) => !value)}
+        title={<strong>{label}</strong>}
+        meta={`v${image.version} · ${(image.durationMs / 1000).toFixed(1)}s · ${image.images.length} 张`}
+        status={
+          <span className={`pill status-${approved ? 'done' : 'review'}`}>
+            {approved ? '已通过' : '待审核'}
           </span>
-        </button>
-        <strong>{label}</strong>
-        <span className="segment-meta">
-          v{image.version} · {(image.durationMs / 1000).toFixed(1)}s · {image.images.length} 张
-        </span>
-        <span className={`pill status-${approved ? 'done' : 'review'}`}>
-          {approved ? '已通过' : '待审核'}
-        </span>
-      </div>
+        }
+      />
 
       {expanded && (
         <>

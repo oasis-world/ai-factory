@@ -3,6 +3,7 @@ import type { ComicProject, ComicSegment } from '../lib/comicStore'
 import { novelText } from '../lib/comicStore'
 import { GenerationProgress } from './GenerationProgress'
 import { Icon } from './Icon'
+import { ItemHead } from './ItemHead'
 
 interface Props {
   project: ComicProject
@@ -55,22 +56,17 @@ function SegmentCard({
 
   return (
     <li className="comic-segment">
-      <button
-        type="button"
-        className={`segment-head segment-head-toggle${expanded ? '' : ' is-collapsed'}`}
-        aria-expanded={expanded}
-        title={expanded ? '点击收起本段' : '点击展开本段'}
-        onClick={() => setExpanded((value) => !value)}
-      >
-        <strong>第 {index + 1} 段</strong>
-        <span className="segment-meta">v{segment.version} · {segment.model}</span>
-        <span className={`pill status-${approved ? 'done' : 'review'}`}>
-          {approved ? '已通过' : '待审核'}
-        </span>
-        <span className={`collapse-arrow${expanded ? ' collapsed' : ''}`}>
-          <Icon name="arrow" size={16} />
-        </span>
-      </button>
+      <ItemHead
+        expanded={expanded}
+        onToggle={() => setExpanded((value) => !value)}
+        title={<strong>第 {index + 1} 段</strong>}
+        meta={`v${segment.version} · ${segment.model}`}
+        status={
+          <span className={`pill status-${approved ? 'done' : 'review'}`}>
+            {approved ? '已通过' : '待审核'}
+          </span>
+        }
+      />
       {expanded && (
         <>
           <textarea rows={7} value={text} onChange={(event) => setText(event.target.value)} />

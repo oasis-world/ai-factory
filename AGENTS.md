@@ -25,7 +25,7 @@
 ## 架构与分层
 
 - `apps/web/src/lib/` — 与 React 无关的数据层与 Hooks（任务拆解、Comic S1 编排、存储、IME 防护等）；`components/` — UI；`pages/` — 页面；`styles/` — 分段样式。
-- `services/prompt-engine/` — **隐藏的通用提示词引擎**（首页不显示 Prompt Studio 卡片）；`services/comic-factory/` — 我们自研的漫画 S1→S6 流水线，不复制第三方 GPL 代码，只借鉴机制。
+- `services/prompt-engine/` — **隐藏的通用提示词引擎**（首页不显示 Prompt Studio 卡片）；`services/comic-factory/` — 我们自研的漫画流水线（S1→S5，S5 同时负责分页合成与整册导出），不复制第三方 GPL 代码，只借鉴机制。
 - `packages/shared/llm/` — `LLMProvider` 共享契约；本地 Ollama、云端 Gemma 4 都实现它。`packages/shared/prompt-types/` — 图像 Prompt 契约。
 - `supabase/schema.sql` — 数据库结构的唯一真实来源；改表结构必须同步更新此文件。
 - 数据库设计原则参考成熟做法：`if not exists` 幂等建表、RLS 限定 owner、Realtime 表用 `replica identity full`、服务端定时任务兜底、密钥只放服务端（Edge Function / Vault），绝不进 `VITE_` 变量。
@@ -60,6 +60,16 @@
 
 - **移动端（触屏）下，手指在列表上滑动时，不得触发列表项的点击态/背景色变化**：`:hover` 在触屏上会粘滞，滑动时会出现"先被点击"的背景色。所有列表项（任务行、步骤行、设置菜单等）在 `@media (hover: none), (pointer: coarse)` 下必须将 `:hover` 背景设为透明，并为滚动容器添加 `touch-action: pan-y` 与 `-webkit-overflow-scrolling: touch`。
 - review 时把"移动端滑动列表项出现背景色变化"当作 bug。
+- `touch-action: pan-y` / `-webkit-overflow-scrolling: touch` 只加在**真正需要内部滚动**的容器上：Comic Factory 普通卡片内容区不加；放大卡片的 `.pipeline-card-fold` 需要加。
+
+## Comic Factory 卡片内容区 · 强制规则
+
+- **普通（未放大）卡片的内容区不出现纵向滚动条**：内容有多长就把卡片撑多高，不设 `max-height` / `overflow-y: auto`，由页面本身滚动。
+- **放大到屏幕中央的卡片例外**：上下各留 50px 间距（`FOCUS_MAX_HEIGHT = calc(100vh - 100px)`）；卡片标题固定在顶部，只有内容区 `.pipeline-card-fold` 内部滚动；左右切换箭头位于卡片 50% 高度处（即视口中央），滚动时不随之移动；放大期间锁 `body.overflow`，让滚轮作用于卡片内容。
+- **卡片内每个"格子"的展开/收起交互统一**：标题区整条可点击切换；箭头统一放在**最右侧**。统一使用 `src/components/ItemHead.tsx`，不要在各卡片里各写一套按钮/箭头。
+- **顶部带操作按钮时**：按钮必须放在 `ItemHead` 的 `actions` 里，作为标题按钮的**兄弟节点**（绝不能把 `<button>` 嵌套进 `<button>`），因此按钮点击天然不会触发展开/收起，不需要靠 `stopPropagation` 兜底。
+- 适用范围：正文 S1、分页分格 S2、分镜提示词 S3、逐格出图 S4、分页合成 S5 的每一个条目，以及卡片内的分区头（S4/S5 的 `RenderSection`）；新增同类条目或分区一律照此实现，不允许再出现左侧箭头。
+- review 时把"卡片内容区有滚动条""箭头在左侧""只有小箭头能点、整条标题点不动""顶部按钮点击误触发展开/收起"都当作 bug。
 
 ## 结构速览
 

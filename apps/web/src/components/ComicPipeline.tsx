@@ -3,7 +3,8 @@ import { useCardFocus } from './CardFocus'
 import { useComicS1 } from '../lib/useComicS1'
 import { ComicOutlineEditor } from './ComicOutlineEditor'
 import { ComicPages } from './ComicPages'
-import { ComicProjectPanel } from './ComicProjectPanel'
+import { ComicDeliverStage } from './ComicDeliverStage'
+import { ComicProjectStage } from './ComicProjectStage'
 import { ComicPrompts } from './ComicPrompts'
 import { ComicProviderSettings } from './ComicProviderSettings'
 import { ComicRenderStage } from './ComicRenderStage'
@@ -14,8 +15,9 @@ import '../styles/manager-list.css'
 import '../styles/prompt-studio.css'
 import '../styles/comic-pipeline.css'
 import '../styles/comic-card-focus.css'
+import '../styles/comic-deliver.css'
 
-/** The seven collapsible Comic Factory stages, from project setup to S4 images. */
+/** The eight collapsible Comic Factory stages, from project setup to S5 delivery. */
 export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
   const focus = useCardFocus()
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -32,22 +34,12 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
 
   return (
     <div className={`comic-pipeline${focus.focusedId ? ' has-focused-card' : ''}`}>
-      <PipelineCard
+      <ComicProjectStage
+        s1={s1}
         cardId="project"
-        step={1}
-        title="漫画项目"
-        hint="流水线起点 · 创建或选择项目"
         expanded={open('project')}
         onToggle={() => toggle('project')}
-      >
-        <ComicProjectPanel
-          projects={s1.projects}
-          selectedId={s1.selected?.id ?? null}
-          onSelect={s1.setSelectedId}
-          onCreate={s1.createProject}
-          onDelete={s1.deleteProject}
-        />
-      </PipelineCard>
+      />
 
       <PipelineCard
         cardId="model"
@@ -192,6 +184,13 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
         cardId="images"
         expanded={open('images')}
         onToggle={() => toggle('images')}
+      />
+
+      <ComicDeliverStage
+        s1={s1}
+        cardId="deliver"
+        expanded={open('deliver')}
+        onToggle={() => toggle('deliver')}
       />
     </div>
   )

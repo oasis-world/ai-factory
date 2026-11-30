@@ -1,7 +1,6 @@
 /* Enlarged card mode: neighbours slide away and the chosen card glides to
    the centre. No overlay, so it still reads as part of the page. */
-.comic-shell.has-focused-card > .page-head,
-.comic-shell.has-focused-card > .pipeline-next {
+.comic-shell.has-focused-card > .page-head {
   opacity: 0;
   transform: translateY(-16px);
   pointer-events: none;
@@ -16,12 +15,12 @@
   position: relative;
   z-index: 90;
   width: min(720px, calc(100vw - 40px));
-  max-height: calc(100vh - 48px);
+  max-height: calc(100vh - 100px);
   display: flex;
   flex-direction: column;
   box-shadow: 0 26px 70px rgba(31, 45, 42, 0.16);
 }
-/* Title bar stays put; only the body scrolls while enlarged. */
+/* Head stays put; only the body scrolls, with 50px above and below the card. */
 .pipeline-card.is-focused .pipeline-card-head { flex-shrink: 0; }
 .pipeline-card.is-focused .pipeline-card-toggle { cursor: default; }
 .pipeline-card.is-focused .pipeline-card-chevron-btn { display: none; }
@@ -74,7 +73,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .comic-shell.has-focused-card > .page-head,
-  .comic-shell.has-focused-card > .pipeline-next,
   .pipeline-nav { transition: none; }
   .pipeline-card { transition: none; }
 }

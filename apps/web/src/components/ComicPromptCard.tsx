@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ComicPanelPrompt } from '../lib/comicStore'
 import type { PromptProgress } from '../lib/useComicS3'
 import { GenerationProgress } from './GenerationProgress'
-import { Icon } from './Icon'
+import { ItemHead } from './ItemHead'
 
 interface Props {
   prompt: ComicPanelPrompt
@@ -36,24 +36,17 @@ export function ComicPromptCard({
 
   return (
     <li className={`prompt-item${expanded ? '' : ' is-collapsed'}`}>
-      <div className="prompt-item-head">
-        <button
-          type="button"
-          className="prompt-collapse"
-          aria-expanded={expanded}
-          aria-label={expanded ? `收起${label}` : `展开${label}`}
-          onClick={() => setExpanded((value) => !value)}
-        >
-          <span className={`collapse-arrow${expanded ? '' : ' collapsed'}`}>
-            <Icon name="arrow" size={16} />
+      <ItemHead
+        expanded={expanded}
+        onToggle={() => setExpanded((value) => !value)}
+        title={<strong>{label}</strong>}
+        meta={`v${prompt.version} · ${prompt.model}`}
+        status={
+          <span className={`pill status-${approved ? 'done' : 'review'}`}>
+            {approved ? '已通过' : '待审核'}
           </span>
-        </button>
-        <strong>{label}</strong>
-        <span className="segment-meta">v{prompt.version} · {prompt.model}</span>
-        <span className={`pill status-${approved ? 'done' : 'review'}`}>
-          {approved ? '已通过' : '待审核'}
-        </span>
-      </div>
+        }
+      />
 
       {expanded ? (
         <>

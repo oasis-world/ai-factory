@@ -59,7 +59,6 @@
 
 .comic-create { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
 .comic-create textarea { resize: vertical; line-height: 1.7; }
-.comic-project-list { max-height: 240px; }
 
 .comic-actions {
   display: flex;
@@ -77,29 +76,51 @@
 .field-label-text { font-size: 13px; font-weight: 650; color: #3e4744; }
 .comic-outline-body .textarea-wrap textarea { resize: vertical; line-height: 1.8; padding-right: 12px; }
 
-.segment-head-toggle {
-  width: 100%;
+/* Standard header for collapsible items in every pipeline card. */
+.item-head-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.comic-segment > .item-head-row { margin-bottom: 10px; }
+.item-head-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   border: 0;
-  background: transparent;
   padding: 0;
+  background: transparent;
+  color: inherit;
   text-align: left;
   cursor: pointer;
-  color: inherit;
 }
-.segment-head-toggle:hover strong { color: var(--accent); }
+.item-head-toggle strong { font-size: 13px; }
+.item-head-toggle:hover strong { color: var(--accent); }
+.item-head-actions { display: flex; align-items: center; gap: 6px; }
+.item-head-arrow {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.item-head-arrow:hover { background: var(--accent-soft); color: var(--accent); }
 .collapse-arrow {
   display: inline-flex;
   color: var(--muted);
+  transform: rotate(180deg);
   transition: transform 0.2s;
 }
-.segment-head-toggle:hover .collapse-arrow { color: var(--accent); }
-.collapse-arrow.collapsed { transform: rotate(180deg); }
-.segment-head.is-collapsed { margin-bottom: 0; }
+.collapse-arrow.collapsed { transform: rotate(0); }
+.item-head-toggle:hover .collapse-arrow,
+.item-head-arrow:hover .collapse-arrow { color: var(--accent); }
 
 .segments { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .comic-segment { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #fcfdfd; }
-.segment-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.segment-head strong { font-size: 13px; }
 .segment-meta { flex: 1; font-size: 11px; color: var(--muted); }
 .comic-segment textarea {
   width: 100%;
@@ -143,8 +164,6 @@
   background: #f6f9f7;
   border-radius: 10px;
   padding: 14px;
-  max-height: 420px;
-  overflow: auto;
 }
 
 .comic-empty, .comic-segments-body .detail-empty {
@@ -176,7 +195,8 @@
 @media (hover: none), (pointer: coarse) {
   .kind-switch button:hover { color: var(--muted); }
   .kind-switch button.active:hover { color: var(--accent); }
-  .segment-head-toggle:hover { background: transparent; }
-  .segment-head-toggle:hover strong { color: inherit; }
-  .segment-head-toggle:hover .collapse-arrow { color: var(--muted); }
+  .item-head-toggle:hover strong { color: inherit; }
+  .item-head-toggle:hover .collapse-arrow,
+  .item-head-arrow:hover .collapse-arrow { color: var(--muted); }
+  .item-head-arrow:hover { background: transparent; }
 }

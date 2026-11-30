@@ -1,5 +1,6 @@
 const FOCUS_WIDTH = 'min(720px, calc(100vw - 40px))'
-const FOCUS_MAX_HEIGHT = 'calc(100vh - 48px)'
+// Leave 50px of breathing room above and below the enlarged card.
+const FOCUS_MAX_HEIGHT = 'calc(100vh - 100px)'
 
 export interface CenterOffset {
   transform: string

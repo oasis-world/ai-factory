@@ -18,8 +18,8 @@ export default function ComicPage() {
 
   useEffect(() => () => window.clearTimeout(motionTimer.current), [])
 
-  // Lock page scrolling while a card is enlarged: wheel events then scroll the
-  // card's own content instead of moving the page (and the card) away.
+  // While a card is enlarged, wheel/touch scrolls the card's own body instead
+  // of moving the page (and the centred card) away.
   useEffect(() => {
     if (!focusedId) return
     const previous = document.body.style.overflow
@@ -58,12 +58,16 @@ export default function ComicPage() {
     if (!focusedId) return
     const onClick = (event: MouseEvent) => {
       const element = event.target as HTMLElement | null
+      // Lightbox is portalled to <body>: its clicks must not restore the card.
+      if (element?.closest('.render-lightbox')) return
       // Navigation arrows sit outside the card and must not count as blank space.
       if (element?.closest('.pipeline-nav')) return
       if (element?.closest('.pipeline-card.is-focused')) return
       restore()
     }
     const onKeyDown = (event: KeyboardEvent) => {
+      // An open lightbox owns Escape and the arrow keys; don't move the card.
+      if (document.body.classList.contains('has-lightbox')) return
       const element = event.target as HTMLElement | null
       const typing = !!element
         && (/^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName) || element.isContentEditable)
@@ -96,15 +100,15 @@ export default function ComicPage() {
             <RouteLink className="back-link" to="/">
               <Icon name="back" size={16} /> 返回首页
             </RouteLink>
-            <div className="page-kicker">Comic Factory · S1 → S4</div>
-            <h1 className="page-title">漫画工坊 · 正文、分镜与逐格出图</h1>
+            <div className="page-kicker">Comic Factory · S1 → S5</div>
+            <h1 className="page-title">漫画工坊 · 从正文到整册成书</h1>
             <p className="page-subtitle">
-              中文大纲 → 中文小说正文 → 分页分格 → 每格英文图像提示词 → 本机 ComfyUI 逐格出图。
-              出图阶段可直接把对白写进气泡，S4 支持 Qwen-Image-2.1 路线（PE-T2I 改写 + Font / Manga LoRA），也可切换其它工作流。
+              中文大纲 → 中文小说正文 → 分页分格 → 每格英文图像提示词 → 本机 ComfyUI 逐格出图 → 分页合成与整册导出。
+              S5 把分页合成与整册导出合并在一张卡里：对白已在 S4 写进气泡，导出得到 PDF / CBZ。
             </p>
           </div>
           <div className="comic-head-actions">
-            <span className="hero-badge">S1–S4 · 本地优先</span>
+            <span className="hero-badge">S1–S5 · 本地优先</span>
             <button type="button" className="btn small ghost" onClick={() => setShowLogs(true)}>
               查看调用日志
             </button>
@@ -112,10 +116,6 @@ export default function ComicPage() {
         </header>
 
         <ComicPipeline s1={s1} />
-
-        <p className="pipeline-next">
-          后续阶段：S5 分页合成 / S6 整册导出（暂未启用）
-        </p>
 
         {showLogs && (
           <ComicLogPanel logs={s1.logs} onClear={s1.clearLogs} onClose={() => setShowLogs(false)} />

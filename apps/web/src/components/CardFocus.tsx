@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 
 /** Ordered pipeline cards, used for previous/next navigation. */
 export const CARD_IDS = [
-  'project', 'model', 'outline', 'segments', 'pages', 'prompts', 'images',
+  'project', 'model', 'outline', 'segments', 'pages', 'prompts', 'images', 'deliver',
 ] as const
 
 export type CardId = typeof CARD_IDS[number]

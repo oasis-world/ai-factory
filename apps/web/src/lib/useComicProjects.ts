@@ -15,6 +15,7 @@ export function useComicProjects() {
     const project: ComicProject = {
       id: newId(), title, outline, targetChars,
       createdAt: Date.now(), segments: [], pages: [], prompts: [], images: [],
+      composed: [], exports: [],
     }
     update([project, ...projects])
     setSelectedId(project.id)

@@ -107,14 +107,6 @@
 }
 .pipeline-card:not(.is-expanded) .pipeline-card-content { opacity: 0; }
 
-.pipeline-next {
-  margin: -6px 0 0;
-  font-size: 11px;
-  line-height: 1.7;
-  color: var(--muted);
-  letter-spacing: 0.01em;
-}
-
 .pipeline-inline-head { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 .pipeline-placeholder {
   min-height: 120px;
@@ -136,8 +128,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pipeline-chevron, .pipeline-card-fold, .pipeline-card-content { transition: none; }
   .pipeline-card,
-  .comic-shell.has-focused-card > .page-head,
-  .comic-shell.has-focused-card > .pipeline-next { transition: none; }
+  .comic-shell.has-focused-card > .page-head { transition: none; }
 }
 @media (hover: none), (pointer: coarse) {
   .pipeline-card:hover { box-shadow: var(--shadow); }

@@ -29,7 +29,7 @@ flowchart TD
 - ✍️ **Prompt Engine（隐藏的内部服务）** —— 首页已隐藏 Prompt Studio 卡片。Engine 为 Comic Factory S1（大纲润色、中文正文）以及未来的游戏/视频产线提供统一的 LLM 调用能力，本地 Ollama 与云端 Gemma 4 共用同一套 Provider 契约。
 - 🎮 **Game Factory** —— SpriteKiln：游戏角色 sprite、图块、UI 与动画帧。
 - 🎬 **Video Factory** —— FlixML / Spool：短剧、广告与宣传视频。
-- 📚 **Comic Factory** —— 我们**完全自研**的 S1→S6 流水线，不拿第三方 GPL 代码。S1–S4 已完成：中文大纲 → 正文 → 分页分格 → 分镜提示词 → ComfyUI 逐格出图。S4 提供 Qwen-Image-2.1 路线：先用 PE-T2I 风格改写提示词、再注入 Font(0.35) 与 Manga(0.4) LoRA，让气泡台词在生图阶段一次画好；原有 SDXL/FLUX 工作流照常可选。S5/S6 暂未启用。
+- 📚 **Comic Factory** —— 我们**完全自研**的流水线，不拿第三方 GPL 代码。S1–S5 已完成：中文大纲 → 正文 → 分页分格 → 分镜提示词 → ComfyUI 逐格出图 → 分页合成与整册导出。S4 提供 Qwen-Image-2.1 路线：先用 PE-T2I 风格改写提示词、再注入 Font(0.35) 与 Manga(0.4) LoRA，让气泡台词在生图阶段一次画好；原有 SDXL/FLUX 工作流照常可选。**S5 把分页合成与整册导出合并到同一张卡片**，直接在浏览器导出 PDF / CBZ；因为文字已由模型画进气泡，不再需要独立的叠字/编辑阶段。
 - ⚙️ **ComfyUI + MCP + Workflow Engine** —— 统一模型调用与工作流执行，共享队列、任务状态与错误重试；新模型/工作流按生产线插拔。
 - 🗂️ **Unified Asset Library** —— 统一素材管理、版本控制、质量审核、元数据、导出。
 
@@ -98,6 +98,8 @@ ARCHITECTURE.md                 # 设计说明与规划架构
 - [x] Comic Factory S1：中文大纲润色 + 正文分段与审核门
 - [x] Comic Factory S2：分页分格（JSON 输出 + 版式预览 + 审核门）
 - [x] Comic Factory S3：每格提示词（复用 Prompt Engine）
+- [x] Comic Factory S4：ComfyUI 逐格出图（含 Qwen-Image 路线）
+- [x] Comic Factory S5：分页合成与 PDF / CBZ 整册导出（同一张卡）
 - [ ] ComfyUI 对接：把最终 Prompt 提交给 MiniMax H3 Image 工作流
 - [ ] Workflow Engine：统一队列、运行状态、重试、ComfyUI/MCP 适配器
 - [ ] Unified Asset Library：版本、质量审核、元数据、导出

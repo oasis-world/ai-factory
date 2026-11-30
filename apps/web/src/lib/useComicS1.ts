@@ -8,6 +8,7 @@ import { useComicRun, type ComicScope } from './useComicRun'
 import { useComicS2 } from './useComicS2'
 import { useComicS3 } from './useComicS3'
 import { useComicS4 } from './useComicS4'
+import { useComicDeliver } from './useComicDeliver'
 
 function toMessage(cause: unknown): string { return cause instanceof Error ? cause.message : String(cause) }
 /** S1 orchestration: projects, segments, review gates and persistence. */
@@ -183,5 +184,11 @@ export function useComicS1() {
     logs, clearLogs, runId, estimateMs, operationLabel, operation,
     getProvider: pm.provider, setBusy, setError, addLog, beginRun, stop, model, update,
   }
-  return { ...base, ...useComicS2(base), ...useComicS3(base), ...useComicS4(base) }
+  return {
+    ...base,
+    ...useComicS2(base),
+    ...useComicS3(base),
+    ...useComicS4(base),
+    ...useComicDeliver(base),
+  }
 }

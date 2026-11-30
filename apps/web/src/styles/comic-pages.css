@@ -6,21 +6,6 @@
 
 .page-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .comic-page-item { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #fcfdfd; }
-.page-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.page-collapse {
-  flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-}
-.page-collapse:hover { background: var(--accent-soft); color: var(--accent); }
-.page-item-head strong { font-size: 13px; }
-.page-item-head .segment-meta { flex: 1; }
 .page-layout-select {
   border: 1px solid var(--line);
   border-radius: 8px;
