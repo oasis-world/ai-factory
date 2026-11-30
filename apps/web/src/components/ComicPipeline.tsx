@@ -13,6 +13,7 @@ import '../styles/manager.css'
 import '../styles/manager-list.css'
 import '../styles/prompt-studio.css'
 import '../styles/comic-pipeline.css'
+import '../styles/comic-card-focus.css'
 
 /** The seven collapsible Comic Factory stages, from project setup to S4 images. */
 export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {

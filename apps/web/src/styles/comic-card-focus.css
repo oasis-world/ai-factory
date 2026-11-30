@@ -1,0 +1,87 @@
+/* Enlarged card mode: neighbours slide away and the chosen card glides to
+   the centre. No overlay, so it still reads as part of the page. */
+.comic-shell.has-focused-card > .page-head,
+.comic-shell.has-focused-card > .pipeline-next {
+  opacity: 0;
+  transform: translateY(-16px);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.comic-pipeline.has-focused-card .pipeline-card:not(.is-focused) {
+  opacity: 0;
+  transform: translateX(70px) scale(0.95);
+  pointer-events: none;
+}
+.pipeline-card.is-focused {
+  position: relative;
+  z-index: 90;
+  width: min(720px, calc(100vw - 40px));
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 26px 70px rgba(31, 45, 42, 0.16);
+}
+/* Title bar stays put; only the body scrolls while enlarged. */
+.pipeline-card.is-focused .pipeline-card-head { flex-shrink: 0; }
+.pipeline-card.is-focused .pipeline-card-toggle { cursor: default; }
+.pipeline-card.is-focused .pipeline-card-chevron-btn { display: none; }
+.pipeline-card.is-focused .pipeline-card-fold {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Previous / next navigation arrows flanking the enlarged card. */
+.pipeline-nav {
+  position: absolute;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--accent);
+  box-shadow: 0 8px 24px rgba(31, 45, 42, 0.14);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, color 0.2s;
+}
+.pipeline-nav svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pipeline-nav:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 10px 28px rgba(47, 110, 100, 0.3);
+}
+.pipeline-nav-prev { left: -104px; }
+.pipeline-nav-next { right: -104px; }
+
+@media (max-width: 900px) {
+  .pipeline-nav-prev { left: 8px; }
+  .pipeline-nav-next { right: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comic-shell.has-focused-card > .page-head,
+  .comic-shell.has-focused-card > .pipeline-next,
+  .pipeline-nav { transition: none; }
+  .pipeline-card { transition: none; }
+}
+@media (hover: none), (pointer: coarse) {
+  .pipeline-nav:hover {
+    background: rgba(255, 255, 255, 0.94);
+    border-color: var(--line);
+    color: var(--accent);
+  }
+}

@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CardFocusContext } from '../components/CardFocus'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  CARD_IDS, CardFocusContext, type CardId, type CardMotion,
+} from '../components/CardFocus'
 import { Icon } from '../components/Icon'
 import { ComicLogPanel } from '../components/ComicLogPanel'
 import { ComicPipeline } from '../components/ComicPipeline'
@@ -11,6 +13,10 @@ export default function ComicPage() {
   const s1 = useComicS1()
   const [showLogs, setShowLogs] = useState(false)
   const [focusedId, setFocusedId] = useState('')
+  const [motion, setMotion] = useState<CardMotion | null>(null)
+  const motionTimer = useRef(0)
+
+  useEffect(() => () => window.clearTimeout(motionTimer.current), [])
 
   // Lock page scrolling while a card is enlarged: wheel events then scroll the
   // card's own content instead of moving the page (and the card) away.
@@ -21,8 +27,30 @@ export default function ComicPage() {
     return () => { document.body.style.overflow = previous }
   }, [focusedId])
 
-  const focus = useCallback((id: string) => setFocusedId(id), [])
-  const restore = useCallback(() => setFocusedId(''), [])
+  const clearMotion = useCallback(() => {
+    window.clearTimeout(motionTimer.current)
+    setMotion(null)
+  }, [])
+  const focus = useCallback((id: string) => {
+    clearMotion()
+    setFocusedId(id)
+  }, [clearMotion])
+  const restore = useCallback(() => {
+    clearMotion()
+    setFocusedId('')
+  }, [clearMotion])
+  const step = useCallback((delta: 1 | -1) => {
+    const index = CARD_IDS.indexOf(focusedId as CardId)
+    if (index < 0) return
+    const target = CARD_IDS[index + delta]
+    if (!target) return
+    setMotion({ from: focusedId, to: target, direction: delta })
+    setFocusedId(target)
+    window.clearTimeout(motionTimer.current)
+    motionTimer.current = window.setTimeout(() => setMotion(null), 850)
+  }, [focusedId])
+  const next = useCallback(() => step(1), [step])
+  const prev = useCallback(() => step(-1), [step])
 
   // Clicking the empty space beside an enlarged card, or pressing Escape,
   // restores it.
@@ -30,10 +58,17 @@ export default function ComicPage() {
     if (!focusedId) return
     const onClick = (event: MouseEvent) => {
       const element = event.target as HTMLElement | null
+      // Navigation arrows sit outside the card and must not count as blank space.
+      if (element?.closest('.pipeline-nav')) return
       if (element?.closest('.pipeline-card.is-focused')) return
       restore()
     }
     const onKeyDown = (event: KeyboardEvent) => {
+      const element = event.target as HTMLElement | null
+      const typing = !!element
+        && (/^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName) || element.isContentEditable)
+      if (event.key === 'ArrowLeft' && !typing) { event.preventDefault(); prev(); return }
+      if (event.key === 'ArrowRight' && !typing) { event.preventDefault(); next(); return }
       if (event.key !== 'Escape') return
       // Keyboard interaction makes :focus-visible mark the focused button.
       // Drop focus so the restored card does not keep an outline.
@@ -47,10 +82,10 @@ export default function ComicPage() {
       document.removeEventListener('click', onClick)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [focusedId, restore])
+  }, [focusedId, restore, next, prev])
   const cardFocus = useMemo(
-    () => ({ focusedId, focus, restore }),
-    [focusedId, focus, restore],
+    () => ({ focusedId, motion, focus, restore, next, prev }),
+    [focusedId, motion, focus, restore, next, prev],
   )
 
   return (

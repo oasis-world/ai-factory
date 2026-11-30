@@ -127,44 +127,6 @@
   color: var(--muted);
 }
 
-/* Enlarged card mode: neighbours slide away and the chosen card glides to
-   the centre. No overlay, so it still reads as part of the page. */
-.comic-shell.has-focused-card > .page-head,
-.comic-shell.has-focused-card > .pipeline-next {
-  opacity: 0;
-  transform: translateY(-16px);
-  pointer-events: none;
-  transition: opacity 0.28s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.comic-pipeline.has-focused-card .pipeline-card:not(.is-focused) {
-  opacity: 0;
-  transform: translateX(70px) scale(0.95);
-  pointer-events: none;
-}
-.pipeline-card.is-focused {
-  position: relative;
-  z-index: 90;
-  width: min(720px, calc(100vw - 40px));
-  max-height: calc(100vh - 48px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: 0 26px 70px rgba(31, 45, 42, 0.16);
-}
-/* Title bar stays put; only the body scrolls while enlarged. */
-.pipeline-card.is-focused .pipeline-card-head { flex-shrink: 0; }
-.pipeline-card.is-focused .pipeline-card-toggle { cursor: default; }
-.pipeline-card.is-focused .pipeline-card-chevron-btn { display: none; }
-.pipeline-card.is-focused .pipeline-card-fold {
-  display: block;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  -webkit-overflow-scrolling: touch;
-}
-
 @media (max-width: 1180px) {
   .comic-pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

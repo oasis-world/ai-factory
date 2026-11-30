@@ -1,5 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { useCardFocus } from './CardFocus'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { enlargedTransform } from '../lib/cardFocusPosition'
+import { CARD_IDS, useCardFocus, type CardId } from './CardFocus'
+
+/** Slower transition used only while switching between enlarged cards. */
+const SWITCH_TRANSITION = 'transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease'
 
 interface CardProps {
   cardId: string
@@ -12,44 +16,26 @@ interface CardProps {
   children: ReactNode
 }
 
-const FOCUS_WIDTH = 'min(720px, calc(100vw - 40px))'
-const FOCUS_MAX_HEIGHT = 'calc(100vh - 48px)'
-
-/** Move the card to the centre. The page is scroll-locked while focused, and
- * the card scrolls internally, so its position stays fixed while reading. */
-function enlargedTransform(element: HTMLElement): string {
-  const previous = {
-    transition: element.style.transition,
-    transform: element.style.transform,
-    width: element.style.width,
-    maxHeight: element.style.maxHeight,
-  }
-  element.style.transition = 'none'
-  element.style.transform = ''
-  element.style.width = FOCUS_WIDTH
-  element.style.maxHeight = FOCUS_MAX_HEIGHT
-  const rect = element.getBoundingClientRect()
-  const dx = window.innerWidth / 2 - (rect.left + rect.width / 2)
-  const dy = (window.innerHeight - rect.height) / 2 - rect.top
-  element.style.transition = previous.transition
-  element.style.width = previous.width
-  element.style.maxHeight = previous.maxHeight
-  element.style.transform = previous.transform
-  return `translate(${dx}px, ${dy}px)`
-}
-
 /** Collapsible stage card that slides to the viewport center when enlarged. */
 export function PipelineCard({
   cardId, step, title, hint, badge, expanded, onToggle, children,
 }: CardProps) {
   const focus = useCardFocus()
   const cardRef = useRef<HTMLElement>(null)
-  const [transform, setTransform] = useState('')
+  const lastCenter = useRef({ x: 0, y: 0 })
+  const positioned = useRef(false)
+  const positionedExpanded = useRef(false)
+  const handledMotion = useRef('')
   const focused = focus.focusedId === cardId
+  const motion = focus.motion
+  const leaving = motion?.from === cardId
+  const entering = motion?.to === cardId && focused
+  const direction = motion?.direction ?? 0
+  const cardIndex = CARD_IDS.indexOf(cardId as CardId)
   const classes = [
     'pipeline-card',
-    expanded ? 'is-expanded' : '',
-    focused ? 'is-focused' : '',
+    expanded || focused || leaving ? 'is-expanded' : '',
+    focused || leaving ? 'is-focused' : '',
   ].filter(Boolean).join(' ')
 
   // Enlarging always reveals the content first.
@@ -59,18 +45,60 @@ export function PipelineCard({
 
   useLayoutEffect(() => {
     const element = cardRef.current
-    if (!focused || !element) { setTransform(''); return }
-    // Measure in the untransformed state; an existing inline transform would
-    // otherwise feed its own offset back into the calculation.
-    const previous = element.style.transform
+    if (!element) return
+    const offscreen = window.innerWidth + 200
+    const motionKey = motion ? `${motion.from}:${motion.to}:${motion.direction}` : ''
+
+    if (leaving) {
+      if (handledMotion.current === motionKey) return
+      handledMotion.current = motionKey
+      const { x, y } = lastCenter.current
+      const side = direction === 1 ? -1 : 1
+      element.style.transition = SWITCH_TRANSITION
+      element.style.transform = `translate(${x + side * offscreen}px, ${y}px)`
+      element.style.opacity = '0'
+      return
+    }
+    if (!focused) {
+      positioned.current = false
+      handledMotion.current = ''
+      element.style.transition = ''
+      element.style.transform = ''
+      element.style.opacity = ''
+      return
+    }
+    if (entering && handledMotion.current === motionKey) return
+    // Already positioned at this size: skip re-measuring, which would clear
+    // and reapply the transform and cause a visible second slide.
+    if (!entering && positioned.current && positionedExpanded.current === expanded) return
+
+    const previousTransition = element.style.transition
+    const previousAnimation = element.style.animation
+    element.style.transition = 'none'
+    element.style.animation = 'none'
     element.style.transform = ''
     const next = enlargedTransform(element)
-    element.style.transform = previous
-    setTransform(next)
-  }, [focused, expanded])
+    element.style.transition = previousTransition
+    element.style.animation = previousAnimation
+    lastCenter.current = { x: next.x, y: next.y }
+    positioned.current = true
+    positionedExpanded.current = expanded
+
+    if (entering) {
+      handledMotion.current = motionKey
+      const side = direction === 1 ? 1 : -1
+      element.style.transition = 'none'
+      element.style.transform = `translate(${next.x + side * offscreen}px, ${next.y}px)`
+      element.style.opacity = '0'
+      void element.offsetHeight // commit the start position before transitioning
+      element.style.transition = SWITCH_TRANSITION
+    }
+    element.style.transform = `translate(${next.x}px, ${next.y}px)`
+    element.style.opacity = ''
+  }, [focused, expanded, leaving, entering, motion, direction])
 
   return (
-    <section ref={cardRef} className={classes} style={transform ? { transform } : undefined}>
+    <section ref={cardRef} className={classes}>
       <div className="pipeline-card-head">
         <button
           type="button"
@@ -121,6 +149,32 @@ export function PipelineCard({
           <div className="pipeline-card-content">{children}</div>
         </div>
       </div>
+      {focused && cardIndex > 0 && (
+        <button
+          type="button"
+          className="pipeline-nav pipeline-nav-prev"
+          aria-label="上一张卡片"
+          title="上一张（←）"
+          onClick={focus.prev}
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+      )}
+      {focused && cardIndex < CARD_IDS.length - 1 && (
+        <button
+          type="button"
+          className="pipeline-nav pipeline-nav-next"
+          aria-label="下一张卡片"
+          title="下一张（→）"
+          onClick={focus.next}
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      )}
     </section>
   )
 }
