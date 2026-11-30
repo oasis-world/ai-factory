@@ -21,12 +21,13 @@ interface Props {
 }
 
 function SegmentCard({
-  segment, index, busy, runId, estimateMs, operationLabel, showProgress, onStop,
+  segment, index, busy, error, runId, estimateMs, operationLabel, showProgress, onStop,
   onApprove, onEdit, onRegenerate, onRemove,
 }: {
   segment: ComicSegment
   index: number
   busy: boolean
+  error: string
   runId: number
   estimateMs: number
   operationLabel: string
@@ -134,6 +135,7 @@ function SegmentCard({
               </button>
             </div>
           )}
+          {error && <p className="comic-error-inline">{error}</p>}
           {showProgress && (
             <GenerationProgress
               key={runId} label={operationLabel} estimateMs={estimateMs} onStop={onStop}
@@ -152,7 +154,7 @@ export function ComicSegments({
   const novel = novelText(project)
   return (
     <div className="comic-segments-body">
-      {error && <p className="comic-error-inline">{error}</p>}
+      {error && !activeSegmentId && <p className="comic-error-inline">{error}</p>}
       {project.segments.length === 0 ? (
         <div className="detail-empty">
           <span className="empty-icon"><Icon name="comic" size={30} /></span>
@@ -167,6 +169,7 @@ export function ComicSegments({
               segment={segment}
               index={index}
               busy={busy}
+              error={segment.id === activeSegmentId ? error : ''}
               runId={runId}
               estimateMs={estimateMs}
               operationLabel={operationLabel}

@@ -13,6 +13,9 @@ export function composeEnglishPrompt(prompt: ImagePrompt): string {
     prompt.lighting,
     prompt.colorPalette,
     ...prompt.details,
+    prompt.dialogue.trim()
+      ? `speech balloon with the exact text "${prompt.dialogue.trim()}", hand-lettered comic font, tail pointing to the speaking character`
+      : '',
   ]
     .map(tidy)
     .filter(Boolean)
@@ -29,5 +32,16 @@ export function composeEnglishPrompt(prompt: ImagePrompt): string {
 }
 
 export function composeNegativePrompt(prompt: ImagePrompt): string {
-  return tidy(prompt.negativePrompt) || 'low quality, blurry, distorted, watermark, text'
+  const hasDialogue = !!prompt.dialogue.trim()
+  const terms = tidy(prompt.negativePrompt)
+    .split(',')
+    .map((term) => term.trim())
+    .filter(Boolean)
+    // "text" in the negative prompt directly suppresses speech balloons.
+    .filter((term) => !hasDialogue
+      || !/^(text|letters|words|no text|avoid text|any text|text free)$/i.test(term))
+  if (terms.length) return terms.join(', ')
+  return hasDialogue
+    ? 'low quality, blurry, distorted, watermark, garbled letters'
+    : 'low quality, blurry, distorted, watermark, text'
 }

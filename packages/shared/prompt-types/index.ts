@@ -34,6 +34,8 @@ export interface ImagePrompt {
   lighting: string
   colorPalette: string
   details: string[]
+  /** Exact line to render inside a speech bubble; empty when the panel has none. */
+  dialogue: string
   negativePrompt: string
 }
 

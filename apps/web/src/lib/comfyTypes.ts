@@ -1,0 +1,50 @@
+/** Shared contracts for the local ComfyUI bridge (S4). */
+
+export type WorkflowSource = 'installed' | 'imported'
+
+export interface WorkflowRef {
+  /** Path relative to ComfyUI's workflows folder (installed) or a local id. */
+  path: string
+  name: string
+  folder: string
+  source: WorkflowSource
+}
+
+/** A node in ComfyUI's API-format prompt graph. */
+export interface ComfyApiNode {
+  class_type: string
+  inputs: Record<string, unknown>
+}
+
+export type ComfyApiGraph = Record<string, ComfyApiNode>
+
+export interface PromptSlot {
+  nodeId: string
+  inputName: string
+  label: string
+}
+
+export interface WorkflowGraph {
+  graph: ComfyApiGraph
+  slots: PromptSlot[]
+  nodeCount: number
+  classes: string[]
+}
+
+export interface ComfyOutputImage {
+  filename: string
+  subfolder: string
+  type: string
+}
+
+export interface ComfyRunEvent {
+  promptId: string
+  value: number
+  max: number
+  node?: string
+}
+
+export interface ComfySystemStats {
+  version: string
+  device: string
+}

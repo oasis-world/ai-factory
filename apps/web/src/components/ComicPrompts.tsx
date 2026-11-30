@@ -77,7 +77,7 @@ export function ComicPrompts({
           还有 {project.pages.length - approvedPagesCount} 页未通过审核，生成提示词前请先通过 S2 页面审核。
         </p>
       )}
-      {error && !busy && <p className="comic-error-inline">{error}</p>}
+      {error && !busy && !progress?.panelId && <p className="comic-error-inline">{error}</p>}
       {showProgress && !progress?.panelId && (
         <GenerationProgress
           key={runId} label={operationLabel} estimateMs={estimateMs} onStop={onStop}
@@ -100,6 +100,7 @@ export function ComicPrompts({
               prompt={prompt}
               label={labels.get(prompt.panelId) ?? '未知分格'}
               busy={busy}
+              error={progress?.panelId === prompt.panelId ? error : ''}
               progress={progress}
               runId={runId}
               estimateMs={estimateMs}

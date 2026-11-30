@@ -39,6 +39,7 @@ export function createPromptEngine(provider: PromptProvider): PromptEngine {
 export {
   createOllamaProvider,
   composeEnglishPrompt,
+  composeNegativePrompt,
   STYLE_PRESETS,
   ASPECT_RATIOS,
   IMAGE_PROMPT_SCHEMA,

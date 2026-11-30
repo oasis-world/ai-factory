@@ -9,6 +9,7 @@ import { useComicSegmentActions } from './useComicSegmentActions'
 import { useComicRun, type ComicScope } from './useComicRun'
 import { useComicS2 } from './useComicS2'
 import { useComicS3 } from './useComicS3'
+import { useComicS4 } from './useComicS4'
 
 function toMessage(cause: unknown): string { return cause instanceof Error ? cause.message : String(cause) }
 /** S1 orchestration: projects, segments, review gates and persistence. */
@@ -35,7 +36,7 @@ export function useComicS1() {
   const createProject = useCallback((title: string, outline: string, targetChars: number) => {
     const project: ComicProject = {
       id: newId(), title, outline, targetChars,
-      createdAt: Date.now(), segments: [], pages: [], prompts: [],
+      createdAt: Date.now(), segments: [], pages: [], prompts: [], images: [],
     }
     update([project, ...projects])
     setSelectedId(project.id)
@@ -196,5 +197,5 @@ export function useComicS1() {
     logs, clearLogs, runId, estimateMs, operationLabel, operation,
     getProvider: pm.provider, setBusy, setError, addLog, beginRun, stop, model, update,
   }
-  return { ...base, ...useComicS2(base), ...useComicS3(base) }
+  return { ...base, ...useComicS2(base), ...useComicS3(base), ...useComicS4(base) }
 }

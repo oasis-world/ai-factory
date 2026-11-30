@@ -24,6 +24,15 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/ollama/, ''),
       },
+      // Local ComfyUI: REST + websocket go through Vite to avoid CORS.
+      // Keep the browser's original Host header: ComfyUI 0.46 rejects requests
+      // whose Host and Origin hostnames differ (403 on POST /prompt and /ws).
+      '/comfy': {
+        target: 'http://127.0.0.1:8188',
+        changeOrigin: false,
+        ws: true,
+        rewrite: (path) => path.replace(/^\/comfy/, ''),
+      },
     },
   },
   build: {

@@ -8,6 +8,7 @@ interface Props {
   prompt: ComicPanelPrompt
   label: string
   busy: boolean
+  error: string
   progress: PromptProgress | null
   runId: number
   estimateMs: number
@@ -20,7 +21,7 @@ interface Props {
 
 /** One panel's prompt: collapsible, editable English output + structured fields. */
 export function ComicPromptCard({
-  prompt, label, busy, progress, runId, estimateMs, operationLabel,
+  prompt, label, busy, error, progress, runId, estimateMs, operationLabel,
   onStop, onApprove, onRegenerate, onEdit,
 }: Props) {
   const [expanded, setExpanded] = useState(true)
@@ -81,6 +82,7 @@ export function ComicPromptCard({
             </button>
           </div>
 
+          {error && <p className="comic-error-inline">{error}</p>}
           {showProgress && (
             <GenerationProgress
               key={runId} label={operationLabel} estimateMs={estimateMs} onStop={onStop}
@@ -96,6 +98,7 @@ export function ComicPromptCard({
               <div><dt>光线</dt><dd>{prompt.lighting || '—'}</dd></div>
               <div><dt>色调</dt><dd>{prompt.colorPalette || '—'}</dd></div>
               <div><dt>细节</dt><dd>{prompt.details.join('；') || '—'}</dd></div>
+              <div><dt>对白气泡</dt><dd>{prompt.dialogue || '（本格无对白）'}</dd></div>
               <div><dt>负面词</dt><dd>{prompt.negativePrompt || '—'}</dd></div>
             </dl>
           </details>

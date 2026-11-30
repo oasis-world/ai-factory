@@ -1,0 +1,99 @@
+import type { ComicProject } from '../lib/comicStore'
+import type { RenderProgress as ProgressState } from '../lib/useComicS4'
+import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
+import { ComicRenderImageCard } from './ComicRenderImageCard'
+import { ComicRenderSetup } from './ComicRenderSetup'
+import { RenderProgress } from './RenderProgress'
+import { RenderSection } from './RenderSection'
+import '../styles/comic-render.css'
+
+interface Props {
+  project: ComicProject | null
+  comfy: ComfyWorkflows
+  busy: boolean
+  error: string
+  errorPanelId: string | null
+  progress: ProgressState | null
+  renderingId: string | null
+  operationLabel: string
+  showProgress: boolean
+  onStop: () => void
+  onRenderAll: (force: boolean) => void
+  onRenderPanel: (panelId: string) => void
+  onApproveImage: (imageId: string) => void
+}
+
+/** S4 body: setup sections plus per-panel generation and review. */
+export function ComicRender({
+  project, comfy, busy, error, errorPanelId, progress, renderingId,
+  operationLabel, showProgress, onStop, onRenderAll, onRenderPanel, onApproveImage,
+}: Props) {
+  const needProject = <p className="pipeline-placeholder">请先在第 1 步创建或选择一个漫画项目。</p>
+  const labels = new Map<string, string>()
+  const order = new Map<string, number>()
+  let cursor = 0
+  project?.pages.forEach((page) => page.panels.forEach((panel, index) => {
+    labels.set(panel.id, `第 ${page.index} 页 · 第 ${index + 1} 格`)
+    order.set(panel.id, (cursor += 1))
+  }))
+  const images = project?.images ?? []
+  const ordered = [...images].sort((a, b) =>
+    (order.get(a.panelId) ?? Number.MAX_SAFE_INTEGER)
+    - (order.get(b.panelId) ?? Number.MAX_SAFE_INTEGER))
+  const approved = images.filter((image) => image.status === 'approved').length
+  const ready = project?.prompts.filter((prompt) => prompt.status === 'approved').length ?? 0
+  const canRender = busy || !comfy.status || !comfy.graph || !ready
+
+  return (
+    <div className="comic-render-body">
+      <ComicRenderSetup comfy={comfy} />
+
+      <RenderSection title="③ 逐格出图" hint={`${approved}/${images.length} 张已通过 · ${ready} 格提示词已就绪`}>
+        {!project ? needProject : (
+          <>
+            <div className="render-actions">
+              <button type="button" className="btn small" disabled={canRender} onClick={() => onRenderAll(false)}>
+                生成缺失图片
+              </button>
+              <button type="button" className="btn small ghost" disabled={canRender} onClick={() => onRenderAll(true)}>
+                全部重新生成
+              </button>
+              {showProgress && <button type="button" className="btn small ghost" onClick={onStop}>停止</button>}
+            </div>
+            {!comfy.status && (
+              <p className="comic-warning">连接不到 ComfyUI：请先启动本机服务（默认 127.0.0.1:8188），再点击「刷新连接」。</p>
+            )}
+            {error && !busy && !errorPanelId && <p className="comic-error-inline">{error}</p>}
+            {showProgress && progress && (
+              <RenderProgress label={operationLabel} progress={progress} onStop={onStop} />
+            )}
+            {images.length === 0 ? (
+              <div className="detail-empty render-empty">
+                <p>还没有生成的图片</p>
+                <span>在 S3 审核通过提示词、选好工作流后，点「生成缺失图片」开始逐格出图。</span>
+              </div>
+            ) : (
+              <ol className="render-image-list">
+                {ordered.map((image) => (
+                  <ComicRenderImageCard
+                    key={`${image.id}:${image.version}`}
+                    image={image}
+                    label={labels.get(image.panelId) ?? '未知分格'}
+                    busy={busy}
+                    rendering={renderingId === image.panelId}
+                    error={errorPanelId === image.panelId ? error : ''}
+                    progress={progress}
+                    operationLabel={operationLabel}
+                    onStop={onStop}
+                    onApprove={() => onApproveImage(image.id)}
+                    onRegenerate={() => onRenderPanel(image.panelId)}
+                  />
+                ))}
+              </ol>
+            )}
+          </>
+        )}
+      </RenderSection>
+    </div>
+  )
+}

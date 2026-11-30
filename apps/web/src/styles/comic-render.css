@@ -1,0 +1,142 @@
+.comic-render-body { display: flex; flex-direction: column; gap: 12px; }
+
+.render-section {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fcfdfd;
+  overflow: hidden;
+}
+.render-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.render-section-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+}
+.render-section-toggle strong { font-size: 13px; }
+.render-section-hint { font-size: 11px; color: var(--muted); }
+.render-section-body {
+  padding: 2px 12px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.render-status { display: flex; align-items: center; gap: 10px; padding-top: 10px; }
+.render-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #c6cbc9;
+  box-shadow: 0 0 0 3px rgba(198, 203, 201, 0.2);
+}
+.render-dot.online { background: #3ba37f; box-shadow: 0 0 0 3px rgba(59, 163, 127, 0.16); }
+.render-status-info { flex: 1; min-width: 0; }
+.render-status-info strong { font-size: 13px; }
+.render-status-info p { margin: 3px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+.render-field { display: block; margin: 10px 0 0; }
+.render-field select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #fff;
+  font-size: 12px;
+}
+.render-meta {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.render-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.render-empty { min-height: 130px; }
+
+.render-progress { margin-top: 12px; border: 1px solid #bcd9d0; background: #f2faf7; border-radius: 12px; padding: 10px 12px; }
+.render-progress-head { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.render-progress-head strong { flex: 1; }
+.render-progress-head span { color: var(--accent); font-weight: 650; }
+.render-progress-track, .render-step-track {
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: #dceae5;
+  overflow: hidden;
+}
+.render-progress-fill, .render-step-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+.render-progress.is-compact { padding: 8px 10px; margin-top: 8px; }
+.render-progress.is-compact .render-progress-head strong { font-size: 11px; }
+.render-progress.is-compact .gen-stop { width: 22px; height: 22px; }
+.render-step { margin-top: 8px; }
+.render-progress.is-compact .render-step { margin-top: 6px; }
+.render-step span { font-size: 11px; color: var(--muted); }
+.render-step-track { height: 5px; margin-top: 5px; }
+.render-step-fill { background: #7bb8a8; }
+.render-progress-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+
+.render-image-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  max-height: 640px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.render-image-item {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  background: #fff;
+  min-width: 0;
+}
+.render-image-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.render-image-head strong { font-size: 12px; }
+.render-image-head .segment-meta { flex: 1; min-width: 90px; font-size: 10px; color: var(--muted); }
+.render-image-frame {
+  margin-top: 10px;
+  border-radius: 10px;
+  background: #f3f6f5;
+  min-height: 140px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.render-image-empty { font-size: 11px; color: var(--muted); }
+.render-image-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.render-prompt-detail { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.render-prompt-detail summary { cursor: pointer; font-size: 11px; color: var(--accent); }
+.render-prompt-detail pre {
+  margin: 8px 0 0;
+  font: 11px/1.6 inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #3f4845;
+}
+.render-prompt-detail p { margin: 6px 0 0; font-size: 11px; color: var(--muted); }
+
+@media (hover: none), (pointer: coarse) {
+  .render-section-toggle:hover strong { color: inherit; }
+  .render-image-list { touch-action: pan-y; }
+}

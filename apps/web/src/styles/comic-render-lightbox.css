@@ -1,0 +1,55 @@
+.render-image-zoom {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.render-image-zoom img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 360px;
+  object-fit: contain;
+  transition: transform 0.2s;
+}
+.render-image-zoom:hover img { transform: scale(1.02); }
+
+.render-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background: rgba(16, 22, 20, 0.82);
+  backdrop-filter: blur(4px);
+}
+.render-lightbox img {
+  max-width: 94vw;
+  max-height: 88vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+  cursor: default;
+}
+.render-lightbox-close {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+}
+.render-lightbox-close:hover { background: rgba(255, 255, 255, 0.28); }
+
+@media (hover: none), (pointer: coarse) {
+  .render-image-zoom:hover img { transform: none; }
+  .render-lightbox-close:hover { background: rgba(255, 255, 255, 0.16); }
+}

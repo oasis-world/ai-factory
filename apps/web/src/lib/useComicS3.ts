@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { composeEnglishPrompt, composeNegativePrompt } from '@prompt-engine'
 import { createS3Engine, type S3PanelInput } from '@comic'
 import type { ArtisticStyle } from '@prompt-types'
 import { approvedPages, newId, type ComicPanelPrompt, type ComicProject } from './comicStore'
@@ -59,15 +60,22 @@ export function useComicS3(base: S3Base) {
         panels, style, signal,
         onProgress: (done, total) => setProgress({ done, total, panelId }),
       }, model)
-      const drafts: ComicPanelPrompt[] = result.prompts.map(({ panelId, prompt }) => ({
-        id: newId(), panelId,
-        subject: prompt.subject, composition: prompt.composition, style: prompt.style,
-        lighting: prompt.lighting, colorPalette: prompt.colorPalette,
-        details: prompt.details, negativePrompt: prompt.negativePrompt,
-        englishPrompt: prompt.englishPrompt,
-        status: 'review', version: (versions.get(panelId) ?? 0) + 1,
-        createdAt: Date.now(), model: result.model, provider: result.provider,
-      }))
+      // Use the original S2 dialogue verbatim — never trust the LLM to copy it back.
+      const dialogues = new Map(panels.map((panel) => [panel.id, panel.dialogue.trim()]))
+      const drafts: ComicPanelPrompt[] = result.prompts.map(({ panelId, prompt }) => {
+        const dialogue = dialogues.get(panelId) ?? prompt.dialogue ?? ''
+        const composed = { ...prompt, dialogue }
+        return {
+          id: newId(), panelId,
+          subject: prompt.subject, composition: prompt.composition, style: prompt.style,
+          lighting: prompt.lighting, colorPalette: prompt.colorPalette,
+          details: prompt.details, dialogue,
+          negativePrompt: composeNegativePrompt(composed),
+          englishPrompt: composeEnglishPrompt(composed),
+          status: 'review', version: (versions.get(panelId) ?? 0) + 1,
+          createdAt: Date.now(), model: result.model, provider: result.provider,
+        }
+      })
       const byPanel = new Map(drafts.map((draft) => [draft.panelId, draft]))
       update(projects.map((item) => {
         if (item.id !== project.id) return item

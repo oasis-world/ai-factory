@@ -17,11 +17,11 @@ export default function ComicPage() {
           <RouteLink className="back-link" to="/">
             <Icon name="back" size={16} /> 返回首页
           </RouteLink>
-          <div className="page-kicker">Comic Factory · S1 → S3</div>
-          <h1 className="page-title">漫画工坊 · 故事正文与分镜提示词</h1>
+          <div className="page-kicker">Comic Factory · S1 → S4</div>
+          <h1 className="page-title">漫画工坊 · 正文、分镜与逐格出图</h1>
           <p className="page-subtitle">
-            中文大纲 → 中文小说正文 → 分页分格 → 每格英文图像提示词。
-            本地 Ollama 与云端 Gemma 4 共用同一套引擎，每段正文、每页分格与每格提示词都可编辑、审核、重新生成。
+            中文大纲 → 中文小说正文 → 分页分格 → 每格英文图像提示词 → 本机 ComfyUI 逐格出图。
+            本地 Ollama 与云端 Gemma 4 共用同一套引擎，每段正文、每页分格、每格提示词与每张图都可编辑、审核、重新生成。
           </p>
         </div>
         <div className="comic-head-actions">
@@ -35,7 +35,7 @@ export default function ComicPage() {
       <ComicPipeline s1={s1} />
 
       <p className="pipeline-next">
-        后续阶段：S4 逐格出图 → S5 分页合成 → S6 整册导出（开发中）
+        后续阶段：S5 分页合成 → S6 整册导出（开发中）
       </p>
 
       {showLogs && (

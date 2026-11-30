@@ -5,6 +5,7 @@ import { ComicPages } from './ComicPages'
 import { ComicProjectPanel } from './ComicProjectPanel'
 import { ComicPrompts } from './ComicPrompts'
 import { ComicProviderSettings } from './ComicProviderSettings'
+import { ComicRenderStage } from './ComicRenderStage'
 import { ComicSegments } from './ComicSegments'
 import { PipelineCard } from './PipelineCard'
 import '../styles/manager.css'
@@ -12,7 +13,7 @@ import '../styles/manager-list.css'
 import '../styles/prompt-studio.css'
 import '../styles/comic-pipeline.css'
 
-/** The six collapsible Comic Factory stages, from project setup to S3 prompts. */
+/** The seven collapsible Comic Factory stages, from project setup to S4 images. */
 export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const toggle = (id: string) => setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }))
@@ -176,6 +177,8 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
           />
         ) : needProject}
       </PipelineCard>
+
+      <ComicRenderStage s1={s1} expanded={open('images')} onToggle={() => toggle('images')} />
     </div>
   )
 }

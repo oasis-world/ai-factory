@@ -41,6 +41,8 @@ export interface ComicPanelPrompt {
   lighting: string
   colorPalette: string
   details: string[]
+  /** Exact dialogue line to draw inside a speech balloon, if any. */
+  dialogue: string
   negativePrompt: string
   englishPrompt: string
   status: 'review' | 'approved'
@@ -48,6 +50,27 @@ export interface ComicPanelPrompt {
   createdAt: number
   model: string
   provider: string
+}
+
+export interface ComicRenderImageRef {
+  filename: string
+  subfolder: string
+  type: string
+}
+
+/** One S4 output for a panel: references images still served by ComfyUI. */
+export interface ComicRenderImage {
+  id: string
+  panelId: string
+  promptId: string
+  workflowName: string
+  prompt: string
+  negativePrompt: string
+  images: ComicRenderImageRef[]
+  status: 'review' | 'approved'
+  version: number
+  createdAt: number
+  durationMs: number
 }
 
 export interface ComicProject {
@@ -59,6 +82,7 @@ export interface ComicProject {
   segments: ComicSegment[]
   pages: ComicPage[]
   prompts: ComicPanelPrompt[]
+  images: ComicRenderImage[]
 }
 
 export interface S2Layout {
@@ -93,7 +117,10 @@ export function loadProjects(): ComicProject[] {
     return (parsed as ComicProject[]).map((project) => ({
       ...project,
       pages: Array.isArray(project.pages) ? project.pages : [],
-      prompts: Array.isArray(project.prompts) ? project.prompts : [],
+      prompts: Array.isArray(project.prompts)
+        ? project.prompts.map((prompt) => ({ ...prompt, dialogue: prompt.dialogue ?? '' }))
+        : [],
+      images: Array.isArray(project.images) ? project.images : [],
     }))
   } catch {
     return []
