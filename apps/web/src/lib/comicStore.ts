@@ -1,3 +1,5 @@
+import type { ArtisticStyle } from '@prompt-types'
+
 const STORAGE_KEY = 'ai-factory-comic-v1'
 
 export interface ComicSegment {
@@ -15,7 +17,6 @@ export type PanelShape = 'wide' | 'tall' | 'square'
 export interface ComicPanel {
   id: string
   text: string
-  dialogue: string
   note: string
   shape: PanelShape
 }
@@ -41,8 +42,6 @@ export interface ComicPanelPrompt {
   lighting: string
   colorPalette: string
   details: string[]
-  /** Exact dialogue line to draw inside a speech balloon, if any. */
-  dialogue: string
   negativePrompt: string
   englishPrompt: string
   status: 'review' | 'approved'
@@ -98,6 +97,8 @@ export interface ComicProject {
   outline: string
   targetChars: number
   createdAt: number
+  /** S3 style choice; also selects the matching ComfyUI workflow in S4. */
+  style?: ArtisticStyle
   segments: ComicSegment[]
   pages: ComicPage[]
   prompts: ComicPanelPrompt[]
@@ -138,9 +139,7 @@ export function loadProjects(): ComicProject[] {
     return (parsed as ComicProject[]).map((project) => ({
       ...project,
       pages: Array.isArray(project.pages) ? project.pages : [],
-      prompts: Array.isArray(project.prompts)
-        ? project.prompts.map((prompt) => ({ ...prompt, dialogue: prompt.dialogue ?? '' }))
-        : [],
+      prompts: Array.isArray(project.prompts) ? project.prompts : [],
       images: Array.isArray(project.images) ? project.images : [],
       composed: Array.isArray(project.composed) ? project.composed : [],
       exports: Array.isArray(project.exports) ? project.exports : [],

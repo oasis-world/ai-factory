@@ -74,13 +74,13 @@ export function useComicS1() {
       .map((segment, index) => segment.status === 'approved' ? null : index + 1)
       .filter((value): value is number => value !== null)
     if (pending.length) {
-      setError(`请先审核通过第 ${pending.join('、')} 段正文，再续写下一段。`, 'outline')
+      setError(`请先审核通过第 ${pending.join('、')} 段正文，再续写下一段。`, 'segments')
       return
     }
     const providerId = pm.providerKind === 'cloud' ? 'google' : 'ollama'
     const engine = makeEngine('outline')
     if (!engine) return
-    const signal = beginRun('s1-expand', providerId, mode === 'start' ? '正在生成开篇正文…' : '正在续写正文…', 'outline')
+    const signal = beginRun('s1-expand', providerId, mode === 'start' ? '正在生成开篇正文…' : '正在续写正文…', 'segments')
     const inputChars = project.title.length + project.outline.length
     try {
       const result = await engine.expand({
@@ -108,7 +108,7 @@ export function useComicS1() {
     } catch (cause: unknown) {
       if (signal.aborted) return
       const message = toMessage(cause)
-      setError(message, 'outline')
+      setError(message, 'segments')
       addLog({
         operation: 's1-expand', mode, provider: providerId, model, durationMs: 0,
         inputChars, outputChars: 0, status: 'error', error: message,

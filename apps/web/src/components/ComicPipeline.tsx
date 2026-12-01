@@ -79,13 +79,10 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
             runId={s1.runId}
             estimateMs={s1.estimateMs}
             operationLabel={s1.operationLabel}
-            showProgress={s1.busy && (
-              s1.operation === 'outline-polish' || s1.operation === 's1-expand'
-            )}
+            showProgress={s1.busy && s1.operation === 'outline-polish'}
             onStop={s1.stop}
             onUpdate={s1.updateProject}
             onPolish={s1.polishOutline}
-            onGenerate={s1.generate}
           />
         ) : needProject}
       </PipelineCard>
@@ -107,13 +104,16 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
             runId={s1.runId}
             estimateMs={s1.estimateMs}
             operationLabel={s1.operationLabel}
-            showProgress={s1.busy && s1.operation === 's1-regenerate'}
+            showProgress={s1.busy && (
+              s1.operation === 's1-regenerate' || s1.operation === 's1-expand'
+            )}
             onStop={s1.stop}
             activeSegmentId={s1.regeneratingId}
             onApprove={(id) => s1.approveSegment(selected.id, id)}
             onEdit={(id, text) => s1.editSegment(selected.id, id, text)}
             onRegenerate={(id) => void s1.regenerateSegment(selected, id)}
             onRemove={(id) => s1.removeSegment(selected.id, id)}
+            onGenerate={s1.generate}
           />
         ) : needProject}
       </PipelineCard>

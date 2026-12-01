@@ -19,12 +19,12 @@ function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-/** Available LoRA filenames, as reported by ComfyUI's node introspection. */
-export async function listLoraNames(signal?: AbortSignal): Promise<string[]> {
+/** Available checkpoint filenames, reported by ComfyUI's node introspection. */
+export async function listCheckpoints(signal?: AbortSignal): Promise<string[]> {
   const info = await getJson<Record<string, {
     input?: { required?: Record<string, unknown> }
-  }>>('/object_info/LoraLoaderModelOnly', signal)
-  const field = info?.LoraLoaderModelOnly?.input?.required?.lora_name
+  }>>('/object_info/CheckpointLoaderSimple', signal)
+  const field = info?.CheckpointLoaderSimple?.input?.required?.ckpt_name
   const names = Array.isArray(field) && Array.isArray(field[0]) ? field[0] : []
   return names.filter((name): name is string => typeof name === 'string')
 }
@@ -87,10 +87,18 @@ async function mapLimit<T, R>(
   return results
 }
 
+/** SpriteKiln and the unused 05 workflow stay hidden for now. */
+function isHiddenWorkflow(path: string): boolean {
+  const lower = path.toLowerCase()
+  const name = lower.split('/').pop() ?? ''
+  return lower.includes('spritekiln') || name.startsWith('05_')
+}
+
 /** Lists only saved workflows that can generate an image from text alone. */
 export async function listWorkflows(): Promise<WorkflowRef[]> {
   const files = await getJson<string[]>('/userdata?dir=workflows&recurse=true')
-  const jsonFiles = files.filter((path) => path.toLowerCase().endsWith('.json'))
+  const jsonFiles = files.filter((path) =>
+    path.toLowerCase().endsWith('.json') && !isHiddenWorkflow(path))
   const results = await mapLimit(jsonFiles, 4, async (path) => {
     try {
       // A successful structural check is authoritative — don't override it by name.

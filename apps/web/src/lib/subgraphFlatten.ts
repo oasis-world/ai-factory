@@ -11,6 +11,7 @@ export interface FlatInput {
 export interface FlatNode {
   id: string
   type: string
+  title?: string
   mode?: number
   inputs: FlatInput[]
   widgets_values?: unknown[]
@@ -41,6 +42,7 @@ type RawInput = {
 type RawNode = {
   id: number | string
   type: string
+  title?: string
   mode?: number
   inputs?: RawInput[]
   widgets_values?: unknown[]
@@ -71,6 +73,7 @@ function normalizeNode(raw: RawNode, prefix: string): FlatNode {
   return {
     id: `${prefix}${raw.id}`,
     type: raw.type,
+    title: raw.title,
     mode: raw.mode,
     inputs: (raw.inputs ?? []).map((input) => ({
       name: input.name,

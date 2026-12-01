@@ -72,7 +72,7 @@ export function useComicS2(base: S2Base) {
       const pages: ComicPage[] = result.pages.slice(0, pageCount).map((draft, index) => ({
         id: newId(), index: index + 1, layout: draft.layout,
         panels: draft.panels.map((panel) => ({
-          id: newId(), text: panel.text, dialogue: panel.dialogue,
+          id: newId(), text: panel.text,
           note: panel.note, shape: panel.shape as PanelShape,
         })),
         status: 'review', version, createdAt: Date.now(),
@@ -158,7 +158,7 @@ export function useComicS2(base: S2Base) {
         if (page.id !== pageId) return page
         const panels: ComicPanel[] = [...page.panels]
         while (panels.length < slots) {
-          panels.push({ id: newId(), text: '', dialogue: '', note: '（待补充画面）', shape: 'wide' })
+          panels.push({ id: newId(), text: '', note: '（待补充画面）', shape: 'wide' })
         }
         return {
           ...page, layout, panels: panels.slice(0, slots),

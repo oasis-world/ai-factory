@@ -30,10 +30,11 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle }: Props) {
         busy={s1.busy}
         error={s1.errors.images ?? ''}
         errorPanelId={s1.errorPanelId}
-        progress={s1.progress}
+        progress={s1.renderProgress}
         renderingId={s1.renderingId}
         operationLabel={s1.operationLabel}
-        // Batch runs own the top bar; single-panel runs show it inside the card.
+        // Batch runs use the top bar; single-panel runs use the panel's own card.
+        singleRender={s1.operation === 's4-regenerate'}
         showProgress={s1.busy && s1.operation === 's4-render'}
         onStop={s1.stop}
         onRenderAll={(force) => { if (selected) s1.renderAll(selected, force) }}

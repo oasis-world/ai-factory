@@ -25,3 +25,11 @@ export function randomizeSeeds(graph: ComfyApiGraph): void {
     }
   }
 }
+
+/** Pin every generation dimension to a fixed size (overrides linked inputs). */
+export function forceImageSize(graph: ComfyApiGraph, size = 1024): void {
+  for (const node of Object.values(graph)) {
+    if ('width' in node.inputs) node.inputs.width = size
+    if ('height' in node.inputs) node.inputs.height = size
+  }
+}

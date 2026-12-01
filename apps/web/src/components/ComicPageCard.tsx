@@ -80,7 +80,6 @@ export function ComicPageCard({
               <div key={panel.id} className={`page-panel shape-${panel.shape}`}>
                 <span className="panel-index">格 {index + 1}</span>
                 <span className="panel-note">{panel.note || '（无画面提示）'}</span>
-                {panel.dialogue && <span className="panel-dialogue">「{panel.dialogue}」</span>}
                 <button
                   type="button"
                   className="panel-edit-fab"

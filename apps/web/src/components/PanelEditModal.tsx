@@ -9,10 +9,9 @@ interface Props {
   onClose: () => void
 }
 
-/** Compact modal for editing one panel's text, dialogue and visual note. */
+/** Compact modal for editing one panel's prose and visual note. */
 export function PanelEditModal({ panel, panelIndex, pageIndex, onSave, onClose }: Props) {
   const [text, setText] = useState(panel.text)
-  const [dialogue, setDialogue] = useState(panel.dialogue)
   const [note, setNote] = useState(panel.note)
 
   return (
@@ -34,9 +33,6 @@ export function PanelEditModal({ panel, panelIndex, pageIndex, onSave, onClose }
         <label className="field-label">旁白
           <textarea rows={4} value={text} onChange={(event) => setText(event.target.value)} />
         </label>
-        <label className="field-label">对白
-          <input value={dialogue} placeholder="没有对白可留空" onChange={(event) => setDialogue(event.target.value)} />
-        </label>
         <label className="field-label">画面提示
           <textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
         </label>
@@ -46,7 +42,7 @@ export function PanelEditModal({ panel, panelIndex, pageIndex, onSave, onClose }
           <button
             type="button"
             className="btn"
-            onClick={() => { onSave({ text, dialogue, note }); onClose() }}
+            onClick={() => { onSave({ text, note }); onClose() }}
           >
             保存文案
           </button>

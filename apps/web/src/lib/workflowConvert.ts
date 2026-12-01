@@ -3,6 +3,29 @@ import { flattenSubgraphs, type FlatGraph, type FlatNode } from './subgraphFlatt
 
 interface UiWorkflow { nodes?: unknown[] }
 
+/**
+ * Older UI-format workflows keep widget values only in `widgets_values`, while
+ * `inputs` lists linked sockets alone. Without this table those values (prompt
+ * text, checkpoint, sampler settings) never reach the API graph.
+ */
+const WIDGET_NAMES: Record<string, string[]> = {
+  CheckpointLoaderSimple: ['ckpt_name'],
+  CLIPTextEncode: ['text'],
+  EmptyLatentImage: ['width', 'height', 'batch_size'],
+  EmptySD3LatentImage: ['width', 'height', 'batch_size'],
+  KSampler: ['seed', 'control_after_generate', 'steps', 'cfg', 'sampler_name', 'scheduler', 'denoise'],
+  SaveImage: ['filename_prefix'],
+  PreviewImage: [],
+  VAEDecode: [],
+  LoraLoaderModelOnly: ['lora_name', 'strength_model'],
+  LoraLoader: ['lora_name', 'strength_model', 'strength_clip'],
+  VAELoader: ['vae_name'],
+  CLIPLoader: ['clip_name', 'type'],
+  UNETLoader: ['unet_name', 'weight_dtype'],
+  KSamplerSelect: ['sampler_name'],
+  BasicScheduler: ['scheduler', 'steps', 'denoise'],
+}
+
 function isNote(type: string): boolean {
   return /note|markdown|reroute/i.test(type)
 }
@@ -19,11 +42,17 @@ function looksLikePrompt(name: string, type?: string): boolean {
 }
 
 function collectSlots(
-  nodeId: string, nodeType: string, names: string[], types: Map<string, string>,
+  node: FlatNode | { id: string; class_type?: string; title?: string },
+  names: string[], types: Map<string, string>,
 ): PromptSlot[] {
+  const nodeType = 'type' in node ? node.type : node.class_type ?? ''
   return names
     .filter((name) => looksLikePrompt(name, types.get(name)))
-    .map((name) => ({ nodeId, inputName: name, label: `${nodeType} · ${name}` }))
+    .map((name) => ({
+      nodeId: node.id, inputName: name,
+      label: `${nodeType} · ${name}`,
+      nodeTitle: node.title,
+    }))
 }
 
 function isApiGraph(raw: unknown): raw is ComfyApiGraph {
@@ -39,7 +68,8 @@ function fromApiGraph(graph: ComfyApiGraph): WorkflowGraph {
   const classes = new Set<string>()
   for (const [nodeId, node] of Object.entries(graph)) {
     classes.add(node.class_type)
-    slots.push(...collectSlots(nodeId, node.class_type, Object.keys(node.inputs ?? {}), new Map()))
+    slots.push(...collectSlots({ id: nodeId, class_type: node.class_type },
+      Object.keys(node.inputs ?? {}), new Map()))
   }
   return { graph, slots, nodeCount: Object.keys(graph).length, classes: [...classes] }
 }
@@ -60,6 +90,37 @@ function resolveLink(
   }
   if (origin?.mode === 4) return null
   return [link.from, link.slot]
+}
+
+/**
+ * Modern UI nodes expose widget names in `inputs`, but a few widgets (notably
+ * KSampler's `control_after_generate`) live only in `widgets_values`. Align the
+ * declared names against the per-type order instead of appending the extras at
+ * the end, which would shift every following value.
+ */
+function widgetNames(node: FlatNode): string[] {
+  const declared = node.inputs.flatMap((input) => input.widget?.name ? [input.widget.name] : [])
+  const fallback = WIDGET_NAMES[node.type] ?? []
+  const valueCount = node.widgets_values?.length ?? 0
+  if (!declared.length || !fallback.length || declared.length >= valueCount) {
+    return declared.length ? declared : fallback
+  }
+
+  const names: string[] = []
+  let cursor = 0
+  for (const name of fallback) {
+    if (!declared.includes(name)) {
+      names.push(name)
+      continue
+    }
+    const index = declared.indexOf(name, cursor)
+    if (index < 0) continue
+    while (cursor < index) names.push(declared[cursor++])
+    names.push(name)
+    cursor += 1
+  }
+  while (cursor < declared.length) names.push(declared[cursor++])
+  return names
 }
 
 function fromFlatGraph(flat: FlatGraph): WorkflowGraph {
@@ -90,15 +151,15 @@ function fromFlatGraph(flat: FlatGraph): WorkflowGraph {
         if (!(name in inputs)) inputs[name] = value
       }
     } else {
-      const widgets = node.inputs.filter((input) => input.widget) ?? []
+      const names = widgetNames(node)
       node.widgets_values?.forEach((value, index) => {
-        const name = widgets[index]?.widget?.name ?? widgets[index]?.name
+        const name = names[index]
         if (name && !(name in inputs)) inputs[name] = value
       })
     }
     graph[id] = { class_type: node.type, inputs }
     classes.add(node.type)
-    slots.push(...collectSlots(id, node.type, Object.keys(inputs), types))
+    slots.push(...collectSlots(node, Object.keys(inputs), types))
   }
   return { graph, slots, nodeCount: Object.keys(graph).length, classes: [...classes] }
 }

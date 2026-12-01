@@ -22,8 +22,8 @@ export interface S4EnhanceResult {
 }
 
 /**
- * S4 engine: rewrite an S3 English prompt into the long, dialogue-preserving
- * form that Qwen-Image-2.1 renders reliably (PE-T2I style).
+ * S4 engine: enrich an S3 English prompt while preserving its style anchor and
+ * keyword block, in the long concrete form Qwen-Image-2.1 renders reliably.
  */
 export function createS4Enhancer(llm: LLMProvider) {
   return {

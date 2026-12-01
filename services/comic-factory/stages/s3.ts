@@ -8,7 +8,6 @@ export interface S3PanelInput {
   pageIndex: number
   panelIndex: number
   text: string
-  dialogue: string
   note: string
   shape: string
 }
@@ -38,9 +37,8 @@ export interface S3Result {
 const ASPECT_RATIO: Record<string, string> = {
   wide: '16:9', tall: '9:16', square: '1:1',
 }
-const NEGATIVE_PROMPT = '低清、模糊、肢体畸形、多余文字、水印、logo'
-// Panels with dialogue must allow lettering: "多余文字/text" would erase the balloon.
-const NEGATIVE_WITH_DIALOGUE = '低清、模糊、肢体畸形、乱码文字、水印、logo'
+// Workflows carry their own negative prompt; we never inject one from S3.
+const NEGATIVE_PROMPT = ''
 
 function ideaFor(req: S3Request, panel: S3PanelInput): string {
   return [
@@ -49,9 +47,6 @@ function ideaFor(req: S3Request, panel: S3PanelInput): string {
     `【位置】第 ${panel.pageIndex} 页第 ${panel.panelIndex} 格`,
     `【画面提示】${panel.note.trim() || '（无）'}`,
     `【正文片段】${panel.text.trim() || '（无）'}`,
-    panel.dialogue.trim()
-      ? `【人物对白（必须原样写入气泡，不得翻译或改写）】${panel.dialogue.trim()}`
-      : '',
   ].filter(Boolean).join('\n')
 }
 
@@ -71,7 +66,7 @@ export function createS3Engine(llm: LLMProvider) {
           style: req.style,
           aspectRatio: ASPECT_RATIO[panel.shape] ?? '16:9',
           detailLevel: 'detailed',
-          negativePrompt: panel.dialogue.trim() ? NEGATIVE_WITH_DIALOGUE : NEGATIVE_PROMPT,
+          negativePrompt: NEGATIVE_PROMPT,
         }
         const expanded = await engine.expand(request, model)
         prompts.push({ panelId: panel.id, prompt: expanded })

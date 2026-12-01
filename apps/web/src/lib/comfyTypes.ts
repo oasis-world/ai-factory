@@ -1,6 +1,6 @@
 /** Shared contracts for the local ComfyUI bridge (S4). */
 
-export type WorkflowSource = 'installed' | 'imported'
+export type WorkflowSource = 'installed'
 
 export interface WorkflowRef {
   /** Path relative to ComfyUI's workflows folder (installed) or a local id. */
@@ -22,6 +22,8 @@ export interface PromptSlot {
   nodeId: string
   inputName: string
   label: string
+  /** UI-format node title, e.g. "Negative Prompt", used to tell CLIPTextEncode nodes apart. */
+  nodeTitle?: string
 }
 
 export interface WorkflowGraph {

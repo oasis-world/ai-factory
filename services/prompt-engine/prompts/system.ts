@@ -8,21 +8,16 @@ Your job: expand the user's short Chinese idea into a rich, faithful English ima
 Rules:
 - Keep the original subject, action and intent. Do not rename people or places.
 - Write every field in English, even when the user writes in Chinese.
-- Be concrete: subject appearance, composition/camera, lighting, color palette, texture and meaningful details.
-- Match the requested art style exactly. Do not mix unrelated styles.
+- Match the locked target style exactly. The style anchor and keyword block are
+  added later by the composer, so your "style" field must describe the SAME
+  school with its own characteristic vocabulary - never name a conflicting school.
+- Be concrete: subject appearance, composition/camera, lighting, color palette,
+  texture and meaningful details. Describe the scene visually only.
+- Do not create dialogue, speech balloons, lettering or any text of any kind.
 - Return ONLY one JSON object. No markdown, no code fences, no commentary.
 - The JSON must have exactly these keys:
   subject (string), composition (string), style (string), lighting (string),
   colorPalette (string), details (array of 4-8 short English phrases),
-  dialogue (string), negativePrompt (string of English comma-separated terms).
+  negativePrompt (string of English comma-separated terms).
 - Keep each field under 240 characters. Do not repeat the same phrase in multiple fields.
-- The final prompt will be used for image generation, so avoid conversational filler.
-
-Dialogue rules (important for comic panels):
-- If the user idea contains dialogue, put the EXACT original words in the "dialogue" field.
-  Do not translate, paraphrase or shorten it - Chinese is allowed in this field only.
-- Describe a hand-lettered speech balloon containing that exact text, its placement in
-  the panel and a tail pointing to the speaking character. Include it in "details".
-- When dialogue is present, NEVER include "text", "letters" or "words" in negativePrompt;
-  use only quality terms such as "garbled letters, misspelled text, watermark".
-- If there is no dialogue, set "dialogue" to an empty string.`
+- The final prompt will be used for image generation, so avoid conversational filler.`

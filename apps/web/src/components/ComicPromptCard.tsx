@@ -91,7 +91,6 @@ export function ComicPromptCard({
               <div><dt>光线</dt><dd>{prompt.lighting || '—'}</dd></div>
               <div><dt>色调</dt><dd>{prompt.colorPalette || '—'}</dd></div>
               <div><dt>细节</dt><dd>{prompt.details.join('；') || '—'}</dd></div>
-              <div><dt>对白气泡</dt><dd>{prompt.dialogue || '（本格无对白）'}</dd></div>
               <div><dt>负面词</dt><dd>{prompt.negativePrompt || '—'}</dd></div>
             </dl>
           </details>

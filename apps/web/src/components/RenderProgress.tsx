@@ -5,48 +5,34 @@ interface Props {
   label: string
   progress: Progress
   onStop: () => void
-  /** Single-panel generation: only show the real sampling bar, no overall/stop. */
-  compact?: boolean
 }
 
-/** Progress driven by ComfyUI websocket events — no fabricated time estimate. */
-export function RenderProgress({ label, progress, onStop, compact = false }: Props) {
-  const overall = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
-  const stepPercent = progress.stepMax
-    ? Math.min(100, Math.round(((progress.step ?? 0) / progress.stepMax) * 100))
+/** Bar moves with ComfyUI's live sampling steps; sampling text stays hidden. */
+export function RenderProgress({ label, progress, onStop }: Props) {
+  const stepRatio = progress.stepMax
+    ? Math.min(1, Math.max(0, (progress.step ?? 0) / progress.stepMax))
     : 0
-  const steps = progress.stepMax
-    ? `采样 ${progress.step}/${progress.stepMax}${progress.stepNode ? ` · ${progress.stepNode}` : ''}`
-    : '正在排队或加载模型，实时进度由 ComfyUI 推送'
+  const overall = progress.total
+    ? Math.min(100, Math.round(((progress.done + stepRatio) / progress.total) * 100))
+    : 0
 
   return (
-    <div className={`render-progress${compact ? ' is-compact' : ''}`} role="status" aria-live="polite">
+    <div className="render-progress" role="status" aria-live="polite">
       <div className="render-progress-head">
         <strong>{label}</strong>
-        {!compact && <span>{progress.done}/{progress.total} 格</span>}
+        <span>{progress.done}/{progress.total} 格</span>
         <button
           type="button"
-          className={`gen-stop${compact ? ' is-compact' : ''}`}
+          className="gen-stop"
           aria-label="停止出图"
           title="停止出图"
           onClick={onStop}
         >
-          <Icon name="stop" size={compact ? 13 : 16} />
+          <Icon name="stop" size={16} />
         </button>
       </div>
-      {!compact && (
-        <div className="render-progress-track">
-          <div className="render-progress-fill" style={{ width: `${overall}%` }} />
-        </div>
-      )}
-      <div className="render-step">
-        <span>{steps}</span>
-        <div className="render-step-track">
-          <div
-            className="render-step-fill"
-            style={{ width: `${progress.stepMax ? stepPercent : 0}%` }}
-          />
-        </div>
+      <div className="render-progress-track">
+        <div className="render-progress-fill" style={{ width: `${overall}%` }} />
       </div>
     </div>
   )

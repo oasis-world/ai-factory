@@ -14,34 +14,16 @@ interface Props {
   onStop: () => void
   onUpdate: (id: string, patch: Partial<ComicProject>) => void
   onPolish: (project: ComicProject) => void
-  onGenerate: (project: ComicProject, mode: 'start' | 'continue') => void
 }
 
 export function ComicOutlineEditor({
   project, busy, error, runId, estimateMs, operationLabel, showProgress, onStop,
-  onUpdate, onPolish, onGenerate,
+  onUpdate, onPolish,
 }: Props) {
   const [title, setTitle] = useState(project.title)
   const [outline, setOutline] = useState(project.outline)
   const [target, setTarget] = useState(project.targetChars)
   const [copied, setCopied] = useState(false)
-  const [warning, setWarning] = useState('')
-
-  const approved = project.segments.filter((s) => s.status === 'approved').length
-  const pendingNumbers = project.segments
-    .map((segment, index) => segment.status === 'approved' ? null : index + 1)
-    .filter((value): value is number => value !== null)
-  const mode = approved > 0 ? 'continue' : 'start'
-
-  const handleGenerate = () => {
-    if (pendingNumbers.length) {
-      setWarning(`请先审核通过第 ${pendingNumbers.join('、')} 段正文，再续写下一段。`)
-      return
-    }
-    setWarning('')
-    save()
-    onGenerate({ ...project, title, outline, targetChars: target }, mode)
-  }
 
   const save = () => {
     if (!title.trim() || !outline.trim()) return
@@ -60,7 +42,7 @@ export function ComicOutlineEditor({
   return (
     <div className="comic-outline-body">
       <label className="field-label">标题
-        <input value={title} onChange={(event) => setTitle(event.target.value)} />
+        <input value={title} onChange={(event) => setTitle(event.target.value)} onBlur={save} />
       </label>
 
       <div className="outline-label-row">
@@ -74,6 +56,7 @@ export function ComicOutlineEditor({
           rows={7}
           value={outline}
           onChange={(event) => { setOutline(event.target.value); setCopied(false) }}
+          onBlur={save}
         />
       </div>
 
@@ -85,6 +68,7 @@ export function ComicOutlineEditor({
           step={100}
           value={target}
           onChange={(event) => setTarget(Number(event.target.value))}
+          onBlur={save}
         />
       </label>
 
@@ -92,23 +76,14 @@ export function ComicOutlineEditor({
         <button type="button" className="btn ghost" disabled={busy} onClick={save}>保存</button>
         <button
           type="button"
-          className="btn ghost"
+          className="btn"
           disabled={busy || !outline.trim()}
           onClick={() => { save(); onPolish({ ...project, title, outline, targetChars: target }) }}
         >
           润色大纲
         </button>
-        <button
-          type="button"
-          className="btn"
-          disabled={busy || !outline.trim()}
-          onClick={handleGenerate}
-        >
-          {showProgress ? '生成中…' : mode === 'start' ? '生成开篇正文' : '续写下一段'}
-        </button>
       </div>
 
-      {warning && <p className="comic-warning">{warning}</p>}
       {error && !busy && <p className="comic-error-inline">{error}</p>}
 
       {showProgress && (

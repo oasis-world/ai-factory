@@ -3,6 +3,7 @@
 export type ArtisticStyle =
   // 漫画流派
   | 'american-modern'
+  | 'american-1970'  // 1970s 美式超英漫画（已验证的生图风格锚点）
   | 'american-1950'
   | 'anime'          // 日式漫画 / 动漫（合并原 Japanese 与 anime）
   | 'nihonga'
@@ -24,6 +25,12 @@ export type ArtisticStyle =
   // 数字与幻想
   | 'illustration'
   | 'cyberpunk'
+  // Comic Factory · 与本机工作流一一对应（风格下拉只显示这 5 项）
+  | 'manga-bw'
+  | 'western-comic'
+  | 'vintage-comic'
+  | 'classic-color-comic'
+  | 'indie-2000s'
 
 export type DetailLevel = 'standard' | 'detailed'
 
@@ -38,6 +45,22 @@ export interface StylePreset {
   avoid: string
   /** Dropdown grouping in the UI. */
   group: '漫画流派' | '绘画与影像' | '数字与幻想'
+  /** Front-loaded sentence in the final image prompt (the strongest style signal). */
+  anchor?: string
+  /** Capitalized keyword block appended to the final image prompt. */
+  emphasis?: string
+  /** Explicit "NOT ..." clause appended after the keyword block. */
+  reject?: string
+  /** Style-specific negative terms merged into the final negative prompt. */
+  negative?: string
+  /** LoRA trigger word prepended to every panel prompt for this style. */
+  triggerWord?: string
+  /** Optional full style block prepended (defaults to the trigger word alone). */
+  promptPrefix?: string
+  /** Optional style block appended after the scene description. */
+  promptSuffix?: string
+  /** ComfyUI workflow filename bound to this style. */
+  workflow?: string
 }
 
 export interface PromptRequest {
@@ -56,9 +79,9 @@ export interface ImagePrompt {
   lighting: string
   colorPalette: string
   details: string[]
-  /** Exact line to render inside a speech bubble; empty when the panel has none. */
-  dialogue: string
   negativePrompt: string
+  /** Selected preset id, carried through so the composer can apply style anchors. */
+  styleId?: ArtisticStyle
 }
 
 /** Final deliverable shown in Prompt Studio and later sent to ComfyUI. */

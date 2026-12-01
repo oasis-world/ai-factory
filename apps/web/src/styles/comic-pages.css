@@ -46,7 +46,6 @@
 }
 .panel-index { font-weight: 700; color: var(--accent); padding-right: 72px; }
 .panel-note { color: #4b5551; }
-.panel-dialogue { color: var(--muted); font-style: italic; }
 .panel-edit-fab {
   position: absolute;
   right: 8px;

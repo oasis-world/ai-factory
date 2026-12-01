@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import type { ComicProject, ComicSegment } from '../lib/comicStore'
+import type { ComicProject } from '../lib/comicStore'
 import { novelText } from '../lib/comicStore'
+import { ComicSegmentCard } from './ComicSegmentCard'
 import { GenerationProgress } from './GenerationProgress'
 import { Icon } from './Icon'
-import { ItemHead } from './ItemHead'
 
 interface Props {
   project: ComicProject
@@ -19,148 +19,44 @@ interface Props {
   onEdit: (segmentId: string, text: string) => void
   onRegenerate: (segmentId: string) => void
   onRemove: (segmentId: string) => void
+  onGenerate: (project: ComicProject, mode: 'start' | 'continue') => void
 }
 
-function SegmentCard({
-  segment, index, busy, error, runId, estimateMs, operationLabel, showProgress, onStop,
-  onApprove, onEdit, onRegenerate, onRemove,
-}: {
-  segment: ComicSegment
-  index: number
-  busy: boolean
-  error: string
-  runId: number
-  estimateMs: number
-  operationLabel: string
-  showProgress: boolean
-  onStop: () => void
-  onApprove: (id: string) => void
-  onEdit: (id: string, text: string) => void
-  onRegenerate: (id: string) => void
-  onRemove: (id: string) => void
-}) {
-  const [text, setText] = useState(segment.text)
-  const [copied, setCopied] = useState(false)
-  const [expanded, setExpanded] = useState(true)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const approved = segment.status === 'approved'
+/** S1 body: generate the first / next prose segment, then review each one. */
+export function ComicSegments({
+  project, busy, error, runId, estimateMs, operationLabel, showProgress, onStop,
+  activeSegmentId, onApprove, onEdit, onRegenerate, onRemove, onGenerate,
+}: Props) {
+  const [warning, setWarning] = useState('')
+  const novel = novelText(project)
+  const pendingNumbers = project.segments
+    .map((segment, index) => segment.status === 'approved' ? null : index + 1)
+    .filter((value): value is number => value !== null)
+  // Once any segment exists the next action is a continuation, even if the
+  // newly generated segment is still waiting for review.
+  const mode = project.segments.length > 0 ? 'continue' : 'start'
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-    } catch {
-      setCopied(false)
+  const handleGenerate = () => {
+    if (pendingNumbers.length) {
+      setWarning(`请先审核通过第 ${pendingNumbers.join('、')} 段正文，再续写下一段。`)
+      return
     }
+    setWarning('')
+    onGenerate(project, mode)
   }
 
   return (
-    <li className="comic-segment">
-      <ItemHead
-        expanded={expanded}
-        onToggle={() => setExpanded((value) => !value)}
-        title={<strong>第 {index + 1} 段</strong>}
-        meta={`v${segment.version} · ${segment.model}`}
-        status={
-          <span className={`pill status-${approved ? 'done' : 'review'}`}>
-            {approved ? '已通过' : '待审核'}
-          </span>
-        }
-      />
-      {expanded && (
-        <>
-          <textarea rows={7} value={text} onChange={(event) => setText(event.target.value)} />
-          {confirmDelete ? (
-            <div className="segment-delete-confirm">
-              <span>确认删除第 {index + 1} 段？删除后不可恢复。</span>
-              <button type="button" className="btn small ghost" onClick={() => setConfirmDelete(false)}>
-                取消
-              </button>
-              <button
-                type="button"
-                className="btn small danger"
-                disabled={busy}
-                onClick={() => onRemove(segment.id)}
-              >
-                确认删除
-              </button>
-            </div>
-          ) : (
-            <div className="segment-actions">
-              <button
-                type="button"
-                className="copy-btn"
-              disabled={!text}
-              onClick={copy}
-              aria-label="复制本段正文"
-            >
-              <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? '已复制' : '复制'}
-            </button>
-            <button
-              type="button"
-              className="btn small ghost"
-              disabled={busy || text.trim() === segment.text}
-              onClick={() => onEdit(segment.id, text.trim())}
-            >
-              保存为新版本
-            </button>
-            <button
-              type="button"
-              className="btn small ghost"
-              disabled={busy}
-              onClick={() => onRegenerate(segment.id)}
-            >
-              重新生成
-            </button>
-            <button
-              type="button"
-              className="btn small"
-              disabled={busy || approved || !text.trim()}
-              onClick={() => { if (text.trim() !== segment.text) onEdit(segment.id, text.trim()); onApprove(segment.id) }}
-            >
-              通过
-            </button>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="删除本段"
-                disabled={busy}
-                onClick={() => setConfirmDelete(true)}
-              >
-                <Icon name="trash" size={16} />
-              </button>
-            </div>
-          )}
-          {error && <p className="comic-error-inline">{error}</p>}
-          {showProgress && (
-            <GenerationProgress
-              key={runId} label={operationLabel} estimateMs={estimateMs} onStop={onStop}
-            />
-          )}
-        </>
-      )}
-    </li>
-  )
-}
-
-export function ComicSegments({
-  project, busy, error, runId, estimateMs, operationLabel, showProgress, onStop,
-  activeSegmentId, onApprove, onEdit, onRegenerate, onRemove,
-}: Props) {
-  const novel = novelText(project)
-  return (
     <div className="comic-segments-body">
-      {error && !activeSegmentId && <p className="comic-error-inline">{error}</p>}
       {project.segments.length === 0 ? (
         <div className="detail-empty">
           <span className="empty-icon"><Icon name="comic" size={30} /></span>
           <p>还没有正文段落</p>
-          <span>在第 3 步点击「生成开篇正文」，S1 会把大纲扩写成中文小说。</span>
+          <span>点击下方「生成开篇正文」，S1 会把大纲扩写成中文小说。</span>
         </div>
       ) : (
         <ol className="segments">
           {project.segments.map((segment, index) => (
-            <SegmentCard
+            <ComicSegmentCard
               key={`${segment.id}:${segment.version}`}
               segment={segment}
               index={index}
@@ -185,6 +81,26 @@ export function ComicSegments({
           <summary>小说全文（{novel.length} 字）· 供 S2 分镜使用</summary>
           <pre>{novel}</pre>
         </details>
+      )}
+
+      <div className="comic-actions is-centered">
+        <button
+          type="button"
+          className="btn"
+          disabled={busy || !project.outline.trim()}
+          onClick={handleGenerate}
+        >
+          {showProgress && !activeSegmentId
+            ? '生成中…'
+            : mode === 'start' ? '生成开篇正文' : '续写下一段'}
+        </button>
+      </div>
+      {warning && <p className="comic-warning">{warning}</p>}
+      {error && !activeSegmentId && <p className="comic-error-inline">{error}</p>}
+      {showProgress && !activeSegmentId && (
+        <GenerationProgress
+          key={runId} label={operationLabel} estimateMs={estimateMs} onStop={onStop}
+        />
       )}
     </div>
   )

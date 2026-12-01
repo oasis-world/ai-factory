@@ -51,7 +51,7 @@ export function useComicS3(base: S3Base) {
     // callback only fires when the call finishes, which would be too late.
     setProgress({ done: 0, total: panels.length, panelId })
     const inputChars = panels.reduce(
-      (sum, panel) => sum + panel.text.length + panel.dialogue.length + panel.note.length, 0,
+      (sum, panel) => sum + panel.text.length + panel.note.length, 0,
     )
     const versions = new Map(project.prompts.map((prompt) => [prompt.panelId, prompt.version]))
     try {
@@ -60,18 +60,14 @@ export function useComicS3(base: S3Base) {
         panels, style, signal,
         onProgress: (done, total) => setProgress({ done, total, panelId }),
       }, model)
-      // Use the original S2 dialogue verbatim — never trust the LLM to copy it back.
-      const dialogues = new Map(panels.map((panel) => [panel.id, panel.dialogue.trim()]))
       const drafts: ComicPanelPrompt[] = result.prompts.map(({ panelId, prompt }) => {
-        const dialogue = dialogues.get(panelId) ?? prompt.dialogue ?? ''
-        const composed = { ...prompt, dialogue }
         return {
           id: newId(), panelId,
           subject: prompt.subject, composition: prompt.composition, style: prompt.style,
           lighting: prompt.lighting, colorPalette: prompt.colorPalette,
-          details: prompt.details, dialogue,
-          negativePrompt: composeNegativePrompt(composed),
-          englishPrompt: composeEnglishPrompt(composed),
+          details: prompt.details, styleId: prompt.styleId,
+          negativePrompt: composeNegativePrompt(prompt),
+          englishPrompt: composeEnglishPrompt(prompt),
           status: 'review', version: (versions.get(panelId) ?? 0) + 1,
           createdAt: Date.now(), model: result.model, provider: result.provider,
         }
@@ -82,7 +78,7 @@ export function useComicS3(base: S3Base) {
         const known = new Set(item.prompts.map((prompt) => prompt.panelId))
         const prompts = item.prompts.map((prompt) => byPanel.get(prompt.panelId) ?? prompt)
         prompts.push(...drafts.filter((draft) => !known.has(draft.panelId)))
-        return { ...item, prompts }
+        return { ...item, style, prompts }
       }))
       addLog({
         operation, provider: providerId, model, durationMs: result.durationMs,
@@ -118,7 +114,7 @@ export function useComicS3(base: S3Base) {
     }
     const panels: S3PanelInput[] = pages.flatMap((page) => page.panels.map((panel, index) => ({
       id: panel.id, pageIndex: page.index, panelIndex: index + 1,
-      text: panel.text, dialogue: panel.dialogue, note: panel.note, shape: panel.shape,
+      text: panel.text, note: panel.note, shape: panel.shape,
     })))
     void run(project, panels, 's3-prompts', '正在生成分镜提示词…', style)
   }, [run, setError])
@@ -132,7 +128,7 @@ export function useComicS3(base: S3Base) {
       const panel = page.panels[index]
       void run(project, [{
         id: panel.id, pageIndex: page.index, panelIndex: index + 1,
-        text: panel.text, dialogue: panel.dialogue, note: panel.note, shape: panel.shape,
+        text: panel.text, note: panel.note, shape: panel.shape,
       }], 's3-regenerate', '正在重新生成该格提示词…', style, panel.id)
       return
     }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { STYLE_PRESETS } from '@prompt-engine'
+import { COMIC_FACTORY_STYLES } from '@prompt-engine'
 import type { ArtisticStyle } from '@prompt-types'
 import {
   approvedPages, type ComicPanelPrompt, type ComicProject,
@@ -30,7 +30,7 @@ export function ComicPrompts({
   project, busy, error, progress, runId, estimateMs, operationLabel, showProgress,
   onStop, onGenerate, onRegenerate, onApprove, onEdit,
 }: Props) {
-  const [style, setStyle] = useState<ArtisticStyle>('anime')
+  const [style, setStyle] = useState<ArtisticStyle>('western-comic')
   const approvedPagesCount = approvedPages(project).length
   const approved = project.prompts.filter((prompt) => prompt.status === 'approved').length
   const labels = new Map<string, string>()
@@ -55,13 +55,11 @@ export function ComicPrompts({
             disabled={busy}
             onChange={(event) => setStyle(event.target.value as ArtisticStyle)}
           >
-            {(['漫画流派', '绘画与影像', '数字与幻想'] as const).map((group) => (
-              <optgroup key={group} label={group}>
-                {STYLE_PRESETS.filter((preset) => preset.group === group).map((preset) => (
-                  <option key={preset.id} value={preset.id}>{preset.label}</option>
-                ))}
-              </optgroup>
-            ))}
+            <optgroup label="漫画风格">
+              {COMIC_FACTORY_STYLES.map((preset) => (
+                <option key={preset.id} value={preset.id}>{preset.label}</option>
+              ))}
+            </optgroup>
           </select>
         </label>
         <button

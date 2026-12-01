@@ -26,7 +26,6 @@ export interface S2Request {
 
 export interface S2PanelDraft {
   text: string
-  dialogue: string
   note: string
   shape: string
 }
@@ -131,13 +130,12 @@ export function parsePages(raw: string): S2PageDraft[] {
       const shape = asString((panel as { shape?: unknown }).shape)
       return {
         text: asString((panel as { text?: unknown }).text),
-        dialogue: asString((panel as { dialogue?: unknown }).dialogue),
         note: asString((panel as { note?: unknown }).note),
         shape: SHAPES.has(shape) ? shape : 'wide',
       }
     })
     while (panels.length < slots) {
-      panels.push({ text: '', dialogue: '', note: '（待补充画面）', shape: 'wide' })
+      panels.push({ text: '', note: '（待补充画面）', shape: 'wide' })
     }
     return { layout, panels }
   })

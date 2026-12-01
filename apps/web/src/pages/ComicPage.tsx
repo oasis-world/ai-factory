@@ -58,6 +58,15 @@ export default function ComicPage() {
     if (!focusedId) return
     const onClick = (event: MouseEvent) => {
       const element = event.target as HTMLElement | null
+      // Delete buttons remove their own DOM node during React's handler. By the
+      // time a bubble-phase document listener runs, `event.target` is detached
+      // and `closest()` can no longer see the focused card — so use the path
+      // captured at dispatch time and listen in the capture phase.
+      const insideFocused = event.composedPath().some((node) =>
+        node instanceof HTMLElement
+        && node.classList.contains('pipeline-card')
+        && node.classList.contains('is-focused'))
+      if (insideFocused) return
       // Lightbox is portalled to <body>: its clicks must not restore the card.
       if (element?.closest('.render-lightbox')) return
       // Navigation arrows sit outside the card and must not count as blank space.
@@ -80,10 +89,10 @@ export default function ComicPage() {
       if (active && active !== document.body) active.blur()
       restore()
     }
-    document.addEventListener('click', onClick)
+    document.addEventListener('click', onClick, true)
     document.addEventListener('keydown', onKeyDown)
     return () => {
-      document.removeEventListener('click', onClick)
+      document.removeEventListener('click', onClick, true)
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [focusedId, restore, next, prev])
@@ -104,7 +113,7 @@ export default function ComicPage() {
             <h1 className="page-title">漫画工坊 · 从正文到整册成书</h1>
             <p className="page-subtitle">
               中文大纲 → 中文小说正文 → 分页分格 → 每格英文图像提示词 → 本机 ComfyUI 逐格出图 → 分页合成与整册导出。
-              S5 把分页合成与整册导出合并在一张卡里：对白已在 S4 写进气泡，导出得到 PDF / CBZ。
+              S5 把分页合成与整册导出合并在一张卡里，直接导出 PDF / CBZ。
             </p>
           </div>
           <div className="comic-head-actions">

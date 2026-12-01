@@ -1,4 +1,4 @@
-import type { ImagePrompt } from '@prompt-types'
+import type { ArtisticStyle, ImagePrompt } from '@prompt-types'
 
 /** Passed to Ollama's `format` parameter so the model returns this shape. */
 export const IMAGE_PROMPT_SCHEMA = {
@@ -10,12 +10,11 @@ export const IMAGE_PROMPT_SCHEMA = {
     lighting: { type: 'string' },
     colorPalette: { type: 'string' },
     details: { type: 'array', items: { type: 'string' } },
-    dialogue: { type: 'string' },
     negativePrompt: { type: 'string' },
   },
   required: [
     'subject', 'composition', 'style', 'lighting',
-    'colorPalette', 'details', 'dialogue', 'negativePrompt',
+    'colorPalette', 'details', 'negativePrompt',
   ],
   additionalProperties: false,
 } as const
@@ -42,7 +41,9 @@ function extractJson(raw: string): string {
   return cleaned.slice(start, end + 1)
 }
 
-export function parseImagePrompt(raw: string, fallbackIdea = ''): ImagePrompt {
+export function parseImagePrompt(
+  raw: string, fallbackIdea = '', styleId?: ArtisticStyle,
+): ImagePrompt {
   const data: unknown = JSON.parse(extractJson(raw))
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error('JSON 结构不是对象')
@@ -58,7 +59,7 @@ export function parseImagePrompt(raw: string, fallbackIdea = ''): ImagePrompt {
     lighting: text(record.lighting),
     colorPalette: text(record.colorPalette),
     details: phrases(record.details),
-    dialogue: text(record.dialogue),
     negativePrompt: text(record.negativePrompt) || 'low quality, blurry, distorted, watermark',
+    styleId,
   }
 }

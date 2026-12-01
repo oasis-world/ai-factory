@@ -10,8 +10,8 @@ interface Props {
   image: ComicRenderImage
   label: string
   busy: boolean
-  rendering: boolean
   error: string
+  rendering: boolean
   progress: ProgressState | null
   operationLabel: string
   onStop: () => void
@@ -21,7 +21,7 @@ interface Props {
 
 /** One generated panel image: collapsible, reviewable and regenerable. */
 export function ComicRenderImageCard({
-  image, label, busy, rendering, error, progress, operationLabel,
+  image, label, busy, error, rendering, progress, operationLabel,
   onStop, onApprove, onRegenerate,
 }: Props) {
   const [expanded, setExpanded] = useState(true)
@@ -69,12 +69,10 @@ export function ComicRenderImageCard({
               通过
             </button>
           </div>
-          {error && <p className="comic-error-inline">{error}</p>}
           {rendering && progress && (
-            <RenderProgress
-              compact label={operationLabel} progress={progress} onStop={onStop}
-            />
+            <RenderProgress label={operationLabel} progress={progress} onStop={onStop} />
           )}
+          {error && <p className="comic-error-inline">{error}</p>}
           <details className="render-prompt-detail">
             <summary>使用的提示词</summary>
             <pre>{image.prompt || '（无提示词）'}</pre>

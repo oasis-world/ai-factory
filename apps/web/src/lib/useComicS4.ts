@@ -1,25 +1,24 @@
 import { useCallback, useRef, useState } from 'react'
-import type { LLMProvider } from '@llm'
+import { findPreset } from '@prompt-engine'
 import {
-  extractImages, findHistoryError, getHistory, submitPrompt, watchProgress,
+  extractImages, findHistoryError, getHistory, loadWorkflow,
+  submitPrompt, watchProgress,
 } from './comfyClient'
-import { injectLoras, qwenLoras, validateLoras } from './comfyLora'
-import { randomizeSeeds, wait } from './comfyRender'
+import { validateCheckpoint } from './comfyValidate'
+import { forceImageSize, randomizeSeeds, wait } from './comfyRender'
 import type { ComfyApiGraph } from './comfyTypes'
 import {
   newId, type ComicProject, type ComicRenderImage, type ComicRenderImageRef,
 } from './comicStore'
 import type { ComicLogEntry } from './useComicLog'
 import type { ComicScope } from './useComicRun'
-import { slotKey, useComfyWorkflows } from './useComfyWorkflows'
-import { useS4Enhancer } from './useS4Enhancer'
+import { useComfyWorkflows } from './useComfyWorkflows'
+import { pickPositiveSlot } from './comfyWorkflowLibrary'
+import { convertWorkflow } from './workflowConvert'
 
 interface S4Base {
   projects: ComicProject[]
   update: (next: ComicProject[]) => void
-  getProvider: () => LLMProvider
-  model: string
-  providerKind: 'local' | 'cloud'
   beginRun: (
     operation: ComicLogEntry['operation'], providerId: string,
     label: string, scope: ComicScope,
@@ -41,10 +40,6 @@ export interface RenderProgress {
 /** S4 orchestration: submit each panel's approved prompt to ComfyUI. */
 export function useComicS4(base: S4Base) {
   const comfy = useComfyWorkflows()
-  const enhance = useS4Enhancer({
-    getProvider: base.getProvider, model: base.model,
-    providerKind: base.providerKind, addLog: base.addLog,
-  })
   const [progress, setProgress] = useState<RenderProgress | null>(null)
   const [renderingId, setRenderingId] = useState<string | null>(null)
   const [errorPanelId, setErrorPanelId] = useState<string | null>(null)
@@ -54,10 +49,37 @@ export function useComicS4(base: S4Base) {
   const render = useCallback(async (
     project: ComicProject, options: { panelId?: string; force?: boolean } = {},
   ) => {
-    const positiveSlot = comfy.graph?.slots.find((slot) => slotKey(slot) === comfy.promptSlot)
     setErrorPanelId(options.panelId ?? null)
     if (!comfy.status) { base.setError('连接不到本机 ComfyUI，请先启动它并点击「刷新连接」。', 'images'); return }
-    if (!comfy.graph || !positiveSlot) { base.setError('请先选择一个工作流，并确认正向提示词输入已映射。', 'images'); return }
+    const preset = project.style ? findPreset(project.style) : undefined
+    let workflowPath = comfy.selectedPath
+    let workflowFile = workflowPath.split('/').pop() || workflowPath
+    if (!workflowPath) {
+      const styleFile = preset?.workflow
+      if (!styleFile) {
+        base.setError('请先在 S3 选择画面风格并生成提示词。', 'images'); return
+      }
+      const target = styleFile.toLowerCase()
+      const ref = comfy.workflows.find((item) => {
+        const path = item.path.toLowerCase()
+        return path === target || path.endsWith(`/${target}`)
+      })
+      if (!ref) {
+        base.setError(`找不到风格「${preset?.label}」对应的工作流 ${styleFile}，请点击刷新连接。`, 'images'); return
+      }
+      workflowPath = ref.path
+      workflowFile = styleFile
+    } else if (!comfy.workflows.some((item) => item.path === workflowPath)) {
+      base.setError('所选工作流已不在列表中，请刷新连接或重新选择。', 'images'); return
+    }
+    let converted: ReturnType<typeof convertWorkflow>
+    try {
+      converted = convertWorkflow(await loadWorkflow(workflowPath))
+    } catch (cause) {
+      base.setError(cause instanceof Error ? cause.message : String(cause), 'images'); return
+    }
+    const positiveSlot = pickPositiveSlot(converted.slots, converted.graph)
+    if (!positiveSlot) { base.setError('工作流里没有找到可写入的正向提示词输入。', 'images'); return }
     const candidates = project.prompts.filter((prompt) => prompt.status === 'approved')
     const targets = options.panelId
       ? candidates.filter((prompt) => prompt.panelId === options.panelId)
@@ -77,7 +99,6 @@ export function useComicS4(base: S4Base) {
       operation, 'comfyui',
       options.panelId ? '正在重新生成该格图片…' : '正在逐格出图…', 'images',
     )
-    const negativeSlot = comfy.graph.slots.find((slot) => slotKey(slot) === comfy.negativeSlot)
     const closeWatch = watchProgress(clientId.current, (event) => {
       if (event.promptId !== activePromptId.current) return
       setProgress((prev) => prev ? {
@@ -85,32 +106,27 @@ export function useComicS4(base: S4Base) {
       } : prev)
     })
     const created: ComicRenderImage[] = []
+    const visibleImages = (done: ComicRenderImage[]): ComicRenderImage[] => [
+      ...(options.force ? [] : project.images.filter(
+        (image) => !done.some((fresh) => fresh.panelId === image.panelId))),
+      ...done,
+    ]
     let failure = ''
     let activePanelId = ''
     const startedAt = Date.now()
     setProgress({ done: 0, total: targets.length, panelId: targets[0].panelId })
     setRenderingId(targets[0].panelId)
     try {
-      if (comfy.route === 'qwen') {
-        await validateLoras([comfy.fontLora, comfy.mangaLora], signal)
-      }
+      await validateCheckpoint(converted.graph, signal)
       for (let index = 0; index < targets.length; index += 1) {
         if (signal.aborted) break
         const prompt = targets[index]
         activePanelId = prompt.panelId
         setProgress({ done: index, total: targets.length, panelId: prompt.panelId })
         setRenderingId(prompt.panelId)
-        const effectivePrompt = comfy.route === 'qwen'
-          ? await enhance(prompt.englishPrompt, signal)
-          : prompt.englishPrompt
-        const graph = structuredClone(comfy.graph.graph) as ComfyApiGraph
-        graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = effectivePrompt
-        if (negativeSlot && prompt.negativePrompt) {
-          graph[negativeSlot.nodeId].inputs[negativeSlot.inputName] = prompt.negativePrompt
-        }
-        if (comfy.route === 'qwen') {
-          injectLoras(graph, qwenLoras(comfy.fontLora, comfy.mangaLora))
-        }
+        const graph = structuredClone(converted.graph) as ComfyApiGraph
+        graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = prompt.englishPrompt
+        forceImageSize(graph)
         randomizeSeeds(graph)
         const panelStarted = Date.now()
         const promptId = await submitPrompt(graph, clientId.current, signal)
@@ -130,12 +146,16 @@ export function useComicS4(base: S4Base) {
         if (!images.length) throw new Error('等待 ComfyUI 出图超时（10 分钟）')
         created.push({
           id: newId(), panelId: prompt.panelId, promptId,
-          workflowName: comfy.selectedPath.split('/').pop() ?? '工作流',
-          prompt: effectivePrompt, negativePrompt: prompt.negativePrompt,
+          workflowName: workflowFile,
+          prompt: prompt.englishPrompt, negativePrompt: '',
           images, status: 'review',
           version: (project.images.find((item) => item.panelId === prompt.panelId)?.version ?? 0) + 1,
           createdAt: Date.now(), durationMs: Date.now() - panelStarted,
         })
+        // Show each finished panel immediately instead of waiting for the batch.
+        base.update(base.projects.map((item) => item.id === project.id
+          ? { ...item, images: visibleImages(created) }
+          : item))
         setProgress((prev) => prev ? { ...prev, done: index + 1 } : prev)
       }
     } catch (cause) {
@@ -146,23 +166,8 @@ export function useComicS4(base: S4Base) {
       }
     } finally {
       closeWatch()
-      if (created.length) {
-        base.update(base.projects.map((item) => item.id === project.id
-          ? {
-              ...item,
-              // A full regeneration replaces the entire batch. Only replacing
-              // the panels generated this time leaves stale images behind for
-              // panels whose prompts are no longer approved.
-              images: [
-                ...(options.force ? [] : item.images.filter(
-                  (image) => !created.some((fresh) => fresh.panelId === image.panelId))),
-                ...created,
-              ],
-            }
-          : item))
-      }
       base.addLog({
-        operation, provider: 'comfyui', model: comfy.selectedPath.split('/').pop() ?? 'comfyui',
+        operation, provider: 'comfyui', model: workflowFile,
         durationMs: Date.now() - startedAt,
         inputChars: targets.reduce((sum, item) => sum + item.englishPrompt.length, 0),
         outputChars: created.length, status: failure ? 'error' : 'ok',
@@ -172,7 +177,7 @@ export function useComicS4(base: S4Base) {
       setProgress(null)
       setRenderingId(null)
     }
-  }, [base, comfy, enhance])
+  }, [base, comfy])
 
   const approveImage = useCallback((projectId: string, imageId: string) => {
     base.update(base.projects.map((project) => project.id === projectId
@@ -185,7 +190,7 @@ export function useComicS4(base: S4Base) {
   }, [base])
 
   return {
-    comfy, progress, renderingId, errorPanelId,
+    comfy, renderProgress: progress, renderingId, errorPanelId,
     renderAll: (project: ComicProject, force = false) => void render(project, { force }),
     renderPanel: (project: ComicProject, panelId: string) => void render(project, { panelId }),
     approveImage,

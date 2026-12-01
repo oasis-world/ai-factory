@@ -15,6 +15,8 @@ interface Props {
   errorPanelId: string | null
   progress: ProgressState | null
   renderingId: string | null
+  /** Single-panel regeneration shows progress inside that panel's card. */
+  singleRender: boolean
   operationLabel: string
   showProgress: boolean
   onStop: () => void
@@ -25,7 +27,7 @@ interface Props {
 
 /** S4 body: setup sections plus per-panel generation and review. */
 export function ComicRender({
-  project, comfy, busy, error, errorPanelId, progress, renderingId,
+  project, comfy, busy, error, errorPanelId, progress, renderingId, singleRender,
   operationLabel, showProgress, onStop, onRenderAll, onRenderPanel, onApproveImage,
 }: Props) {
   const needProject = <p className="pipeline-placeholder">请先在第 1 步创建或选择一个漫画项目。</p>
@@ -42,7 +44,9 @@ export function ComicRender({
     - (order.get(b.panelId) ?? Number.MAX_SAFE_INTEGER))
   const approved = images.filter((image) => image.status === 'approved').length
   const ready = project?.prompts.filter((prompt) => prompt.status === 'approved').length ?? 0
-  const canRender = busy || !comfy.status || !comfy.graph || !ready
+  // Workflows now come from the S3 style choice at render time, so an empty
+  // comfy.graph (no manual selection) must not block the buttons.
+  const canRender = busy || !comfy.status || !ready
 
   return (
     <div className="comic-render-body">
@@ -58,7 +62,6 @@ export function ComicRender({
               <button type="button" className="btn small ghost" disabled={canRender} onClick={() => onRenderAll(true)}>
                 全部重新生成
               </button>
-              {showProgress && <button type="button" className="btn small ghost" onClick={onStop}>停止</button>}
             </div>
             {!comfy.status && (
               <p className="comic-warning">连接不到 ComfyUI：请先启动本机服务（默认 127.0.0.1:8188），再点击「刷新连接」。</p>
@@ -70,7 +73,7 @@ export function ComicRender({
             {images.length === 0 ? (
               <div className="detail-empty render-empty">
                 <p>还没有生成的图片</p>
-                <span>在 S3 审核通过提示词、选好工作流后，点「生成缺失图片」开始逐格出图。</span>
+                <span>在 S3 审核通过提示词后，点「生成缺失图片」开始逐格出图。</span>
               </div>
             ) : (
               <ol className="render-image-list">
@@ -80,8 +83,8 @@ export function ComicRender({
                     image={image}
                     label={labels.get(image.panelId) ?? '未知分格'}
                     busy={busy}
-                    rendering={renderingId === image.panelId}
                     error={errorPanelId === image.panelId ? error : ''}
+                    rendering={singleRender && renderingId === image.panelId}
                     progress={progress}
                     operationLabel={operationLabel}
                     onStop={onStop}

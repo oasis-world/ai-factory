@@ -52,28 +52,19 @@
 .render-progress-head { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .render-progress-head strong { flex: 1; }
 .render-progress-head span { color: var(--accent); font-weight: 650; }
-.render-progress-track, .render-step-track {
+.render-progress-track {
   height: 8px;
   margin-top: 8px;
   border-radius: 999px;
   background: #dceae5;
   overflow: hidden;
 }
-.render-progress-fill, .render-step-fill {
+.render-progress-fill {
   height: 100%;
   border-radius: 999px;
   background: var(--accent);
   transition: width 0.3s ease;
 }
-.render-progress.is-compact { padding: 8px 10px; margin-top: 8px; }
-.render-progress.is-compact .render-progress-head strong { font-size: 11px; }
-.render-progress.is-compact .gen-stop { width: 22px; height: 22px; }
-.render-step { margin-top: 8px; }
-.render-progress.is-compact .render-step { margin-top: 6px; }
-.render-step span { font-size: 11px; color: var(--muted); }
-.render-step-track { height: 5px; margin-top: 5px; }
-.render-step-fill { background: #7bb8a8; }
-.render-progress-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
 
 .render-image-list {
   list-style: none;

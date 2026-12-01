@@ -29,7 +29,7 @@ flowchart TD
 - ✍️ **Prompt Engine（隐藏的内部服务）** —— 首页已隐藏 Prompt Studio 卡片。Engine 为 Comic Factory S1（大纲润色、中文正文）以及未来的游戏/视频产线提供统一的 LLM 调用能力，本地 Ollama 与云端 Gemma 4 共用同一套 Provider 契约。
 - 🎮 **Game Factory** —— SpriteKiln：游戏角色 sprite、图块、UI 与动画帧。
 - 🎬 **Video Factory** —— FlixML / Spool：短剧、广告与宣传视频。
-- 📚 **Comic Factory** —— 我们**完全自研**的流水线，不拿第三方 GPL 代码。S1–S5 已完成：中文大纲 → 正文 → 分页分格 → 分镜提示词 → ComfyUI 逐格出图 → 分页合成与整册导出。S4 提供 Qwen-Image-2.1 路线：先用 PE-T2I 风格改写提示词、再注入 Font(0.35) 与 Manga(0.4) LoRA，让气泡台词在生图阶段一次画好；原有 SDXL/FLUX 工作流照常可选。**S5 把分页合成与整册导出合并到同一张卡片**，直接在浏览器导出 PDF / CBZ；因为文字已由模型画进气泡，不再需要独立的叠字/编辑阶段。
+- 📚 **Comic Factory** —— 我们**完全自研**的流水线，不拿第三方 GPL 代码。S1–S5 已完成：中文大纲 → 正文 → 分页分格 → 分镜提示词 → ComfyUI 逐格出图 → 分页合成与整册导出。S4 只读取你在 ComfyUI 中保存好的文生图工作流（点「刷新连接」即可加载），逐格直接提交 S3 的结构化提示词，不做改写、不注入 LoRA。暂不支持对白生成（无气泡台词阶段）。**S5 把分页合成与整册导出合并到同一张卡片**，直接在浏览器导出 PDF / CBZ。
 - ⚙️ **ComfyUI + MCP + Workflow Engine** —— 统一模型调用与工作流执行，共享队列、任务状态与错误重试；新模型/工作流按生产线插拔。
 - 🗂️ **Unified Asset Library** —— 统一素材管理、版本控制、质量审核、元数据、导出。
 
@@ -53,9 +53,9 @@ npm run lint    # ESLint
 
 Comic Factory S1：新建中文大纲项目 → 润色大纲 → 生成正文 → 逐段通过/编辑/重生成。只有通过的段落才计入小说全文。删除段落需原地确认，不会误删。
 
-Comic Factory S2：以 S1 已通过的正文为输入，让模型输出严格 JSON 的分页分格结果（版式 single / stack2 / stack3 / grid4，每格含旁白、对白、画面提示与画面比例）。页面以页面缩略图预览分格，可切换版式、编辑文案、逐页通过审核；重新分页会产生新版本。只有通过的页面才进入 S3 的输入。
+Comic Factory S2：以 S1 已通过的正文为输入，让模型输出严格 JSON 的分页分格结果（版式 single / stack2 / stack3 / grid4，每格含正文片段、画面提示与画面比例；不生成对白）。页面以页面缩略图预览分格，可切换版式、编辑文案、逐页通过审核；重新分页会产生新版本。只有通过的页面才进入 S3 的输入。
 
-Comic Factory S3：以 S2 已通过的页面为输入，把每格的画面提示、正文片段与对白交给隐藏的 Prompt Engine 扩展成结构化图像 Prompt，再由 Composer 拼成英文提示词。画面风格下拉合并去重为 20 种中文预设，分「漫画流派 / 绘画与影像 / 数字与幻想」三组；每种风格都有自己的英文标签、针对性画面规则和互斥风格词，切换风格会真正改变发给 LLM 的提示词，而不只是改个名字。逐格编辑、复制、通过审核或单独重新生成；修改 S2 分格会让对应提示词退回待审核。只有通过的提示词才进入 S4 逐格出图。
+Comic Factory S3：以 S2 已通过的页面为输入，把每格的画面提示、正文片段交给隐藏的 Prompt Engine 扩展成结构化图像 Prompt，再由 Composer 拼成英文提示词。画面风格下拉只显示 5 种 Comic Factory 漫画风格，每种对应一个本机 ComfyUI 工作流和 LoRA 触发词；提示词只描述分格场景，开头加触发词，风格描述和负面词都由工作流自带。逐格编辑、复制、通过审核或单独重新生成；修改 S2 分格会让对应提示词退回待审核。只有通过的提示词才进入 S4 逐格出图。
 
 页面提供大纲/段落一键复制、按历史调用（首次用模型经验值）估算耗时的进度条，以及「查看调用日志」按钮（记录时间、模型、耗时、token）。大纲输入框按用户要求去掉了清空 × 按钮。Gemma 4 的 `<thought>` 思考块会在本地剥除；请求里不传 `reasoning_effort`（Gemini 会返回 400）。
 
@@ -98,7 +98,7 @@ ARCHITECTURE.md                 # 设计说明与规划架构
 - [x] Comic Factory S1：中文大纲润色 + 正文分段与审核门
 - [x] Comic Factory S2：分页分格（JSON 输出 + 版式预览 + 审核门）
 - [x] Comic Factory S3：每格提示词（复用 Prompt Engine）
-- [x] Comic Factory S4：ComfyUI 逐格出图（含 Qwen-Image 路线）
+- [x] Comic Factory S4：ComfyUI 逐格出图（读取本地已保存的 T2I 工作流）
 - [x] Comic Factory S5：分页合成与 PDF / CBZ 整册导出（同一张卡）
 - [ ] ComfyUI 对接：把最终 Prompt 提交给 MiniMax H3 Image 工作流
 - [ ] Workflow Engine：统一队列、运行状态、重试、ComfyUI/MCP 适配器

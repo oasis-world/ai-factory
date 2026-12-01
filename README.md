@@ -29,7 +29,7 @@ flowchart TD
 - ✍️ **Prompt Engine** — a hidden internal service (the Prompt Studio card is no longer on the home page). It provides provider-agnostic LLM calls for Comic Factory S1 (outline polish, Chinese prose) and later game/video prompt work. Cloud Gemma 4 and local Ollama plug into the same contract.
 - 🎮 **Game Factory** — SpriteKiln: character sprites, tiles, UI and animation frames for games.
 - 🎬 **Video Factory** — FlixML / Spool: short dramas, ads and promotional video.
-- 📚 **Comic Factory** — our own self-designed pipeline, independent of third-party GPL code. S1–S5 are implemented: Chinese outline → prose → pagination → image prompts → ComfyUI panel images → page composition and whole-volume export. S4 offers a Qwen-Image-2.1 route that rewrites prompts (PE-T2I style) and injects Font + Manga LoRAs so dialogue is lettered into balloons during generation; existing SDXL/FLUX workflows remain selectable. **S5 combines page composition and export in a single card**, producing PDF/CBZ entirely in the browser — there is no separate lettering/editor stage because the model draws the dialogue.
+- 📚 **Comic Factory** — our own self-designed pipeline, independent of third-party GPL code. S1–S5 are implemented: Chinese outline → prose → pagination → image prompts → ComfyUI panel images → page composition and whole-volume export. S4 reads the text-to-image workflows saved in local ComfyUI (refresh to load) and submits each panel's structured prompt directly, with no rewrite or LoRA injection. Dialogue generation is intentionally disabled for now (no lettering stage). **S5 combines page composition and export in a single card**, producing PDF/CBZ entirely in the browser.
 - ⚙️ **ComfyUI + MCP + Workflow Engine** — one interface for model calls and workflow execution, with a shared queue, task state, and automatic error retry. New models/workflows plug in per production line.
 - 🗂️ **Unified Asset Library** — one home for all outputs: asset management, version control, quality review, metadata and export.
 
@@ -55,7 +55,7 @@ Comic Factory S1: create a project with a Chinese outline, polish it, generate p
 
 Comic Factory S2: paginate the approved prose into strict-JSON pages and panels (layouts single / stack2 / stack3 / grid4). Pages can be re-laid-out, edited and approved one by one; only approved pages enter S3.
 
-Comic Factory S3: feed each approved panel's note / prose / dialogue into the hidden Prompt Engine to produce a structured image prompt, then compose the final English prompt. The style dropdown offers 20 merged Chinese presets in three groups (comic schools / painting & film / digital & fantasy); each preset carries its own English tag, targeted visual rules and exclusion terms, so switching styles changes the actual LLM request rather than just a label. Edit or copy each result, approve it or regenerate a single panel. Editing an S2 panel sends its prompt back to review; only approved prompts are meant for the future S4 image stage.
+Comic Factory S3: feed each approved panel's note / prose into the hidden Prompt Engine to produce a structured image prompt. The S3 style dropdown offers only the five Comic Factory styles, each bound to a saved ComfyUI workflow and a LoRA trigger word. Panel prompts describe the scene only; the composer prepends the trigger word and leaves style wording and negative prompts to the workflow. Edit or copy each result, approve it or regenerate a single panel. Editing an S2 panel sends its prompt back to review; only approved prompts feed S4.
 
 ## Repository layout
 
@@ -96,7 +96,7 @@ ARCHITECTURE.md                 # design notes and planned architecture
 - [x] Comic Factory S1: Chinese outline polish + prose segments with review gates
 - [x] Comic Factory S2: storyboard / panel splitting
 - [x] Comic Factory S3: per-panel prompts (reusing Prompt Engine)
-- [x] Comic Factory S4: ComfyUI panel generation with Qwen-Image route
+- [x] Comic Factory S4: ComfyUI panel generation via saved T2I workflows
 - [x] Comic Factory S5: page composition and PDF/CBZ export in one card
 - [ ] ComfyUI hand-off: submit the final prompt to the MiniMax H3 Image workflow
 - [ ] Workflow Engine: unified queue, run state, retry and ComfyUI/MCP adapters
