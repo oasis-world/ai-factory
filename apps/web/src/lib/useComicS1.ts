@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { newId, tailText, type ComicProject, type ComicSegment } from './comicStore'
+import { newId, type ComicProject, type ComicSegment } from './comicStore'
 import { useComicProjects } from './useComicProjects'
 import { useComicProvider } from './useComicProvider'
 import { useComicLog } from './useComicLog'
@@ -11,7 +11,7 @@ import { useComicS4 } from './useComicS4'
 import { useComicDeliver } from './useComicDeliver'
 
 function toMessage(cause: unknown): string { return cause instanceof Error ? cause.message : String(cause) }
-/** S1 orchestration: projects, segments, review gates and persistence. */
+/** S1 orchestration: one project = one comic page, with a single story to review. */
 export function useComicS1() {
   const pm = useComicProvider()
   const logger = useComicLog()
@@ -32,74 +32,33 @@ export function useComicS1() {
 
   const selected = projects.find((p) => p.id === selectedId) ?? projects[0] ?? null
 
-  const createProject = useCallback((
-    title: string, outline: string, targetChars: number,
-  ) => {
-    const id = addProject(title, outline, targetChars)
+  const createProject = useCallback((title: string, outline: string) => {
+    const id = addProject(title, outline)
     setErrors({})
     return id
   }, [addProject])
 
-  const polishOutline = useCallback(async (project: ComicProject) => {
+  const generate = useCallback(async (project: ComicProject) => {
+    if (project.segments.length > 0) return
     const providerId = pm.providerKind === 'cloud' ? 'google' : 'ollama'
-    const engine = makeEngine('outline')
+    const engine = makeEngine('story')
     if (!engine) return
-    const signal = beginRun('outline-polish', providerId, '正在润色大纲…', 'outline')
-    const inputChars = project.title.length + project.outline.length
-    try {
-      const result = await engine.polishOutline(project.title, project.outline, model, signal)
-      updateProject(project.id, { outline: result.text })
-      addLog({
-        operation: 'outline-polish', provider: providerId, model,
-        durationMs: result.durationMs, promptTokens: result.usage.promptTokens,
-        completionTokens: result.usage.completionTokens,
-        totalTokens: result.usage.totalTokens,
-        inputChars, outputChars: result.text.length, status: 'ok',
-      })
-    } catch (cause: unknown) {
-      if (signal.aborted) return
-      const message = toMessage(cause)
-      setError(message, 'outline')
-      addLog({
-        operation: 'outline-polish', provider: providerId, model, durationMs: 0,
-        inputChars, outputChars: 0, status: 'error', error: message,
-      })
-    } finally {
-      setBusy(false)
-    }
-  }, [makeEngine, model, pm.providerKind, beginRun, updateProject, addLog, setError])
-
-  const generate = useCallback(async (project: ComicProject, mode: 'start' | 'continue') => {
-    const pending = project.segments
-      .map((segment, index) => segment.status === 'approved' ? null : index + 1)
-      .filter((value): value is number => value !== null)
-    if (pending.length) {
-      setError(`请先审核通过第 ${pending.join('、')} 段正文，再续写下一段。`, 'segments')
-      return
-    }
-    const providerId = pm.providerKind === 'cloud' ? 'google' : 'ollama'
-    const engine = makeEngine('outline')
-    if (!engine) return
-    const signal = beginRun('s1-expand', providerId, mode === 'start' ? '正在生成开篇正文…' : '正在续写正文…', 'segments')
+    const signal = beginRun('s1-expand', providerId, '正在创作本页故事…', 'story')
     const inputChars = project.title.length + project.outline.length
     try {
       const result = await engine.expand({
-        signal,
-        title: project.title,
-        outline: project.outline,
-        mode,
-        contextTail: tailText(project),
-        targetChars: project.targetChars,
+        title: project.title.trim(), outline: project.outline.trim(), signal,
       }, model)
       const segment: ComicSegment = {
         id: newId(), text: result.text, status: 'review', version: 1,
         createdAt: Date.now(), model: result.model, provider: result.provider,
       }
+      // Base on the passed project: it may already carry freshly saved title/idea.
       update(projects.map((p) => p.id === project.id
-        ? { ...p, segments: [...p.segments, segment] }
+        ? { ...project, segments: [segment] }
         : p))
       addLog({
-        operation: 's1-expand', mode, provider: providerId, model,
+        operation: 's1-expand', provider: providerId, model,
         durationMs: result.durationMs, promptTokens: result.usage.promptTokens,
         completionTokens: result.usage.completionTokens,
         totalTokens: result.usage.totalTokens,
@@ -108,9 +67,9 @@ export function useComicS1() {
     } catch (cause: unknown) {
       if (signal.aborted) return
       const message = toMessage(cause)
-      setError(message, 'segments')
+      setError(message, 'story')
       addLog({
-        operation: 's1-expand', mode, provider: providerId, model, durationMs: 0,
+        operation: 's1-expand', provider: providerId, model, durationMs: 0,
         inputChars, outputChars: 0, status: 'error', error: message,
       })
     } finally {
@@ -118,41 +77,33 @@ export function useComicS1() {
     }
   }, [makeEngine, model, pm.providerKind, beginRun, projects, update, addLog, setError])
 
-  const regenerateSegment = useCallback(async (project: ComicProject, segmentId: string) => {
+  const regenerateStory = useCallback(async (project: ComicProject, segmentId: string) => {
     const index = project.segments.findIndex((s) => s.id === segmentId)
     if (index < 0) return
     const providerId = pm.providerKind === 'cloud' ? 'google' : 'ollama'
-    const mode = index === 0 ? 'start' : 'continue'
-    const engine = makeEngine('segments')
+    const engine = makeEngine('story')
     if (!engine) return
-    const signal = beginRun('s1-regenerate', providerId, '正在重新生成本段…', 'segments')
+    const signal = beginRun('s1-regenerate', providerId, '正在重写本页故事…', 'story')
     setRegeneratingId(segmentId)
     const inputChars = project.title.length + project.outline.length
     try {
-      const before = project.segments.slice(0, index)
-        .filter((s) => s.status === 'approved')
-        .map((s) => s.text).join('\n\n')
+      // For one page we rewrite the story from the idea, not from prior prose.
       const result = await engine.expand({
-        signal,
-        title: project.title,
-        outline: project.outline,
-        mode,
-        contextTail: before.slice(-900),
-        targetChars: project.targetChars,
+        title: project.title.trim(), outline: project.outline.trim(), signal,
       }, model)
       update(projects.map((p) => p.id === project.id
         ? {
-            ...p,
-            segments: p.segments.map((s) => s.id === segmentId
+            ...project,
+            segments: project.segments.map((s) => s.id === segmentId
               ? {
                   ...s, text: result.text, version: s.version + 1,
-                  status: 'review', model: result.model, provider: result.provider,
+                  status: 'review' as const, model: result.model, provider: result.provider,
                 }
               : s),
           }
         : p))
       addLog({
-        operation: 's1-regenerate', mode, provider: providerId, model,
+        operation: 's1-regenerate', provider: providerId, model,
         durationMs: result.durationMs, promptTokens: result.usage.promptTokens,
         completionTokens: result.usage.completionTokens,
         totalTokens: result.usage.totalTokens,
@@ -161,9 +112,9 @@ export function useComicS1() {
     } catch (cause: unknown) {
       if (signal.aborted) return
       const message = toMessage(cause)
-      setError(message, 'segments')
+      setError(message, 'story')
       addLog({
-        operation: 's1-regenerate', mode, provider: providerId, model, durationMs: 0,
+        operation: 's1-regenerate', provider: providerId, model, durationMs: 0,
         inputChars, outputChars: 0, status: 'error', error: message,
       })
     } finally {
@@ -179,7 +130,7 @@ export function useComicS1() {
     localModels: pm.localModels, localModel: pm.localModel, setLocalModel: pm.setLocalModel,
     providerKind: pm.providerKind, setProviderKind: pm.setProviderKind,
     cloud: pm.cloud, setCloud: pm.setCloud, refreshModels: pm.refreshModels,
-    createProject, updateProject, deleteProject, polishOutline, generate, regenerateSegment,
+    createProject, updateProject, deleteProject, generate, regenerateStory,
     approveSegment, editSegment, removeSegment,
     logs, clearLogs, runId, estimateMs, operationLabel, operation,
     getProvider: pm.provider, setBusy, setError, addLog, beginRun, stop, model, update,

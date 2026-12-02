@@ -49,7 +49,7 @@ export const MODULES: Record<string, FactoryModule> = {
     id: 'comic',
     name: 'Comic Factory',
     sub: 'Comic Pipeline',
-    desc: '分镜、页面与连载漫画的生产线 · S1 正文扩写',
+    desc: '一条流水线出一页漫画 · 故事、分格、出图与导出',
     icon: 'comic',
     tone: 'cream',
   },

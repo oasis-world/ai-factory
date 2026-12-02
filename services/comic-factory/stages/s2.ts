@@ -20,7 +20,6 @@ export interface S2Request {
   title: string
   outline: string
   novelText: string
-  pageCount: number
   signal?: AbortSignal
 }
 
@@ -150,7 +149,6 @@ export function createS2Engine(provider: LLMProvider) {
         TITLE: req.title.trim() || '（未填写）',
         OUTLINE: req.outline.trim() || '（未填写）',
         NOVEL: req.novelText.trim() || '（暂无正文）',
-        PAGE_COUNT: String(req.pageCount),
       })
       const messages: ChatMessage[] = [
         { role: 'system', content: S2_SYSTEM },

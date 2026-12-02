@@ -11,9 +11,9 @@ export function useComicProjects() {
     saveProjects(next)
   }, [])
 
-  const createProject = useCallback((title: string, outline: string, targetChars: number) => {
+  const createProject = useCallback((title: string, outline: string) => {
     const project: ComicProject = {
-      id: newId(), title, outline, targetChars,
+      id: newId(), title, outline,
       createdAt: Date.now(), segments: [], pages: [], prompts: [], images: [],
       composed: [], exports: [],
     }

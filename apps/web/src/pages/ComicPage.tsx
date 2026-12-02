@@ -109,11 +109,11 @@ export default function ComicPage() {
             <RouteLink className="back-link" to="/">
               <Icon name="back" size={16} /> 返回首页
             </RouteLink>
-            <div className="page-kicker">Comic Factory · S1 → S5</div>
-            <h1 className="page-title">漫画工坊 · 从正文到整册成书</h1>
+            <div className="page-kicker">Comic Factory · S1 → S5 · 一次一页</div>
+            <h1 className="page-title">漫画工坊 · 一条流水线只出一页</h1>
             <p className="page-subtitle">
-              中文大纲 → 中文小说正文 → 分页分格 → 每格英文图像提示词 → 本机 ComfyUI 逐格出图 → 分页合成与整册导出。
-              S5 把分页合成与整册导出合并在一张卡里，直接导出 PDF / CBZ。
+              标题与这一页的想法 → 约 240 字的一页故事（03/04 已合并）→ 本页分格 → 每格英文图像提示词 → 本机 ComfyUI 逐格出图 → 合成并导出 PDF / CBZ。
+              一个项目就是一页漫画，流程更短、更好检查。
             </p>
           </div>
           <div className="comic-head-actions">

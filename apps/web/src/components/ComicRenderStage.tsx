@@ -17,7 +17,7 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle }: Props) {
   return (
     <PipelineCard
       cardId={cardId}
-      step={7}
+      step={6}
       title="逐格出图"
       badge="S4"
       hint={`已通过 ${approved}/${total} 张 · ComfyUI 工作流出图`}

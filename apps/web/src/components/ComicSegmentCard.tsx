@@ -7,6 +7,8 @@ import { ItemHead } from './ItemHead'
 interface Props {
   segment: ComicSegment
   index: number
+  /** Overrides the default "第 N 段" title in the merged one-page card. */
+  label?: string
   busy: boolean
   error: string
   runId: number
@@ -22,7 +24,7 @@ interface Props {
 
 /** One approved-or-pending prose segment with inline review actions. */
 export function ComicSegmentCard({
-  segment, index, busy, error, runId, estimateMs, operationLabel, showProgress, onStop,
+  segment, index, label, busy, error, runId, estimateMs, operationLabel, showProgress, onStop,
   onApprove, onEdit, onRegenerate, onRemove,
 }: Props) {
   const [text, setText] = useState(segment.text)
@@ -45,7 +47,7 @@ export function ComicSegmentCard({
       <ItemHead
         expanded={expanded}
         onToggle={() => setExpanded((value) => !value)}
-        title={<strong>第 {index + 1} 段</strong>}
+        title={<strong>{label ?? `第 ${index + 1} 段`}</strong>}
         meta={`v${segment.version} · ${segment.model}`}
         status={
           <span className={`pill status-${approved ? 'done' : 'review'}`}>

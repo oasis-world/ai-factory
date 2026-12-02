@@ -9,7 +9,7 @@ interface Props {
   onToggle: () => void
 }
 
-/** S5 stage card: page composition and whole-volume export in one place. */
+/** S5 stage card: compose the single page and export it as PDF / CBZ. */
 export function ComicDeliverStage({ s1, cardId, expanded, onToggle }: Props) {
   const selected = s1.selected
   const usable = selected?.composed.filter((item) =>
@@ -17,8 +17,8 @@ export function ComicDeliverStage({ s1, cardId, expanded, onToggle }: Props) {
   return (
     <PipelineCard
       cardId={cardId}
-      step={8}
-      title="分页合成与整册导出"
+      step={7}
+      title="合成与导出本页"
       badge="S5"
       hint={`已通过 ${usable} 页 · 合成整页并导出 PDF / CBZ`}
       expanded={expanded}

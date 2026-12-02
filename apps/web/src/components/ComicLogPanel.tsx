@@ -13,7 +13,7 @@ const LABELS: Record<ComicLogEntry['operation'], string> = {
   's4-render': '逐格出图',
   's4-regenerate': '重生成单格图片',
   's5-compose': '分页合成',
-  's5-export': '整册导出',
+  's5-export': '导出本页',
 }
 
 interface Props {
@@ -43,7 +43,7 @@ export function ComicLogPanel({ logs, onClear, onClose }: Props) {
           <div className="detail-empty">
             <span className="empty-icon"><Icon name="engine" size={28} /></span>
             <p>还没有模型调用记录</p>
-            <span>润色大纲或生成正文后，这里会显示时间、模型、耗时与 token。</span>
+            <span>创作本页故事或生成分页后，这里会显示时间、模型、耗时与 token。</span>
           </div>
         ) : (
           <>

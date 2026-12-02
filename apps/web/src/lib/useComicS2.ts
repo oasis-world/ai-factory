@@ -36,7 +36,6 @@ export function useComicS2(base: S2Base) {
 
   const runPages = useCallback(async (
     project: ComicProject,
-    pageCount: number,
     operation: 's2-paginate' | 's2-regenerate',
     label: string,
   ) => {
@@ -44,12 +43,12 @@ export function useComicS2(base: S2Base) {
       .map((segment, index) => segment.status === 'approved' ? null : index + 1)
       .filter((value): value is number => value !== null)
     if (pending.length) {
-      setError(`请先审核通过第 ${pending.join('、')} 段正文，再生成分页分格。`, 'pages')
+      setError('请先审核通过本页故事，再生成分页分格。', 'pages')
       return
     }
     const novel = novelText(project)
     if (!novel) {
-      setError('还没有已通过的正文，请先生成并审核 S1 段落。', 'pages')
+      setError('还没有已通过的本页故事，请先创作并审核。', 'pages')
       return
     }
     let engine: ReturnType<typeof createS2Engine>
@@ -64,12 +63,12 @@ export function useComicS2(base: S2Base) {
     try {
       const result = await engine.paginate({
         title: project.title, outline: project.outline,
-        novelText: novel, pageCount, signal,
+        novelText: novel, signal,
       }, model)
       const version = operation === 's2-regenerate'
         ? Math.max(0, ...project.pages.map((page) => page.version)) + 1 : 1
-      // Some local models ignore "exactly N pages"; clamp to the requested count.
-      const pages: ComicPage[] = result.pages.slice(0, pageCount).map((draft, index) => ({
+      // Some local models ignore "exactly 1 page"; clamp to a single page.
+      const pages: ComicPage[] = result.pages.slice(0, 1).map((draft, index) => ({
         id: newId(), index: index + 1, layout: draft.layout,
         panels: draft.panels.map((panel) => ({
           id: newId(), text: panel.text,
@@ -101,12 +100,12 @@ export function useComicS2(base: S2Base) {
   }, [projects, update, getProvider, model, providerId, beginRun, setBusy, setError, addLog])
 
   const generatePages = useCallback((
-    project: ComicProject, pageCount: number,
-  ) => runPages(project, pageCount, 's2-paginate', '正在生成分页分格…'), [runPages])
+    project: ComicProject,
+  ) => runPages(project, 's2-paginate', '正在生成本页分格…'), [runPages])
 
   const regeneratePages = useCallback((
-    project: ComicProject, pageCount: number,
-  ) => runPages(project, pageCount, 's2-regenerate', '正在重新分页…'), [runPages])
+    project: ComicProject,
+  ) => runPages(project, 's2-regenerate', '正在重新分格…'), [runPages])
 
   const patchPage = useCallback((projectId: string, pageId: string, patch: Partial<ComicPage>) => {
     update(projects.map((project) => project.id === projectId

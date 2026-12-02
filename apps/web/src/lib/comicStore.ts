@@ -2,6 +2,12 @@ import type { ArtisticStyle } from '@prompt-types'
 
 const STORAGE_KEY = 'ai-factory-comic-v1'
 
+/**
+ * One pipeline run produces exactly one comic page. A page holds 3–4 panels,
+ * so ~60 characters of narration/action per panel keeps the layout readable.
+ */
+export const COMIC_PAGE_TARGET_CHARS = 240
+
 export interface ComicSegment {
   id: string
   text: string
@@ -95,7 +101,6 @@ export interface ComicProject {
   id: string
   title: string
   outline: string
-  targetChars: number
   createdAt: number
   /** S3 style choice; also selects the matching ComfyUI workflow in S4. */
   style?: ArtisticStyle

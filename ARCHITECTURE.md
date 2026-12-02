@@ -50,19 +50,20 @@
 ## 四、Comic Factory S1 / S2（已实现，自研）
 
 ```text
-中文标题 + 大纲 → 润色大纲（可选）→ S1 扩写 → 正文段落（review）
-              → 通过 / 编辑 / 重新生成 → 小说全文
-              → S2 分页分格（JSON）→ 页面 / 分格（review）→ 通过 → 供 S3 使用
+标题 + 这一页的想法（03/04 合并为一张「本页故事」卡）
+              → S1 一次写完约 240 字的一页故事（review）
+              → 通过 / 编辑 / 重写 → 本页正文
+              → S2 生成本页分格（JSON，固定 1 页）→ 分格（review）→ 通过 → 供 S3 使用
 ```
 
 - `services/comic-factory/prompts/*.md`：我们**自己编写**的版本化提示词模板，不复制第三方项目内容；`?raw` 导入后抽出系统提示词与用户模板。
-- `stages/s1.ts`：Provider 无关；`polishOutline()` 润色大纲，`expand()` 生成中文正文；`think: false`。
+- `stages/s1.ts`：Provider 无关；`expand()` 一次生成约 240 字的单页中文故事，系统提示词要求 3～4 个画面节拍、起承转合完整；目标字数写在 `prompts/s1.md`，`think: false`。
 - 输出预算统一放在 `packages/shared/llm` 的 `TOKEN_BUDGET`：润色/正文/分页各 8192 tokens；本地 Ollama 同时把 `num_ctx` 提到 16384，云端 OpenAI 兼容端点 `max_tokens` 默认 8192，避免思考块与长中文被截断。
 - `providers/openai-compatible.ts`：Google Gemini OpenAI 兼容端点，默认 pre-set 为 `gemma-4-31b-it` 与 `gemma-4-26b-a4b-it`；自托管原型把 API Key 存在本地，上线必须移到服务端。
-- 审核门：只有 `approved` 段落进入小说全文；续写只带已通过段落的尾部；编辑/重生成产生新版本且不覆盖旧版本。
+- 审核门：一个项目只有一段本页故事，只有 `approved` 才进入小说全文；编辑/重写递增版本且不覆盖旧版本。
 - `stages/s2.ts`：Provider 无关；`prompts/s2.md` 要求输出严格 JSON，本地解析并校验版式与格数；页面含缩略预览、版式切换、文案编辑、逐页审核与重新分页（版本递增）。
 - 产物血缘：S2 只消费 S1 已通过正文；页面编辑会回到 `review` 并递增版本，通过后才进入 S3 的输入。
-- 评测：`scripts/eval-s1.mjs` 用同一份大纲对比 `qwen3:8b` / `14b` / `3.8:latest`，结果写入 `data/eval/`。
+- 评测：`scripts/eval-s1.mjs` 用同一份想法对比 `qwen3:8b` / `14b` / `3.8:latest`，结果写入 `data/eval/`。
 
 ## 五、核心数据模型（`supabase/schema.sql`）
 
@@ -92,11 +93,11 @@ run:    queued ─> running ─> succeeded | failed ─(attempt < max_attempts)�
 
 ## 八、当前原型与后续路径
 
-当前原型：首页功能图 → Manager 拆解/分配/执行/检查 → Comic Factory 流水线卡片（漫画项目 → 模型调用 → 故事大纲 → 正文 S1 → 分页分格 S2 → 分镜提示词 S3 → ComfyUI 逐格出图 S4 → 分页合成与整册导出 S5，localStorage）→ 隐藏的 Prompt Engine。S3 通过 `LLMProvider → PromptProvider` 桥接复用 Prompt Engine 的扩展、schema 校验与英文 Composer；只有 S2 已通过的页面才进入 S3，只有通过的提示词才进入 S4。
+当前原型：首页功能图 → Manager 拆解/分配/执行/检查 → Comic Factory 七张流水线卡片（漫画项目 → 模型调用 → 本页故事 S1（原故事大纲+正文合并）→ 本页分格 S2 → 分镜提示词 S3 → ComfyUI 逐格出图 S4 → 合成与导出本页 S5，localStorage）→ 隐藏的 Prompt Engine。一个项目 = 一页漫画，S2 固定只出 1 页。S3 通过 `LLMProvider → PromptProvider` 桥接复用 Prompt Engine 的扩展、schema 校验与英文 Composer；只有 S2 已通过的页面才进入 S3，只有通过的提示词才进入 S4。
 
 S4 出图：工作流由用户在 ComfyUI 里自行搭建并按风格命名保存；卡片只保留连接状态与「刷新连接」，工作流库区域暂时隐藏。出图时按项目在 S3 选定的风格找到对应工作流（01/02/03/04/06，05 隐藏），逐格提交「触发词 + 纯场景描述」，不改写、不注入负面词、不注入 LoRA；尺寸统一 1024×1024。若工作流使用 CheckpointLoaderSimple，提交前会检查该 checkpoint 是否已安装。对白生成暂不支持，以后可作为独立模块恢复。
 
-S5（自研定位）：**分页合成 + 整册导出合并为一张卡**，不再区分 S5/S6 两个卡片/页面。`lib/comicDeliver.ts` 用 Canvas 按 S2 版式把每格已通过的 S4 图片拼成整页：等比完整显示（contain，绝不裁切），格子统一尺寸取最大原图比例，整页尺寸随版式自适应——4 张方图按 2×2 拼成一张大方页，格间留白线并加浅灰细边框（预览每格长边 420px、导出 1200px），`lib/comicArchive.ts` 用零依赖的二进制写入器生成 PDF / CBZ 并由浏览器下载；产物元数据（合成页版本、审核状态、导出记录）存 localStorage。门禁：每格都有已通过的 S4 图片才能合成，合成页通过且图片未重新生成才能导出；错误显示在被点击的按钮下方。以后若要恢复气泡编辑器或多语言对白版本，可在这张卡内按小节再拆。
+S5（自研定位）：**分页合成 + 导出本页合并为一张卡**，不再区分 S5/S6 两个卡片/页面。`lib/comicDeliver.ts` 用 Canvas 按 S2 版式把每格已通过的 S4 图片拼成整页：等比完整显示（contain，绝不裁切），格子统一尺寸取最大原图比例，整页尺寸随版式自适应——4 张方图按 2×2 拼成一张大方页，格间留白线并加浅灰细边框（预览每格长边 420px、导出 1200px），`lib/comicArchive.ts` 用零依赖的二进制写入器生成 PDF / CBZ 并由浏览器下载；产物元数据（合成页版本、审核状态、导出记录）存 localStorage。门禁：每格都有已通过的 S4 图片才能合成，合成页通过且图片未重新生成才能导出；错误显示在被点击的按钮下方。以后若要恢复气泡编辑器或多语言对白版本，可在这张卡内按小节再拆。
 后续：接入 Supabase、Workflow Engine 与 Asset Library。
 
 ## 九、开发规约

@@ -43,7 +43,7 @@ const NEGATIVE_PROMPT = ''
 function ideaFor(req: S3Request, panel: S3PanelInput): string {
   return [
     `【作品】${req.title.trim() || '（未填写）'}`,
-    `【故事大纲】${req.outline.trim().slice(0, 300) || '（未填写）'}`,
+    `【这一页的想法】${req.outline.trim().slice(0, 300) || '（未填写）'}`,
     `【位置】第 ${panel.pageIndex} 页第 ${panel.panelIndex} 格`,
     `【画面提示】${panel.note.trim() || '（无）'}`,
     `【正文片段】${panel.text.trim() || '（无）'}`,

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
+import { useImeEnter } from '../lib/ime'
 import { Icon } from './Icon'
 import type { ComicProject } from '../lib/comicStore'
 
@@ -7,21 +8,24 @@ interface Props {
   projects: ComicProject[]
   selectedId: string | null
   onSelect: (id: string) => void
-  onCreate: (title: string, outline: string, targetChars: number) => void
+  onCreate: (title: string, outline: string) => void
   onDelete: (id: string) => void
 }
 
 export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, onDelete }: Props) {
   const [title, setTitle] = useState('')
   const [outline, setOutline] = useState('')
-  const [target, setTarget] = useState(2000)
   const [showCreate, setShowCreate] = useState(projects.length === 0)
+  const ime = useImeEnter()
+  const guardEnter = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (ime.imeConsumesEnter(event)) event.preventDefault()
+  }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!title.trim() || !outline.trim()) return
-    onCreate(title.trim(), outline.trim(), target)
-    setTitle(''); setOutline(''); setTarget(2000); setShowCreate(false)
+    onCreate(title.trim(), outline.trim())
+    setTitle(''); setOutline(''); setShowCreate(false)
   }
 
   return (
@@ -35,24 +39,22 @@ export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, on
       {showCreate && (
         <form className="comic-create" onSubmit={submit}>
           <label className="field-label">标题
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="例如：雨夜的机械猫" />
+            <input
+              {...ime.imeProps}
+              onKeyDown={guardEnter}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="例如：雨夜的机械猫"
+            />
           </label>
-          <label className="field-label">故事大纲
+          <label className="field-label">这一页讲什么
             <textarea
+              {...ime.imeProps}
+              onKeyDown={guardEnter}
               rows={4}
               value={outline}
               onChange={(e) => setOutline(e.target.value)}
-              placeholder="用几句话写下故事起因、发展和结局…"
-            />
-          </label>
-          <label className="field-label">开篇目标字数
-            <input
-              type="number"
-              min={200}
-              max={20000}
-              step={100}
-              value={target}
-              onChange={(e) => setTarget(Number(e.target.value))}
+              placeholder="一两句话写下这一页：谁、在哪里、遇到什么、结果如何。"
             />
           </label>
           <button type="submit" className="btn" disabled={!title.trim() || !outline.trim()}>
@@ -62,7 +64,7 @@ export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, on
       )}
 
       <div className="list-scroll comic-project-list">
-        {projects.length === 0 && <p className="empty">还没有项目，先写一个大纲吧。</p>}
+        {projects.length === 0 && <p className="empty">还没有项目，先写这一页的想法吧。</p>}
         {projects.map((project) => (
           <div
             key={project.id}
@@ -71,7 +73,7 @@ export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, on
             <button type="button" className="task-select" onClick={() => onSelect(project.id)}>
               <span className="task-row-top"><strong>{project.title}</strong></span>
               <span className="task-meta">
-                {project.segments.length} 段正文 · 目标 {project.targetChars} 字
+                一页漫画 · {project.segments.length ? '故事已创作' : '待创作故事'}
               </span>
             </button>
             <button

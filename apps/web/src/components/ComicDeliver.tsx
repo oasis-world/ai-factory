@@ -16,7 +16,7 @@ interface Props {
   onExport: (format: ExportFormat) => void
 }
 
-/** S5 card body: page composition first, whole-volume export second. */
+/** S5 card body: compose this page first, then export it as PDF / CBZ. */
 export function ComicDeliver({
   project, error, busy, working, onCompose, onApprove, onExport,
 }: Props) {
@@ -39,7 +39,7 @@ export function ComicDeliver({
   return (
     <div className="deliver-body">
       <p className="deliver-summary">
-        S5 = 分页合成 + 整册导出 · 出图就绪 {ready}/{pages.length} 页 ·
+        S5 = 分页合成 + 导出本页 · 出图就绪 {ready}/{pages.length} 页 ·
         已合成 {project.composed.length} 页（通过 {approved}）· 可导出 {usable} 页
       </p>
 
@@ -80,7 +80,7 @@ export function ComicDeliver({
         )}
       </CardSection>
 
-      <CardSection title="② 整册导出" hint="把已通过的整页导出成 PDF / CBZ" defaultOpen={false}>
+      <CardSection title="② 导出本页" hint="把已通过的这一页导出成 PDF / CBZ" defaultOpen={false}>
         <div className="deliver-actions">
           <label className="field-label">
             文件格式
@@ -99,7 +99,7 @@ export function ComicDeliver({
             disabled={busy || usable === 0}
             onClick={() => { setSection('export'); onExport(format) }}
           >
-            {working === 'export' ? '导出中…' : '生成成册文件'}
+            {working === 'export' ? '导出中…' : '导出本页文件'}
           </button>
         </div>
         {showError && section === 'export' && <p className="comic-error-inline">{error}</p>}

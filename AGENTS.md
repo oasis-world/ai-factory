@@ -25,7 +25,7 @@
 ## 架构与分层
 
 - `apps/web/src/lib/` — 与 React 无关的数据层与 Hooks（任务拆解、Comic S1 编排、存储、IME 防护等）；`components/` — UI；`pages/` — 页面；`styles/` — 分段样式。
-- `services/prompt-engine/` — **隐藏的通用提示词引擎**（首页不显示 Prompt Studio 卡片）；`services/comic-factory/` — 我们自研的漫画流水线（S1→S5，S5 同时负责分页合成与整册导出），不复制第三方 GPL 代码，只借鉴机制。
+- `services/prompt-engine/` — **隐藏的通用提示词引擎**（首页不显示 Prompt Studio 卡片）；`services/comic-factory/` — 我们自研的漫画流水线（S1→S5，一次流水线只做一页；S1 由原「故事大纲 + 正文」合并，S5 负责合成与导出本页），不复制第三方 GPL 代码，只借鉴机制。
 - `packages/shared/llm/` — `LLMProvider` 共享契约；本地 Ollama、云端 Gemma 4 都实现它。`packages/shared/prompt-types/` — 图像 Prompt 契约。
 - `supabase/schema.sql` — 数据库结构的唯一真实来源；改表结构必须同步更新此文件。
 - 数据库设计原则参考成熟做法：`if not exists` 幂等建表、RLS 限定 owner、Realtime 表用 `replica identity full`、服务端定时任务兜底、密钥只放服务端（Edge Function / Vault），绝不进 `VITE_` 变量。
@@ -54,7 +54,7 @@
 - 清空按钮点击后清空内容并重新聚焦输入框；点击时必须 `preventDefault`，避免抢走输入框焦点（移动端键盘不收起）。
 - 实现时：外层 `position: relative` 容器包裹 `input` 与按钮；`input` 宽度 `100%`，并设置右侧 `padding-right` 为按钮留出空间；按钮 `position: absolute; right; top: 50%; transform: translateY(-50%)`。
 - 新增任何带清空功能的输入框都应遵循此布局，review 时把"清空按钮在输入框外部/遮挡文字/点击失焦"当作 bug。
-- 例外：Comic Factory 的大纲输入框按用户要求**不放清空图标**，保留复制按钮即可。
+- 例外：Comic Factory 的「这一页讲什么」输入框按用户要求**不放清空图标**，保留复制按钮即可。
 
 ## 移动端列表交互 · 强制规则
 

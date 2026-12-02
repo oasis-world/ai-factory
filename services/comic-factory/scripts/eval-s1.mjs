@@ -21,9 +21,7 @@ function render(input) {
   return template
     .replaceAll('{{TITLE}}', '雨夜的机械猫')
     .replaceAll('{{OUTLINE}}', input)
-    .replaceAll('{{CONTEXT_TAIL}}', '')
-    .replaceAll('{{INSTRUCTION}}', '请根据标题与大纲写出故事开篇，画面感强，对话精练。')
-    .replaceAll('{{TARGET_CHARS}}', '800')
+    .replaceAll('{{TARGET_CHARS}}', '240')
 }
 
 async function run(model) {

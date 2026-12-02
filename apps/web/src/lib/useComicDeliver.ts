@@ -109,7 +109,7 @@ export function useComicDeliver(base: DeliverBase) {
             name: `page-${String(index + 1).padStart(3, '0')}.jpg`, bytes: item.jpeg,
           })))
       const safeTitle = project.title.replace(/[\\/:*?"<>|]/g, '_') || '漫画'
-      downloadBlob(blob, `${safeTitle}-完整漫画.${format}`)
+      downloadBlob(blob, `${safeTitle}-本页漫画.${format}`)
       base.update(base.projects.map((candidate) => candidate.id === project.id
         ? {
             ...candidate,
