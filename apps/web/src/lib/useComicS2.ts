@@ -36,6 +36,7 @@ export function useComicS2(base: S2Base) {
 
   const runPages = useCallback(async (
     project: ComicProject,
+    layout: string,
     operation: 's2-paginate' | 's2-regenerate',
     label: string,
   ) => {
@@ -63,20 +64,27 @@ export function useComicS2(base: S2Base) {
     try {
       const result = await engine.paginate({
         title: project.title, outline: project.outline,
-        novelText: novel, signal,
+        novelText: novel, layout, signal,
       }, model)
       const version = operation === 's2-regenerate'
         ? Math.max(0, ...project.pages.map((page) => page.version)) + 1 : 1
-      // Some local models ignore "exactly 1 page"; clamp to a single page.
-      const pages: ComicPage[] = result.pages.slice(0, 1).map((draft, index) => ({
-        id: newId(), index: index + 1, layout: draft.layout,
-        panels: draft.panels.map((panel) => ({
+      // Clamp to one page and force the chosen layout: local models often
+      // ignore "exactly one page" and the requested panel count.
+      const slots = layoutSlots(layout)
+      const pages: ComicPage[] = result.pages.slice(0, 1).map((draft, index) => {
+        const panels: ComicPanel[] = draft.panels.slice(0, slots).map((panel) => ({
           id: newId(), text: panel.text,
           note: panel.note, shape: panel.shape as PanelShape,
-        })),
-        status: 'review', version, createdAt: Date.now(),
-        model: result.model, provider: result.provider,
-      }))
+        }))
+        while (panels.length < slots) {
+          panels.push({ id: newId(), text: '', note: '（待补充画面）', shape: 'wide' })
+        }
+        return {
+          id: newId(), index: index + 1, layout,
+          panels, status: 'review', version, createdAt: Date.now(),
+          model: result.model, provider: result.provider,
+        }
+      })
       update(projects.map((item) => item.id === project.id
         ? { ...item, pages, prompts: prunePrompts(pages, item.prompts) }
         : item))
@@ -100,12 +108,12 @@ export function useComicS2(base: S2Base) {
   }, [projects, update, getProvider, model, providerId, beginRun, setBusy, setError, addLog])
 
   const generatePages = useCallback((
-    project: ComicProject,
-  ) => runPages(project, 's2-paginate', '正在生成本页分格…'), [runPages])
+    project: ComicProject, layout: string,
+  ) => runPages(project, layout, 's2-paginate', '正在生成本页分格…'), [runPages])
 
   const regeneratePages = useCallback((
-    project: ComicProject,
-  ) => runPages(project, 's2-regenerate', '正在重新分格…'), [runPages])
+    project: ComicProject, layout: string,
+  ) => runPages(project, layout, 's2-regenerate', '正在重新分格…'), [runPages])
 
   const patchPage = useCallback((projectId: string, pageId: string, patch: Partial<ComicPage>) => {
     update(projects.map((project) => project.id === projectId

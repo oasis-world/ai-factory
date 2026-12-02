@@ -1,27 +1,5 @@
 import type { ComfyApiGraph, PromptSlot } from './comfyTypes'
 
-// v5: workflows now come only from ComfyUI's saved-workflow folder.
-const CONFIG_KEY = 'ai-factory-comic-s4-config-v5'
-
-export interface Config {
-  path: string
-  promptSlot: string
-  negativeSlot: string
-}
-
-export const EMPTY_CONFIG: Config = { path: '', promptSlot: '', negativeSlot: '' }
-
-export function loadConfig(): Config {
-  try {
-    const raw = localStorage.getItem(CONFIG_KEY)
-    return raw ? { ...EMPTY_CONFIG, ...JSON.parse(raw) as Config } : EMPTY_CONFIG
-  } catch { return EMPTY_CONFIG }
-}
-
-export function saveConfig(config: Config): void {
-  try { localStorage.setItem(CONFIG_KEY, JSON.stringify(config)) } catch { /* ignore */ }
-}
-
 export function slotKey(slot: PromptSlot): string {
   return `${slot.nodeId}::${slot.inputName}`
 }

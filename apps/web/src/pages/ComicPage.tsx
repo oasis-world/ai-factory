@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  CARD_IDS, CardFocusContext, type CardId, type CardMotion,
-} from '../components/CardFocus'
+import { CardFocusContext, type CardMotion } from '../components/CardFocus'
 import { Icon } from '../components/Icon'
 import { ComicLogPanel } from '../components/ComicLogPanel'
 import { ComicPipeline } from '../components/ComicPipeline'
+import { ModelPickerProvider } from '../components/ModelPicker'
 import { RouteLink } from '../components/RouteLink'
 import { useComicS1 } from '../lib/useComicS1'
 import '../styles/comic.css'
@@ -12,9 +11,36 @@ import '../styles/comic.css'
 export default function ComicPage() {
   const s1 = useComicS1()
   const [showLogs, setShowLogs] = useState(false)
-  const [focusedId, setFocusedId] = useState('')
+  const [rawFocusedId, setRawFocusedId] = useState('')
   const [motion, setMotion] = useState<CardMotion | null>(null)
+  // Which project had its first page opened; switching projects resets it.
+  const [openedPageFor, setOpenedPageFor] = useState<string | null>(null)
   const motionTimer = useRef(0)
+  const selected = s1.selected
+
+  const storyOpen = !!selected
+    && (openedPageFor === selected.id || selected.segments.length > 0 || selected.pages.length > 0)
+  const storyApproved = !!selected?.segments.some((item) => item.status === 'approved')
+  const pageApproved = !!selected?.pages.some((page) => page.status === 'approved')
+  const promptApproved = !!selected?.prompts.some((prompt) => prompt.status === 'approved')
+  const imageApproved = !!selected?.images.some((image) => image.status === 'approved')
+
+  // Cards appear only when their input is ready; prev/next arrows follow this list.
+  const visibleIds = useMemo(() => {
+    const ids = ['project']
+    if (!selected) return ids
+    ids.push('overview')
+    if (!storyOpen) return ids
+    ids.push('story')
+    if (storyApproved) ids.push('pages')
+    if (pageApproved) ids.push('prompts')
+    if (promptApproved) ids.push('images')
+    if (imageApproved) ids.push('deliver')
+    return ids
+  }, [selected, storyOpen, storyApproved, pageApproved, promptApproved, imageApproved])
+
+  // A card that becomes hidden is treated as restored without an extra render.
+  const focusedId = rawFocusedId && visibleIds.includes(rawFocusedId) ? rawFocusedId : ''
 
   useEffect(() => () => window.clearTimeout(motionTimer.current), [])
 
@@ -33,22 +59,23 @@ export default function ComicPage() {
   }, [])
   const focus = useCallback((id: string) => {
     clearMotion()
-    setFocusedId(id)
+    setRawFocusedId(id)
   }, [clearMotion])
   const restore = useCallback(() => {
     clearMotion()
-    setFocusedId('')
+    setRawFocusedId('')
   }, [clearMotion])
+
   const step = useCallback((delta: 1 | -1) => {
-    const index = CARD_IDS.indexOf(focusedId as CardId)
+    const index = visibleIds.indexOf(focusedId)
     if (index < 0) return
-    const target = CARD_IDS[index + delta]
+    const target = visibleIds[index + delta]
     if (!target) return
     setMotion({ from: focusedId, to: target, direction: delta })
-    setFocusedId(target)
+    setRawFocusedId(target)
     window.clearTimeout(motionTimer.current)
     motionTimer.current = window.setTimeout(() => setMotion(null), 850)
-  }, [focusedId])
+  }, [focusedId, visibleIds])
   const next = useCallback(() => step(1), [step])
   const prev = useCallback(() => step(-1), [step])
 
@@ -67,8 +94,8 @@ export default function ComicPage() {
         && node.classList.contains('pipeline-card')
         && node.classList.contains('is-focused'))
       if (insideFocused) return
-      // Lightbox is portalled to <body>: its clicks must not restore the card.
-      if (element?.closest('.render-lightbox')) return
+      // Modals are fixed overlays; their clicks must not restore the card.
+      if (element?.closest('.comic-modal')) return
       // Navigation arrows sit outside the card and must not count as blank space.
       if (element?.closest('.pipeline-nav')) return
       if (element?.closest('.pipeline-card.is-focused')) return
@@ -77,6 +104,7 @@ export default function ComicPage() {
     const onKeyDown = (event: KeyboardEvent) => {
       // An open lightbox owns Escape and the arrow keys; don't move the card.
       if (document.body.classList.contains('has-lightbox')) return
+      if (document.querySelector('.comic-modal')) return
       const element = event.target as HTMLElement | null
       const typing = !!element
         && (/^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName) || element.isContentEditable)
@@ -96,40 +124,46 @@ export default function ComicPage() {
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [focusedId, restore, next, prev])
+
   const cardFocus = useMemo(
-    () => ({ focusedId, motion, focus, restore, next, prev }),
-    [focusedId, motion, focus, restore, next, prev],
+    () => ({ focusedId, motion, visibleIds, focus, restore, next, prev }),
+    [focusedId, motion, visibleIds, focus, restore, next, prev],
   )
 
   return (
     <main className={`page-shell comic-shell${focusedId ? ' has-focused-card' : ''}`}>
-      <CardFocusContext.Provider value={cardFocus}>
-        <header className="page-head">
-          <div>
-            <RouteLink className="back-link" to="/">
-              <Icon name="back" size={16} /> 返回首页
-            </RouteLink>
-            <div className="page-kicker">Comic Factory · S1 → S5 · 一次一页</div>
-            <h1 className="page-title">漫画工坊 · 一条流水线只出一页</h1>
-            <p className="page-subtitle">
-              标题与这一页的想法 → 约 240 字的一页故事（03/04 已合并）→ 本页分格 → 每格英文图像提示词 → 本机 ComfyUI 逐格出图 → 合成并导出 PDF / CBZ。
-              一个项目就是一页漫画，流程更短、更好检查。
-            </p>
-          </div>
-          <div className="comic-head-actions">
-            <span className="hero-badge">S1–S5 · 本地优先</span>
-            <button type="button" className="btn small ghost" onClick={() => setShowLogs(true)}>
-              查看调用日志
-            </button>
-          </div>
-        </header>
+      <ModelPickerProvider s1={s1}>
+        <CardFocusContext.Provider value={cardFocus}>
+          <header className="page-head">
+            <div>
+              <RouteLink className="back-link" to="/">
+                <Icon name="back" size={16} /> 返回首页
+              </RouteLink>
+              <div className="page-kicker">Comic Factory · 一次只做一页</div>
+              <h1 className="page-title">漫画工坊 · 先建项目，再写一页</h1>
+              <p className="page-subtitle">
+                建好漫画项目 → 创建第一页 → 写下这一页的故事。后面的分格、提示词、出图与导出（PDF / CBZ / PNG）会按审核进度逐张出现；模型设置集中在弹窗里，默认 qwen3:8b。
+              </p>
+            </div>
+            <div className="comic-head-actions">
+              <span className="hero-badge">S1–S5 · 本地优先</span>
+              <button type="button" className="btn small ghost" onClick={() => setShowLogs(true)}>
+                查看调用日志
+              </button>
+            </div>
+          </header>
 
-        <ComicPipeline s1={s1} />
+          <ComicPipeline
+            s1={s1}
+            visibleIds={visibleIds}
+            onStartPage={() => { if (selected) setOpenedPageFor(selected.id) }}
+          />
 
-        {showLogs && (
-          <ComicLogPanel logs={s1.logs} onClear={s1.clearLogs} onClose={() => setShowLogs(false)} />
-        )}
-      </CardFocusContext.Provider>
+          {showLogs && (
+            <ComicLogPanel logs={s1.logs} onClear={s1.clearLogs} onClose={() => setShowLogs(false)} />
+          )}
+        </CardFocusContext.Provider>
+      </ModelPickerProvider>
     </main>
   )
 }

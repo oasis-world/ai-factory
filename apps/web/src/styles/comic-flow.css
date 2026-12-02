@@ -1,0 +1,47 @@
+/* Progressive comic flow: model chip, project overview and the model modal. */
+
+.pipeline-model-row { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.model-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.model-chip:hover { border-color: var(--accent); }
+.model-chip svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+.model-modal {
+  width: min(520px, 100%);
+  max-height: 84vh;
+  overflow-y: auto;
+  padding: 22px 24px;
+}
+.model-modal .comic-settings-body { margin-top: 16px; }
+.model-modal-footer { display: flex; justify-content: flex-end; margin-top: 18px; }
+
+.project-overview { display: flex; flex-direction: column; gap: 14px; }
+.overview-row { display: flex; flex-direction: column; gap: 6px; }
+.overview-key { font-size: 11px; color: var(--muted); }
+.overview-value { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text); }
+.overview-value.strong { font-size: 15px; font-weight: 700; }
+.overview-action { display: flex; justify-content: center; margin-top: 4px; }
+
+.task-meta.story-line {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .model-chip:hover { border-color: var(--line); }
+}

@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 
 /** Ordered pipeline cards, used for previous/next navigation. */
 export const CARD_IDS = [
-  'project', 'model', 'story', 'pages', 'prompts', 'images', 'deliver',
+  'project', 'overview', 'story', 'pages', 'prompts', 'images', 'deliver',
 ] as const
 
 export type CardId = typeof CARD_IDS[number]
@@ -18,6 +18,8 @@ export interface CardMotion {
 export interface CardFocus {
   focusedId: string
   motion: CardMotion | null
+  /** Cards currently revealed by the progressive flow (prev/next skips hidden ones). */
+  visibleIds: readonly string[]
   focus: (id: string) => void
   restore: () => void
   next: () => void
@@ -27,6 +29,7 @@ export interface CardFocus {
 export const CardFocusContext = createContext<CardFocus>({
   focusedId: '',
   motion: null,
+  visibleIds: CARD_IDS,
   focus: () => {},
   restore: () => {},
   next: () => {},

@@ -84,6 +84,7 @@ function toBytes(dataUrl: string): Uint8Array {
 export interface ComposedImage {
   dataUrl: string
   jpeg: Uint8Array
+  png: Uint8Array
   width: number
   height: number
 }
@@ -129,5 +130,6 @@ export async function composePage(
     context.strokeRect(drawn.x, drawn.y, drawn.width, drawn.height)
   })
   const dataUrl = canvas.toDataURL('image/jpeg', 0.92)
-  return { dataUrl, jpeg: toBytes(dataUrl), width, height }
+  const pngDataUrl = canvas.toDataURL('image/png')
+  return { dataUrl, jpeg: toBytes(dataUrl), png: toBytes(pngDataUrl), width, height }
 }

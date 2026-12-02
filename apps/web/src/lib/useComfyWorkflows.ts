@@ -1,28 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
 import { checkStatus, listWorkflows, loadWorkflow } from './comfyClient'
 import type { ComfySystemStats, WorkflowGraph, WorkflowRef } from './comfyTypes'
-import {
-  loadConfig, pickNegativeSlot, pickPositiveSlot, saveConfig, slotKey,
-} from './comfyWorkflowLibrary'
+import { pickNegativeSlot, pickPositiveSlot, slotKey } from './comfyWorkflowLibrary'
 import { convertWorkflow } from './workflowConvert'
 
 export { slotKey } from './comfyWorkflowLibrary'
 
 /** ComfyUI connection, its saved workflows and the prompt-slot mapping. */
 export function useComfyWorkflows() {
-  const initial = loadConfig()
   const [status, setStatus] = useState<ComfySystemStats | null>(null)
   const [workflows, setWorkflows] = useState<WorkflowRef[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [selectedPath, setSelectedPath] = useState(initial.path)
+  // Always default to "留空：按画面风格自动匹配"; a manual pick lasts only
+  // for this session, as the S4 hint says.
+  const [selectedPath, setSelectedPath] = useState('')
   const [graph, setGraph] = useState<WorkflowGraph | null>(null)
-  const [promptSlot, setPromptSlot] = useState(initial.promptSlot)
-  const [negativeSlot, setNegativeSlot] = useState(initial.negativeSlot)
-
-  useEffect(() => {
-    saveConfig({ path: selectedPath, promptSlot, negativeSlot })
-  }, [selectedPath, promptSlot, negativeSlot])
+  const [promptSlot, setPromptSlot] = useState('')
+  const [negativeSlot, setNegativeSlot] = useState('')
 
   const applySlots = useCallback((converted: WorkflowGraph) => {
     const positive = pickPositiveSlot(converted.slots, converted.graph)
@@ -33,6 +28,16 @@ export function useComfyWorkflows() {
   }, [])
 
   const loadByPath = useCallback(async (path: string) => {
+    // "留空：按画面风格自动匹配" only clears the override. Loading an empty
+    // path would hit ComfyUI's /userdata route with "workflows/" and get a 403.
+    if (!path) {
+      setSelectedPath('')
+      setGraph(null)
+      setPromptSlot('')
+      setNegativeSlot('')
+      setError('')
+      return
+    }
     try {
       const converted = convertWorkflow(await loadWorkflow(path))
       setGraph(converted)
@@ -72,13 +77,6 @@ export function useComfyWorkflows() {
   useEffect(() => {
     void Promise.resolve().then(() => { void refresh() })
   }, [refresh])
-  useEffect(() => {
-    if (selectedPath && !graph) {
-      void Promise.resolve().then(() => { void loadByPath(selectedPath) })
-    }
-    // Run once on mount; later loads are explicit user actions.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   return {
     status, workflows, loading, error, setError, selectedPath, graph,

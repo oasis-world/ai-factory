@@ -19,6 +19,7 @@
 }
 .field-label select,
 .field-label input,
+.field-label textarea,
 .textarea-wrap textarea,
 .preview-field textarea,
 .prompt-output textarea {
@@ -33,11 +34,13 @@
 }
 .field-label select:focus,
 .field-label input:focus,
+.field-label textarea:focus,
 .textarea-wrap textarea:focus,
 .preview-field textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(47, 110, 100, 0.1);
 }
+.field-label textarea { resize: vertical; line-height: 1.7; }
 .textarea-wrap { position: relative; }
 .textarea-wrap textarea { padding-right: 40px; resize: vertical; line-height: 1.7; }
 .studio-clear { top: 12px; right: 10px; transform: none; }

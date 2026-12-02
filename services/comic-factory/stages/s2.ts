@@ -20,6 +20,7 @@ export interface S2Request {
   title: string
   outline: string
   novelText: string
+  layout?: string
   signal?: AbortSignal
 }
 
@@ -149,6 +150,7 @@ export function createS2Engine(provider: LLMProvider) {
         TITLE: req.title.trim() || '（未填写）',
         OUTLINE: req.outline.trim() || '（未填写）',
         NOVEL: req.novelText.trim() || '（暂无正文）',
+        LAYOUT: req.layout || 'grid4',
       })
       const messages: ChatMessage[] = [
         { role: 'system', content: S2_SYSTEM },

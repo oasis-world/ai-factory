@@ -139,7 +139,8 @@
   box-shadow: 0 0 0 3px rgba(47, 110, 100, 0.1);
 }
 .segment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
-.segment-delete-confirm {
+.segment-delete-confirm,
+.project-delete-confirm {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -152,7 +153,8 @@
   font-size: 12px;
   color: #a33e37;
 }
-.segment-delete-confirm span { flex: 1; min-width: 160px; }
+.segment-delete-confirm span,
+.project-delete-confirm span { flex: 1; min-width: 160px; }
 .btn.danger { background: #b4443c; color: #fff; }
 
 .novel-preview { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }

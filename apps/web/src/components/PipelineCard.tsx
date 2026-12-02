@@ -1,6 +1,10 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { enlargedTransform } from '../lib/cardFocusPosition'
-import { CARD_IDS, useCardFocus, type CardId } from './CardFocus'
+import { useCardFocus } from './CardFocus'
+import { ModelChip } from './ModelPicker'
+
+/** Model selection lives in a modal; LLM stages show a chip (S4 uses ComfyUI). */
+const MODEL_CARD_IDS = ['story', 'pages', 'prompts']
 
 /** Slower transition used only while switching between enlarged cards. */
 const SWITCH_TRANSITION = 'transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease'
@@ -31,7 +35,7 @@ export function PipelineCard({
   const leaving = motion?.from === cardId
   const entering = motion?.to === cardId && focused
   const direction = motion?.direction ?? 0
-  const cardIndex = CARD_IDS.indexOf(cardId as CardId)
+  const cardIndex = focus.visibleIds.indexOf(cardId)
   const classes = [
     'pipeline-card',
     expanded || focused || leaving ? 'is-expanded' : '',
@@ -97,6 +101,31 @@ export function PipelineCard({
     element.style.opacity = ''
   }, [focused, expanded, leaving, entering, motion, direction])
 
+  // Inner sections (e.g. S5's export panel) change the card's height after it
+  // has been centred. Re-measure so it stays centred and its body keeps
+  // scrolling at the new size.
+  useLayoutEffect(() => {
+    const element = cardRef.current
+    if (!focused || leaving || motion) return
+    const content = element?.querySelector<HTMLElement>('.pipeline-card-content')
+    if (!content || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      const current = cardRef.current
+      if (!current) return
+      const previousTransition = current.style.transition
+      current.style.transition = 'none'
+      const next = enlargedTransform(current)
+      lastCenter.current = { x: next.x, y: next.y }
+      current.style.transform = `translate(${next.x}px, ${next.y}px)`
+      void current.offsetHeight
+      current.style.transition = previousTransition
+      positioned.current = true
+      positionedExpanded.current = expanded
+    })
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [focused, leaving, motion, expanded])
+
   return (
     <section ref={cardRef} className={classes}>
       <div className="pipeline-card-head">
@@ -146,7 +175,12 @@ export function PipelineCard({
       </div>
       <div className="pipeline-card-fold">
         <div className="pipeline-card-body">
-          <div className="pipeline-card-content">{children}</div>
+          <div className="pipeline-card-content">
+            {MODEL_CARD_IDS.includes(cardId) && (
+              <div className="pipeline-model-row"><ModelChip /></div>
+            )}
+            {children}
+          </div>
         </div>
       </div>
       {focused && cardIndex > 0 && (
@@ -162,7 +196,7 @@ export function PipelineCard({
           </svg>
         </button>
       )}
-      {focused && cardIndex < CARD_IDS.length - 1 && (
+      {focused && cardIndex < focus.visibleIds.length - 1 && (
         <button
           type="button"
           className="pipeline-nav pipeline-nav-next"

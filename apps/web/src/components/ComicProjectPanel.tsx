@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { useImeEnter } from '../lib/ime'
+import { useCardFocus } from './CardFocus'
 import { Icon } from './Icon'
 import type { ComicProject } from '../lib/comicStore'
 
@@ -16,7 +17,17 @@ export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, on
   const [title, setTitle] = useState('')
   const [outline, setOutline] = useState('')
   const [showCreate, setShowCreate] = useState(projects.length === 0)
+  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const cardFocus = useCardFocus()
   const ime = useImeEnter()
+
+  // In the enlarged project card, selecting a project jumps straight to its
+  // overview card instead of leaving the user on a centred, now-irrelevant card.
+  const selectProject = (id: string) => {
+    setConfirmId(null)
+    onSelect(id)
+    if (cardFocus.focusedId === 'project') cardFocus.focus('overview')
+  }
   const guardEnter = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (ime.imeConsumesEnter(event)) event.preventDefault()
   }
@@ -25,7 +36,7 @@ export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, on
     event.preventDefault()
     if (!title.trim() || !outline.trim()) return
     onCreate(title.trim(), outline.trim())
-    setTitle(''); setOutline(''); setShowCreate(false)
+    setTitle(''); setOutline(''); setShowCreate(false); setConfirmId(null)
   }
 
   return (
@@ -38,7 +49,7 @@ export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, on
 
       {showCreate && (
         <form className="comic-create" onSubmit={submit}>
-          <label className="field-label">标题
+          <label className="field-label">漫画名字
             <input
               {...ime.imeProps}
               onKeyDown={guardEnter}
@@ -47,14 +58,14 @@ export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, on
               placeholder="例如：雨夜的机械猫"
             />
           </label>
-          <label className="field-label">这一页讲什么
+          <label className="field-label">漫画故事
             <textarea
               {...ime.imeProps}
               onKeyDown={guardEnter}
               rows={4}
               value={outline}
               onChange={(e) => setOutline(e.target.value)}
-              placeholder="一两句话写下这一页：谁、在哪里、遇到什么、结果如何。"
+              placeholder="用几句话写下这个故事：主角是谁、发生了什么、结局如何。"
             />
           </label>
           <button type="submit" className="btn" disabled={!title.trim() || !outline.trim()}>
@@ -66,25 +77,41 @@ export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, on
       <div className="list-scroll comic-project-list">
         {projects.length === 0 && <p className="empty">还没有项目，先写这一页的想法吧。</p>}
         {projects.map((project) => (
-          <div
-            key={project.id}
-            className={`task-row${project.id === selectedId ? ' selected' : ''}`}
-          >
-            <button type="button" className="task-select" onClick={() => onSelect(project.id)}>
-              <span className="task-row-top"><strong>{project.title}</strong></span>
-              <span className="task-meta">
-                一页漫画 · {project.segments.length ? '故事已创作' : '待创作故事'}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={`删除项目：${project.title}`}
-              onClick={() => onDelete(project.id)}
-            >
-              <Icon name="trash" size={16} />
-            </button>
-          </div>
+          <Fragment key={project.id}>
+            <div className={`task-row${project.id === selectedId ? ' selected' : ''}`}>
+              <button
+                type="button"
+                className="task-select"
+                onClick={() => selectProject(project.id)}
+              >
+                <span className="task-row-top"><strong>{project.title}</strong></span>
+                <span className="task-meta story-line">{project.outline}</span>
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={`删除项目：${project.title}`}
+                onClick={() => setConfirmId(project.id)}
+              >
+                <Icon name="trash" size={16} />
+              </button>
+            </div>
+            {confirmId === project.id && (
+              <div className="project-delete-confirm">
+                <span>确认删除项目「{project.title}」？删除后不可恢复。</span>
+                <button type="button" className="btn small ghost" onClick={() => setConfirmId(null)}>
+                  取消
+                </button>
+                <button
+                  type="button"
+                  className="btn small danger"
+                  onClick={() => { onDelete(project.id); setConfirmId(null) }}
+                >
+                  确认删除
+                </button>
+              </div>
+            )}
+          </Fragment>
         ))}
       </div>
     </div>

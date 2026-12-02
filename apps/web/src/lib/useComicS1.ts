@@ -30,7 +30,8 @@ export function useComicS1() {
     logs, getProvider, model, setBusy, setError,
   })
 
-  const selected = projects.find((p) => p.id === selectedId) ?? projects[0] ?? null
+  // No implicit selection: the overview card only appears after an explicit click.
+  const selected = projects.find((p) => p.id === selectedId) ?? null
 
   const createProject = useCallback((title: string, outline: string) => {
     const id = addProject(title, outline)

@@ -91,7 +91,7 @@ export interface ComicComposedPage {
 
 export interface ComicExportRecord {
   id: string
-  format: 'pdf' | 'cbz'
+  format: 'pdf' | 'cbz' | 'png'
   pages: number
   size: number
   createdAt: number

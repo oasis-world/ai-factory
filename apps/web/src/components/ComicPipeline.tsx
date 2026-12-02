@@ -4,9 +4,9 @@ import { useComicS1 } from '../lib/useComicS1'
 import { ComicStoryEditor } from './ComicStoryEditor'
 import { ComicPages } from './ComicPages'
 import { ComicDeliverStage } from './ComicDeliverStage'
+import { ComicProjectOverview } from './ComicProjectOverview'
 import { ComicProjectStage } from './ComicProjectStage'
 import { ComicPrompts } from './ComicPrompts'
-import { ComicProviderSettings } from './ComicProviderSettings'
 import { ComicRenderStage } from './ComicRenderStage'
 import { PipelineCard } from './PipelineCard'
 import '../styles/manager.css'
@@ -16,19 +16,26 @@ import '../styles/comic-pipeline.css'
 import '../styles/comic-card-focus.css'
 import '../styles/comic-deliver.css'
 
-/** Seven collapsible Comic Factory stages: one project makes exactly one page. */
-export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
+interface Props {
+  s1: ReturnType<typeof useComicS1>
+  /** Cards revealed so far by the progressive flow. */
+  visibleIds: readonly string[]
+  onStartPage: () => void
+}
+
+/** Cards appear one step at a time: project → overview → story → S2 → … */
+export function ComicPipeline({ s1, visibleIds, onStartPage }: Props) {
   const focus = useCardFocus()
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const toggle = (id: string) => setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }))
   const open = (id: string) => !collapsed[id]
+  const visible = (id: string) => visibleIds.includes(id)
   const selected = s1.selected
   const storyReady = selected?.segments.some((item) => item.status === 'approved') ?? false
   const pageApproved = selected?.pages.filter((page) => page.status === 'approved').length ?? 0
   const pageTotal = selected?.pages.length ?? 0
   const promptApproved = selected?.prompts.filter((prompt) => prompt.status === 'approved').length ?? 0
   const promptTotal = selected?.prompts.length ?? 0
-  const needProject = <p className="pipeline-placeholder">请先在第 1 步创建或选择一个漫画项目。</p>
 
   return (
     <div className={`comic-pipeline${focus.focusedId ? ' has-focused-card' : ''}`}>
@@ -39,37 +46,29 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
         onToggle={() => toggle('project')}
       />
 
-      <PipelineCard
-        cardId="model"
-        step={2}
-        title="模型调用"
-        hint="本地 Ollama / 云端 Gemma 4"
-        expanded={open('model')}
-        onToggle={() => toggle('model')}
-      >
-        <ComicProviderSettings
-          kind={s1.providerKind}
-          onKindChange={s1.setProviderKind}
-          localModels={s1.localModels}
-          localModel={s1.localModel}
-          onLocalModelChange={s1.setLocalModel}
-          onRefresh={s1.refreshModels}
-          error={s1.providerError}
-          cloud={s1.cloud}
-          onCloudChange={s1.setCloud}
-        />
-      </PipelineCard>
+      {visible('overview') && selected && (
+        <PipelineCard
+          cardId="overview"
+          step={2}
+          title="漫画项目与故事"
+          hint="确认故事 · 从创建第一页开始"
+          expanded={open('overview')}
+          onToggle={() => toggle('overview')}
+        >
+          <ComicProjectOverview project={selected} onCreatePage={onStartPage} />
+        </PipelineCard>
+      )}
 
-      <PipelineCard
-        cardId="story"
-        step={3}
-        title="本页故事"
-        badge="S1"
-        hint={`${storyReady ? '已通过' : '待审核'} · 约 240 字 · 一页 3～4 格`}
-        expanded={open('story')}
-        onToggle={() => toggle('story')}
-      >
-        {selected ? (
+      {visible('story') && selected && (
+        <PipelineCard
+          cardId="story"
+          step={3}
+          title="本页故事"
+          badge="S1"
+          hint={`${storyReady ? '已通过' : '待审核'} · 约 240 字 · 一页 3～4 格`}
+          expanded={open('story')}
+          onToggle={() => toggle('story')}
+        >
           <ComicStoryEditor
             key={selected.id}
             project={selected}
@@ -90,19 +89,19 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
             onEdit={(id, text) => s1.editSegment(selected.id, id, text)}
             onRemove={(id) => s1.removeSegment(selected.id, id)}
           />
-        ) : needProject}
-      </PipelineCard>
+        </PipelineCard>
+      )}
 
-      <PipelineCard
-        cardId="pages"
-        step={4}
-        title="分页分格"
-        badge="S2"
-        hint={`已通过 ${pageApproved}/${pageTotal} 页 · 人工审核门`}
-        expanded={open('pages')}
-        onToggle={() => toggle('pages')}
-      >
-        {selected ? (
+      {visible('pages') && selected && (
+        <PipelineCard
+          cardId="pages"
+          step={4}
+          title="分页分格"
+          badge="S2"
+          hint={`一页 · 选版式后生成 · 已通过 ${pageApproved}/${pageTotal} 页`}
+          expanded={open('pages')}
+          onToggle={() => toggle('pages')}
+        >
           <ComicPages
             project={selected}
             busy={s1.busy}
@@ -114,26 +113,26 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
               s1.operation === 's2-paginate' || s1.operation === 's2-regenerate'
             )}
             onStop={s1.stop}
-            onGenerate={s1.generatePages}
-            onRegenerate={s1.regeneratePages}
+            onGenerate={(project, layout) => void s1.generatePages(project, layout)}
+            onRegenerate={(project, layout) => void s1.regeneratePages(project, layout)}
             onApprove={(id) => s1.approvePage(selected.id, id)}
             onRemove={(id) => s1.removePage(selected.id, id)}
             onEditPanel={(pageId, panelId, patch) => s1.editPanel(selected.id, pageId, panelId, patch)}
             onSetLayout={(pageId, layout) => s1.setPageLayout(selected.id, pageId, layout)}
           />
-        ) : needProject}
-      </PipelineCard>
+        </PipelineCard>
+      )}
 
-      <PipelineCard
-        cardId="prompts"
-        step={5}
-        title="分镜提示词"
-        badge="S3"
-        hint={`已通过 ${promptApproved}/${promptTotal} 格 · 复用 Prompt Engine`}
-        expanded={open('prompts')}
-        onToggle={() => toggle('prompts')}
-      >
-        {selected ? (
+      {visible('prompts') && selected && (
+        <PipelineCard
+          cardId="prompts"
+          step={5}
+          title="分镜提示词"
+          badge="S3"
+          hint={`已通过 ${promptApproved}/${promptTotal} 格 · 复用 Prompt Engine`}
+          expanded={open('prompts')}
+          onToggle={() => toggle('prompts')}
+        >
           <ComicPrompts
             project={selected}
             busy={s1.busy}
@@ -151,22 +150,26 @@ export function ComicPipeline({ s1 }: { s1: ReturnType<typeof useComicS1> }) {
             onApprove={(id) => s1.approvePrompt(selected.id, id)}
             onEdit={(id, patch) => s1.editPrompt(selected.id, id, patch)}
           />
-        ) : needProject}
-      </PipelineCard>
+        </PipelineCard>
+      )}
 
-      <ComicRenderStage
-        s1={s1}
-        cardId="images"
-        expanded={open('images')}
-        onToggle={() => toggle('images')}
-      />
+      {visible('images') && (
+        <ComicRenderStage
+          s1={s1}
+          cardId="images"
+          expanded={open('images')}
+          onToggle={() => toggle('images')}
+        />
+      )}
 
-      <ComicDeliverStage
-        s1={s1}
-        cardId="deliver"
-        expanded={open('deliver')}
-        onToggle={() => toggle('deliver')}
-      />
+      {visible('deliver') && (
+        <ComicDeliverStage
+          s1={s1}
+          cardId="deliver"
+          expanded={open('deliver')}
+          onToggle={() => toggle('deliver')}
+        />
+      )}
     </div>
   )
 }

@@ -1,4 +1,6 @@
-import { approvedPages, type ComicPanel, type ComicProject } from '../lib/comicStore'
+import { useState } from 'react'
+import { approvedPages, S2_LAYOUTS, type ComicPanel, type ComicProject } from '../lib/comicStore'
+import { useCardFocus } from './CardFocus'
 import { GenerationProgress } from './GenerationProgress'
 import { ComicPageCard } from './ComicPageCard'
 import '../styles/comic-pages.css'
@@ -12,35 +14,58 @@ interface Props {
   operationLabel: string
   showProgress: boolean
   onStop: () => void
-  onGenerate: (project: ComicProject) => void
-  onRegenerate: (project: ComicProject) => void
+  onGenerate: (project: ComicProject, layout: string) => void
+  onRegenerate: (project: ComicProject, layout: string) => void
   onApprove: (pageId: string) => void
   onRemove: (pageId: string) => void
   onEditPanel: (pageId: string, panelId: string, patch: Partial<ComicPanel>) => void
   onSetLayout: (pageId: string, layout: string) => void
 }
 
-/** S2 body: lay this page's approved story out into panels. Always one page. */
+/** S2 body: choose this page's layout, then lay the approved story into panels. */
 export function ComicPages({
   project, busy, error, runId, estimateMs, operationLabel, showProgress, onStop,
   onGenerate, onRegenerate, onApprove, onRemove, onEditPanel, onSetLayout,
 }: Props) {
+  const [draft, setDraft] = useState('')
+  const cardFocus = useCardFocus()
   const approved = approvedPages(project).length
   const regenerate = project.pages.length > 0
+  // Follow the generated layout unless the user just picked a different one.
+  const layout = draft || project.pages[0]?.layout || 'grid4'
+
+  // Approving the only page opens S3 when this card is enlarged.
+  const approve = (pageId: string) => {
+    onApprove(pageId)
+    if (cardFocus.focusedId === 'pages') cardFocus.focus('prompts')
+  }
+
+  const run = (again: boolean) => {
+    if (again) onRegenerate(project, layout)
+    else onGenerate(project, layout)
+    setDraft('')
+  }
 
   return (
     <div className="comic-pages-body">
       <div className="pages-controls">
-        <span className="field-label-text">每条流水线只出一页 · 版式在下方页面卡片里选</span>
+        <label className="field-label">本页版式
+          <select value={layout} disabled={busy} onChange={(event) => setDraft(event.target.value)}>
+            {S2_LAYOUTS.map((item) => (
+              <option key={item.id} value={item.id}>{item.label}</option>
+            ))}
+          </select>
+        </label>
         <button
           type="button"
           className="btn small"
           disabled={busy}
-          onClick={() => regenerate ? onRegenerate(project) : onGenerate(project)}
+          onClick={() => run(regenerate)}
         >
           {showProgress ? '生成中…' : regenerate ? '重新分格' : '生成本页分格'}
         </button>
       </div>
+      <p className="deliver-note">每条流水线只出一页 · 改动版式后重新分格即可生效</p>
 
       {error && !busy && <p className="comic-error-inline">{error}</p>}
       {showProgress && (
@@ -52,7 +77,7 @@ export function ComicPages({
       {project.pages.length === 0 ? (
         <div className="detail-empty pages-empty">
           <p>还没有分页分格</p>
-          <span>先在上一卡创作并审核本页故事，再点「生成本页分格」。</span>
+          <span>先在上一卡创作并审核本页故事，选好版式再点「生成本页分格」。</span>
         </div>
       ) : (
         <ol className="page-list">
@@ -61,10 +86,10 @@ export function ComicPages({
               key={`${page.id}:${page.version}`}
               page={page}
               busy={busy}
-              onApprove={() => onApprove(page.id)}
+              onApprove={() => approve(page.id)}
               onRemove={() => onRemove(page.id)}
               onEditPanel={(panelId, patch) => onEditPanel(page.id, panelId, patch)}
-              onSetLayout={(layout) => onSetLayout(page.id, layout)}
+              onSetLayout={(value) => onSetLayout(page.id, value)}
             />
           ))}
         </ol>

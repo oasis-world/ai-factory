@@ -20,7 +20,7 @@ export function ComicDeliverStage({ s1, cardId, expanded, onToggle }: Props) {
       step={7}
       title="合成与导出本页"
       badge="S5"
-      hint={`已通过 ${usable} 页 · 合成整页并导出 PDF / CBZ`}
+      hint={`已通过 ${usable} 页 · 合成整页并导出 PDF / CBZ / PNG`}
       expanded={expanded}
       onToggle={onToggle}
     >

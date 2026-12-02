@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react'
-import { downloadBlob, makePdf, makeZip, type PdfPage } from './comicArchive'
+import { downloadBlob, makePdf, makeZip } from './comicArchive'
 import {
-  composePage, isComposedFresh, readyPages, EXPORT_CELL,
+  composePage, isComposedFresh, readyPages, EXPORT_CELL, type ComposedImage,
 } from './comicDeliver'
 import { newId, type ComicComposedPage, type ComicProject } from './comicStore'
 import type { ComicLogEntry } from './useComicLog'
 import type { ComicScope } from './useComicRun'
 
-export type ExportFormat = 'pdf' | 'cbz'
+export type ExportFormat = 'pdf' | 'cbz' | 'png'
 
 interface DeliverBase {
   projects: ComicProject[]
@@ -95,33 +95,46 @@ export function useComicDeliver(base: DeliverBase) {
     setWorking('export')
     const startedAt = Date.now()
     try {
-      const rendered: PdfPage[] = []
+      const rendered: ComposedImage[] = []
       for (const item of pages) {
         const page = project.pages.find((candidate) => candidate.id === item.pageId)
         if (!page) continue
-        const result = await composePage(project, page, EXPORT_CELL)
-        rendered.push({ jpeg: result.jpeg, width: result.width, height: result.height })
+        rendered.push(await composePage(project, page, EXPORT_CELL))
       }
-      if (!rendered.length) throw new Error('成册失败：没有可用的漫画页。')
-      const blob = format === 'pdf'
-        ? makePdf(rendered)
-        : makeZip(rendered.map((item, index) => ({
-            name: `page-${String(index + 1).padStart(3, '0')}.jpg`, bytes: item.jpeg,
-          })))
+      if (!rendered.length) throw new Error('导出失败：没有可用的漫画页。')
       const safeTitle = project.title.replace(/[\\/:*?"<>|]/g, '_') || '漫画'
-      downloadBlob(blob, `${safeTitle}-本页漫画.${format}`)
+      let size: number
+      if (format === 'png') {
+        size = 0
+        rendered.forEach((page, index) => {
+          const blob = new Blob([page.png.buffer as ArrayBuffer], { type: 'image/png' })
+          size += blob.size
+          const name = rendered.length === 1
+            ? `${safeTitle}-本页漫画.png`
+            : `${safeTitle}-第${index + 1}页.png`
+          downloadBlob(blob, name)
+        })
+      } else {
+        const blob = format === 'pdf'
+          ? makePdf(rendered.map(({ jpeg, width, height }) => ({ jpeg, width, height })))
+          : makeZip(rendered.map((item, index) => ({
+              name: `page-${String(index + 1).padStart(3, '0')}.jpg`, bytes: item.jpeg,
+            })))
+        size = blob.size
+        downloadBlob(blob, `${safeTitle}-本页漫画.${format}`)
+      }
       base.update(base.projects.map((candidate) => candidate.id === project.id
         ? {
             ...candidate,
             exports: [{
-              id: newId(), format, pages: rendered.length, size: blob.size, createdAt: Date.now(),
+              id: newId(), format, pages: rendered.length, size, createdAt: Date.now(),
             }, ...candidate.exports],
           }
         : candidate))
       base.addLog({
         operation: 's5-export', provider: 'local', model: format,
         durationMs: Date.now() - startedAt, inputChars: rendered.length,
-        outputChars: blob.size, status: 'ok',
+        outputChars: size, status: 'ok',
       })
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause)
