@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import type { ComicProject } from '../lib/comicStore'
+import { cacheImages } from '../lib/imageCache'
 import type { RenderProgress as ProgressState } from '../lib/useComicS4'
 import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
 import { ComicRenderImageCard } from './ComicRenderImageCard'
@@ -38,6 +40,15 @@ export function ComicRender({
     labels.set(panel.id, `第 ${page.index} 页 · 第 ${index + 1} 格`)
     order.set(panel.id, (cursor += 1))
   }))
+  // Backfill older images once ComfyUI is reachable again (they were generated
+  // before local caching existed). New images are cached at generation time.
+  const backfilled = useRef('')
+  useEffect(() => {
+    if (!comfy.status || !project || backfilled.current === project.id) return
+    backfilled.current = project.id
+    void cacheImages(project.images.flatMap((item) => item.images))
+  }, [comfy.status, project])
+
   const images = project?.images ?? []
   const ordered = [...images].sort((a, b) =>
     (order.get(a.panelId) ?? Number.MAX_SAFE_INTEGER)
@@ -85,6 +96,7 @@ export function ComicRender({
                     busy={busy}
                     error={errorPanelId === image.panelId ? error : ''}
                     rendering={singleRender && renderingId === image.panelId}
+                    online={!!comfy.status}
                     progress={progress}
                     operationLabel={operationLabel}
                     onStop={onStop}

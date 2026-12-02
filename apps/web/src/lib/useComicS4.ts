@@ -6,6 +6,7 @@ import {
 } from './comfyClient'
 import { validateCheckpoint } from './comfyValidate'
 import { forceImageSize, randomizeSeeds, wait } from './comfyRender'
+import { cacheImages } from './imageCache'
 import type { ComfyApiGraph } from './comfyTypes'
 import {
   newId, type ComicProject, type ComicRenderImage, type ComicRenderImageRef,
@@ -144,6 +145,7 @@ export function useComicS4(base: S4Base) {
         if (signal.aborted) break
         if (failure) throw new Error(failure)
         if (!images.length) throw new Error('等待 ComfyUI 出图超时（10 分钟）')
+        void cacheImages(images)
         created.push({
           id: newId(), panelId: prompt.panelId, promptId,
           workflowName: workflowFile,
