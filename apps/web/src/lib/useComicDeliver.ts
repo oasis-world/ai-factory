@@ -34,12 +34,14 @@ export function useComicDeliver(base: DeliverBase) {
     const startedAt = Date.now()
     const created: ComicComposedPage[] = targets.map((item) => {
       const previous = project.composed.find((entry) => entry.pageId === item.page.id)
+      // The composed page is a deterministic canvas of approved S4 images, so it
+      // is born approved; only regenerating its source images can stale it.
       return {
         id: previous?.id ?? newId(),
         pageId: item.page.id,
         index: item.page.index,
         imageIds: item.approved.map((image) => image.id),
-        status: 'review',
+        status: 'approved',
         version: (previous?.version ?? 0) + 1,
         createdAt: Date.now(),
       }
@@ -71,16 +73,6 @@ export function useComicDeliver(base: DeliverBase) {
     } finally {
       setWorking('')
     }
-  }, [base])
-
-  const approve = useCallback((projectId: string, composedId: string) => {
-    base.update(base.projects.map((project) => project.id === projectId
-      ? {
-          ...project,
-          composed: project.composed.map((entry) =>
-            entry.id === composedId ? { ...entry, status: 'approved' as const } : entry),
-        }
-      : project))
   }, [base])
 
   const exportBook = useCallback(async (project: ComicProject, format: ExportFormat) => {
@@ -149,5 +141,5 @@ export function useComicDeliver(base: DeliverBase) {
     }
   }, [base])
 
-  return { working, compose, approve, exportBook }
+  return { working, compose, exportBook }
 }

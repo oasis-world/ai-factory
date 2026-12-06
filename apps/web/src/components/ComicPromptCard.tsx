@@ -43,7 +43,7 @@ export function ComicPromptCard({
         title={<strong>{label}</strong>}
         meta={`v${prompt.version} · ${prompt.model}`}
         status={
-          <span className={`pill status-${approved ? 'done' : 'review'}`}>
+          <span className={`pill status-${approved ? 'approved' : 'review'}`}>
             {approved ? '已通过' : '待审核'}
           </span>
         }

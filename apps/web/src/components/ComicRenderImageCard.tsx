@@ -48,7 +48,7 @@ export function ComicRenderImageCard({
         title={<strong>{label}</strong>}
         meta={`v${image.version} · ${(image.durationMs / 1000).toFixed(1)}s · ${image.images.length} 张${usingCache ? ' · 离线缓存' : ''}`}
         status={
-          <span className={`pill status-${approved ? 'done' : 'review'}`}>
+          <span className={`pill status-${approved ? 'approved' : 'review'}`}>
             {approved ? '已通过' : '待审核'}
           </span>
         }

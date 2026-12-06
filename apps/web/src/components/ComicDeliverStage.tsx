@@ -30,7 +30,6 @@ export function ComicDeliverStage({ s1, cardId, expanded, onToggle }: Props) {
         busy={s1.busy}
         working={s1.working}
         onCompose={(pageId) => { if (selected) void s1.compose(selected, pageId) }}
-        onApprove={(id) => { if (selected) s1.approve(selected.id, id) }}
         onExport={(format) => { if (selected) void s1.exportBook(selected, format) }}
       />
     </PipelineCard>

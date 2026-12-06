@@ -51,14 +51,27 @@ export default function ComicPage() {
 
   useEffect(() => () => window.clearTimeout(motionTimer.current), [])
 
-  // While a card is enlarged, wheel/touch scrolls the card's own body instead
-  // of moving the page (and the centred card) away.
-  useEffect(() => {
-    if (!focusedId) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = previous }
-  }, [focusedId])
+  // `overflow: hidden` makes the browser roll the page back when the scrollbar
+  // disappears, which visibly shifts the centred card. Freezing the body with
+  // a negative top keeps the exact scroll position instead.
+  const scrollLockY = useRef(0)
+  const lockScroll = useCallback(() => {
+    if (document.body.style.position === 'fixed') return
+    scrollLockY.current = window.scrollY
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${scrollLockY.current}px`
+    document.body.style.left = '0'
+    document.body.style.right = '0'
+  }, [])
+  const unlockScroll = useCallback(() => {
+    if (document.body.style.position !== 'fixed') return
+    document.body.style.position = ''
+    document.body.style.top = ''
+    document.body.style.left = ''
+    document.body.style.right = ''
+    window.scrollTo(0, scrollLockY.current)
+  }, [])
+  useEffect(() => () => unlockScroll(), [unlockScroll])
 
   const clearMotion = useCallback(() => {
     window.clearTimeout(motionTimer.current)
@@ -66,18 +79,21 @@ export default function ComicPage() {
   }, [])
   const focus = useCallback((id: string) => {
     clearMotion()
+    lockScroll()
     setRawFocusedId(id)
-  }, [clearMotion])
+  }, [clearMotion, lockScroll])
   const restore = useCallback(() => {
     clearMotion()
+    unlockScroll()
     setRawFocusedId('')
-  }, [clearMotion])
+  }, [clearMotion, unlockScroll])
 
   const step = useCallback((delta: 1 | -1) => {
     const index = visibleIds.indexOf(focusedId)
     if (index < 0) return
     const target = visibleIds[index + delta]
     if (!target) return
+    lockScroll()
     setMotion({ from: focusedId, to: target, direction: delta })
     setRawFocusedId(target)
     window.clearTimeout(motionTimer.current)
@@ -87,6 +103,7 @@ export default function ComicPage() {
   // next arrow: current card exits left, incoming card enters from the right.
   const advanceTo = useCallback((targetId: string) => {
     if (!focusedId || focusedId === targetId) return
+    lockScroll()
     setMotion({ from: focusedId, to: targetId, direction: 1 })
     setRawFocusedId(targetId)
     window.clearTimeout(motionTimer.current)
@@ -100,6 +117,10 @@ export default function ComicPage() {
   useEffect(() => {
     if (!focusedId) return
     const onClick = (event: MouseEvent) => {
+      // An open image lightbox owns backdrop clicks: closing the preview must
+      // not also restore the card. The lightbox is portaled to <body>, so its
+      // clicks never match the focused-card checks below.
+      if (document.body.classList.contains('has-lightbox')) return
       const element = event.target as HTMLElement | null
       // Delete buttons remove their own DOM node during React's handler. By the
       // time a bubble-phase document listener runs, `event.target` is detached

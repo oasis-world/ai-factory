@@ -35,6 +35,8 @@ export function PipelineCard({
   const leaving = motion?.from === cardId
   const entering = motion?.to === cardId && focused
   const direction = motion?.direction ?? 0
+  // The export card keeps its normal grid-column width when enlarged.
+  const focusWidth = cardId === 'deliver' ? '100%' : undefined
   const cardIndex = focus.visibleIds.indexOf(cardId)
   const classes = [
     'pipeline-card',
@@ -81,7 +83,7 @@ export function PipelineCard({
     element.style.transition = 'none'
     element.style.animation = 'none'
     element.style.transform = ''
-    const next = enlargedTransform(element)
+    const next = enlargedTransform(element, focusWidth)
     element.style.transition = previousTransition
     element.style.animation = previousAnimation
     lastCenter.current = { x: next.x, y: next.y }
@@ -97,8 +99,21 @@ export function PipelineCard({
       void element.offsetHeight // commit the start position before transitioning
       element.style.transition = SWITCH_TRANSITION
     }
-    element.style.transform = `translate(${next.x}px, ${next.y}px)`
-    element.style.opacity = ''
+    if (entering) {
+      element.style.transform = `translate(${next.x}px, ${next.y}px)`
+      element.style.opacity = ''
+    } else {
+      // A re-measure after a slide must snap: the stale 0.8s slide transition
+      // here is what makes a just-switched card suddenly move a second time.
+      const staleSlide = previousTransition === SWITCH_TRANSITION
+      if (staleSlide) element.style.transition = 'none'
+      element.style.transform = `translate(${next.x}px, ${next.y}px)`
+      element.style.opacity = ''
+      if (staleSlide) {
+        void element.offsetHeight
+        element.style.transition = ''
+      }
+    }
   }, [focused, expanded, leaving, entering, motion, direction])
 
   // Inner sections (e.g. S5's export panel) change the card's height after it
@@ -114,11 +129,12 @@ export function PipelineCard({
       if (!current) return
       const previousTransition = current.style.transition
       current.style.transition = 'none'
-      const next = enlargedTransform(current)
+      const next = enlargedTransform(current, focusWidth)
       lastCenter.current = { x: next.x, y: next.y }
       current.style.transform = `translate(${next.x}px, ${next.y}px)`
       void current.offsetHeight
-      current.style.transition = previousTransition
+      // Never restore a stale slide transition after snapping to the centre.
+      current.style.transition = previousTransition === SWITCH_TRANSITION ? '' : previousTransition
       positioned.current = true
       positionedExpanded.current = expanded
     })
@@ -127,7 +143,7 @@ export function PipelineCard({
   }, [focused, leaving, motion, expanded])
 
   return (
-    <section ref={cardRef} className={classes}>
+    <section ref={cardRef} className={classes} data-card-id={cardId}>
       <div className="pipeline-card-head">
         <button
           type="button"

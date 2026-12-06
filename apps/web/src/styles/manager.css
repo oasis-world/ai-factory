@@ -74,6 +74,8 @@
 .status-draft, .status-pending { background: #eef0f2; color: #69737a; }
 .status-running { background: #e3f0fb; color: #2b6c9e; }
 .status-review, .status-done { background: var(--accent-soft); color: var(--accent); }
+/* Approved items get a clear green so they stand out from "待审核". */
+.status-approved { background: #d3f2dc; color: #176b3d; }
 .status-failed { background: #fdeaea; color: #b4443c; }
 
 .detail-panel { min-height: 360px; padding: 24px; }

@@ -13,14 +13,14 @@ export interface CenterOffset {
  * animations must be disabled by the caller before calling this, otherwise
  * their transform would feed back into the measurement.
  */
-export function enlargedTransform(element: HTMLElement): CenterOffset {
+export function enlargedTransform(element: HTMLElement, width: string = FOCUS_WIDTH): CenterOffset {
   const previous = {
     transform: element.style.transform,
     width: element.style.width,
     maxHeight: element.style.maxHeight,
   }
   element.style.transform = ''
-  element.style.width = FOCUS_WIDTH
+  element.style.width = width
   element.style.maxHeight = FOCUS_MAX_HEIGHT
   const rect = element.getBoundingClientRect()
   const x = window.innerWidth / 2 - (rect.left + rect.width / 2)

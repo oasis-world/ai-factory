@@ -36,7 +36,7 @@ export function ComicSegmentCard({
       <div className="item-head-row">
         <strong className="segment-static-title">{label ?? `第 ${index + 1} 段`}</strong>
         <span className="segment-meta">{`v${segment.version} · ${segment.model}`}</span>
-        <span className={`pill status-${approved ? 'done' : 'review'}`}>
+        <span className={`pill status-${approved ? 'approved' : 'review'}`}>
           {approved ? '已通过' : '待审核'}
         </span>
       </div>

@@ -48,7 +48,7 @@ export function ComicPrompts({
   const order = new Map<string, number>()
   let cursor = 0
   project.pages.forEach((page) => page.panels.forEach((panel, index) => {
-    labels.set(panel.id, `第 ${page.index} 页 · 第 ${index + 1} 格`)
+    labels.set(panel.id, `第 ${index + 1} 格`)
     order.set(panel.id, (cursor += 1))
   }))
   // Always render by page/panel position, never by prompt creation order.

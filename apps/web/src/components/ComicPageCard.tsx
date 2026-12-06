@@ -24,7 +24,7 @@ export function ComicPageCard({ page, busy, onApprove, onRemove, onEditPanel }: 
         <strong className="segment-meta page-item-meta">
           {`v${page.version} · ${page.panels.length} 格`}
         </strong>
-        <span className={`pill status-${approved ? 'done' : 'review'}`}>
+        <span className={`pill status-${approved ? 'approved' : 'review'}`}>
           {approved ? '已通过' : '待审核'}
         </span>
         <div className="item-head-actions">

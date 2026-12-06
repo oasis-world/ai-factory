@@ -17,6 +17,9 @@
   transform: translateX(70px) scale(0.95);
   pointer-events: none;
 }
+/* The export card keeps its column width when enlarged; its height follows
+   its own content so there is no empty space at the bottom. */
+.pipeline-card.is-focused[data-card-id='deliver'] { width: 100%; }
 .pipeline-card.is-focused {
   position: relative;
   z-index: 90;
