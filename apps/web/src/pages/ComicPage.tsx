@@ -5,27 +5,32 @@ import { ComicLogPanel } from '../components/ComicLogPanel'
 import { ComicPipeline } from '../components/ComicPipeline'
 import { ModelPickerProvider } from '../components/ModelPicker'
 import { RouteLink } from '../components/RouteLink'
+import { currentPageIndex } from '../lib/comicStore'
 import { useComicS1 } from '../lib/useComicS1'
 import '../styles/comic.css'
 
 export default function ComicPage() {
   const s1 = useComicS1()
+  const selected = s1.selected
   const [showLogs, setShowLogs] = useState(false)
   const [rawFocusedId, setRawFocusedId] = useState('')
   const [motion, setMotion] = useState<CardMotion | null>(null)
   // Which project is in edit mode. Only that project reveals the later cards;
   // selecting another project resets back to the overview-only view.
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null)
+  const [seenSelectedId, setSeenSelectedId] = useState(selected?.id)
   const motionTimer = useRef(0)
-  const selected = s1.selected
 
+  // Switching projects closes the editor. Adjusting state during render keeps
+  // the old project's edit flag from leaking into the newly selected one.
+  if (selected?.id !== seenSelectedId) {
+    setSeenSelectedId(selected?.id)
+    setEditingProjectId(null)
+  }
   const storyOpen = !!selected && editingProjectId === selected.id
-  useEffect(() => { setEditingProjectId(null) }, [selected?.id])
   const pageLabel = useMemo(() => {
     if (!selected) return ''
-    const finished = (selected.archivedPages ?? [])
-      .filter((snapshot) => snapshot.pages.length > 0).length
-    return `「${selected.title}」第 ${finished + 1} 页`
+    return `「${selected.title}」第 ${currentPageIndex(selected)} 页`
   }, [selected])
   const storyApproved = !!selected?.segments.some((item) => item.status === 'approved')
   const pageApproved = !!selected?.pages.some((page) => page.status === 'approved')

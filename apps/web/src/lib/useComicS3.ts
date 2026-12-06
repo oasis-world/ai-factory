@@ -58,7 +58,7 @@ export function useComicS3(base: S3Base) {
     const versions = new Map(project.prompts.map((prompt) => [prompt.panelId, prompt.version]))
     try {
       const result = await engine.generate({
-        title: project.title, outline: project.outline,
+        title: project.title, outline: project.pageIdea ?? '',
         panels, style, signal,
         onProgress: (done, total) => setProgress({ done, total, panelId }),
       }, model)

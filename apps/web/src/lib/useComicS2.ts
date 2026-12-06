@@ -63,7 +63,7 @@ export function useComicS2(base: S2Base) {
     const inputChars = novel.length
     try {
       const result = await engine.paginate({
-        title: project.title, outline: project.outline,
+        title: project.title, outline: project.pageIdea ?? '',
         novelText: novel, layout, signal,
       }, model)
       const version = operation === 's2-regenerate'

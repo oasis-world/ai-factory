@@ -1,16 +1,28 @@
 .comic-pages-body { display: flex; flex-direction: column; gap: 12px; }
-.pages-controls { display: flex; align-items: flex-end; gap: 10px; }
-/* Keep the label hug its select so the action button follows it directly. */
-.pages-controls .field-label { flex: none; margin: 0; }
-.pages-controls input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 12px; }
-/* Cap the layout picker so it stays compact even inside the enlarged card. */
-.pages-controls .field-label select { width: 240px; max-width: 100%; }
-.pages-controls .btn { margin-bottom: 1px; white-space: nowrap; }
+/* Controls on the left, page status and actions on the right, one row.
+   More breathing room above the row, tighter spacing below it. */
+.pages-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 10px; margin: 10px 0 -6px; }
+.pages-controls-left,
+.pages-controls-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pages-controls-right { justify-content: flex-end; }
+.pages-controls select {
+  width: 116px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 34px 7px 10px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: #fff var(--select-arrow) no-repeat right 10px center;
+  font-size: 12px;
+}
+.pages-controls .btn { white-space: nowrap; }
+.pages-controls .page-item-meta { font-size: 13px; }
+.pages-controls .segment-delete-confirm { margin-top: 0; padding: 4px 8px; }
 
 .page-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 /* The page body renders without a box; layout is chosen at generation time. */
 .comic-page-item { border: 0; border-radius: 0; padding: 0; background: transparent; }
-.comic-page-item .page-item-meta { font-size: 13px; }
 .pages-empty { min-height: 140px; gap: 6px; }
 .pages-empty p { margin: 0; font-size: 13px; color: var(--text); }
 .pages-empty span { font-size: 12px; }
@@ -18,7 +30,7 @@
 .page-preview {
   display: grid;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 2px;
   padding: 10px;
   background: #edf2f0;
   border-radius: 12px;

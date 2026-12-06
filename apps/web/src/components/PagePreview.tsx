@@ -13,6 +13,8 @@ interface Props {
   pendingText?: string
   /** Adds a hover "re-edit" button that opens the editing flow. */
   onEdit?: () => void
+  /** Only two page states: finished pages say 再次编辑, the rest 继续创建. */
+  completed?: boolean
 }
 
 /**
@@ -52,7 +54,7 @@ export function PendingPageThumb({ index, text, onContinue }: {
 
 /** Composed-page thumbnail; click to open the full-size lightbox. */
 export function PagePreview({
-  project, page, composed, pageBadge, pendingText, onEdit,
+  project, page, composed, pageBadge, pendingText, onEdit, completed,
 }: Props) {
   const [url, setUrl] = useState('')
   const [preview, setPreview] = useState(false)
@@ -68,7 +70,9 @@ export function PagePreview({
   }, [project, page, composed])
 
   const editButton = onEdit && (
-    <button type="button" className="page-thumb-edit" onClick={onEdit}>重新编辑</button>
+    <button type="button" className="page-thumb-edit" onClick={onEdit}>
+      {completed ? '再次编辑' : '继续创建'}
+    </button>
   )
 
   if (!url) {

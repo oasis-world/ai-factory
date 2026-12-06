@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import { newId, type ComicPageSnapshot, type ComicProject, type ComicSegment } from './comicStore'
+import { newId, type ComicProject, type ComicSegment } from './comicStore'
+import { useComicPageSwitch } from './useComicPageSwitch'
 import { useComicProjects } from './useComicProjects'
 import { useComicProvider } from './useComicProvider'
 import { useComicLog } from './useComicLog'
@@ -11,6 +12,7 @@ import { useComicS4 } from './useComicS4'
 import { useComicDeliver } from './useComicDeliver'
 
 function toMessage(cause: unknown): string { return cause instanceof Error ? cause.message : String(cause) }
+
 /** S1 orchestration: one project = one comic page, with a single story to review. */
 export function useComicS1() {
   const pm = useComicProvider()
@@ -32,6 +34,7 @@ export function useComicS1() {
 
   // No implicit selection: the overview card only appears after an explicit click.
   const selected = projects.find((p) => p.id === selectedId) ?? null
+  const { startNewPage, reopenPage, resumeDraft } = useComicPageSwitch(projects, update)
 
   const createProject = useCallback((title: string, outline: string) => {
     const id = addProject(title, outline)
@@ -39,38 +42,17 @@ export function useComicS1() {
     return id
   }, [addProject])
 
-  /** Archive the finished page intact, then start a fresh S1-S5 run. */
-  const startNewPage = useCallback((projectId: string) => {
-    update(projects.map((p) => {
-      if (p.id !== projectId) return p
-      const index = (p.archivedPages ?? []).filter((a) => a.pages.length > 0).length + 1
-      const hasContent = p.segments.length > 0 || p.pages.length > 0 || p.images.length > 0
-      const snapshot: ComicPageSnapshot = {
-        index,
-        segments: p.segments,
-        pages: p.pages,
-        prompts: p.prompts,
-        images: p.images,
-        composed: p.composed,
-      }
-      return {
-        ...p,
-        archivedPages: hasContent ? [...(p.archivedPages ?? []), snapshot] : (p.archivedPages ?? []),
-        segments: [], pages: [], prompts: [], images: [], composed: [],
-      }
-    }))
-  }, [projects, update])
-
   const generate = useCallback(async (project: ComicProject) => {
     if (project.segments.length > 0) return
     const providerId = pm.providerKind === 'cloud' ? 'google' : 'ollama'
     const engine = makeEngine('story')
     if (!engine) return
     const signal = beginRun('s1-expand', providerId, '正在创作本页故事…', 'story')
-    const inputChars = project.title.length + project.outline.length
+    const idea = (project.pageIdea ?? '').trim()
+    const inputChars = project.title.length + idea.length
     try {
       const result = await engine.expand({
-        title: project.title.trim(), outline: project.outline.trim(), signal,
+        title: project.title.trim(), outline: idea, signal,
       }, model)
       const segment: ComicSegment = {
         id: newId(), text: result.text, status: 'review', version: 1,
@@ -108,11 +90,12 @@ export function useComicS1() {
     if (!engine) return
     const signal = beginRun('s1-regenerate', providerId, '正在重写本页故事…', 'story')
     setRegeneratingId(segmentId)
-    const inputChars = project.title.length + project.outline.length
+    const idea = (project.pageIdea ?? '').trim()
+    const inputChars = project.title.length + idea.length
     try {
       // For one page we rewrite the story from the idea, not from prior prose.
       const result = await engine.expand({
-        title: project.title.trim(), outline: project.outline.trim(), signal,
+        title: project.title.trim(), outline: idea, signal,
       }, model)
       update(projects.map((p) => p.id === project.id
         ? {
@@ -153,7 +136,8 @@ export function useComicS1() {
     localModels: pm.localModels, localModel: pm.localModel, setLocalModel: pm.setLocalModel,
     providerKind: pm.providerKind, setProviderKind: pm.setProviderKind,
     cloud: pm.cloud, setCloud: pm.setCloud, refreshModels: pm.refreshModels,
-    createProject, startNewPage, updateProject, deleteProject, generate, regenerateStory,
+    createProject, startNewPage, reopenPage, resumeDraft,
+    updateProject, deleteProject, generate, regenerateStory,
     approveSegment, editSegment, removeSegment,
     logs, clearLogs, runId, estimateMs, operationLabel, operation,
     getProvider: pm.provider, setBusy, setError, addLog, beginRun, stop, model, update,

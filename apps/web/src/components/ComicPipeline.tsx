@@ -60,6 +60,9 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
             project={selected}
             onOpenEditor={onOpenEditor}
             onStartNewPage={onStartNewPage}
+            onReopenPage={(index) => s1.reopenPage(selected.id, index)}
+            onResumeDraft={() => s1.resumeDraft(selected.id)}
+            onUpdateProject={(patch) => s1.updateProject(selected.id, patch)}
           />
         </PipelineCard>
       )}
@@ -75,7 +78,7 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
           onToggle={() => toggle('story')}
         >
           <ComicStoryEditor
-            key={selected.id}
+            key={`${selected.id}-${selected.pageIndex ?? 0}`}
             project={selected}
             busy={s1.busy}
             error={s1.errors.story ?? ''}

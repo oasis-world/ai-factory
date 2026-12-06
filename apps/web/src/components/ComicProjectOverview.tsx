@@ -1,16 +1,26 @@
+import type { ReactNode } from 'react'
 import { isComposedFresh } from '../lib/comicDeliver'
-import type { ComicProject } from '../lib/comicStore'
+import { currentPageIndex, type ComicProject } from '../lib/comicStore'
 import { useCardFocus } from './CardFocus'
 import { PagePreview, PendingPageThumb } from './PagePreview'
+import { ProjectOutlineEditor } from './ProjectOutlineEditor'
 
 interface Props {
   project: ComicProject
   onOpenEditor: () => void
   onStartNewPage: () => void
+  /** Restore an archived, finished page as the active one for re-editing. */
+  onReopenPage: (index: number) => void
+  /** Resume the unfinished page set aside while a finished one is re-edited. */
+  onResumeDraft: () => void
+  /** Edit the project-wide story; it never changes any page's own story. */
+  onUpdateProject: (patch: Partial<ComicProject>) => void
 }
 
 /** Second card: project details, page thumbnails and page creation. */
-export function ComicProjectOverview({ project, onOpenEditor, onStartNewPage }: Props) {
+export function ComicProjectOverview({
+  project, onOpenEditor, onStartNewPage, onReopenPage, onResumeDraft, onUpdateProject,
+}: Props) {
   const cardFocus = useCardFocus()
   const pages = project.pages.length
   const lastPage = project.pages[pages - 1]
@@ -21,23 +31,42 @@ export function ComicProjectOverview({ project, onOpenEditor, onStartNewPage }: 
   // Only archived snapshots that actually contain a paginated page count as
   // finished pages; a leftover incomplete snapshot must not inflate the number.
   const displayedArchived = archived.filter((snapshot) => snapshot.pages.length > 0)
-  const currentIndex = displayedArchived.length + 1
+  // An unfinished page kept aside while a finished page is being re-edited.
+  const draft = project.draftPage
+  const currentIndex = currentPageIndex(project)
   const hasActiveContent = project.segments.length > 0 || pages > 0
     || project.prompts.length > 0 || project.images.length > 0 || project.composed.length > 0
-  const hasStarted = displayedArchived.length > 0 || hasActiveContent
+  // pageSeq is persisted as soon as a page is created and survives a reload,
+  // unlike pageIndex (also set for projects that never started a page).
+  const pageStarted = (project.pageSeq ?? 0) > 0
+  const hasStarted = displayedArchived.length > 0 || hasActiveContent || !!draft || pageStarted
   const pageComplete = project.composed.some((entry) =>
     entry.status === 'approved' && isComposedFresh(project, entry))
+  // A page has only two states: still being created, or finished.
+  const activeCreating = hasActiveContent && !pageComplete
   const editorOpen = cardFocus.visibleIds.includes('story')
   // While a page is being created the create button stays hidden; it only
   // appears before the first page starts or after the current page completes.
-  const showCreateButton = pageComplete || (!hasActiveContent && !editorOpen)
-  // A page counts as started once it has any story/page/image data, so a reload
-  // (which resets the editor flag) still shows its thumbnail.
-  const showPreview = editorOpen || archived.length > 0 || hasActiveContent
+  // `hasStarted` also covers persisted pageSeq, so reloading an empty page that
+  // was just created does not offer "创建第一页" a second time.
+  const showCreateButton = pageComplete || (!hasStarted && !editorOpen)
+  // A started page keeps its placeholder even before it has any story or image
+  // data, so the thumbnail survives a reload that resets the editor flag.
+  const showPreview = editorOpen || archived.length > 0 || hasActiveContent || !!draft || pageStarted
   // Opening the editor reveals the later cards and glides into the story card.
   const startEditing = () => {
     onOpenEditor()
     if (cardFocus.focusedId === 'overview') cardFocus.advanceTo('story')
+  }
+  // A finished page is reopened with its stages intact, so all cards 03-07
+  // become available again instead of just the story card.
+  const reopenEditing = (index: number) => {
+    onReopenPage(index)
+    startEditing()
+  }
+  const resumeEditing = () => {
+    onResumeDraft()
+    startEditing()
   }
   // A new page clears the active stages; finished pages stay in the archive.
   const startNewPage = () => {
@@ -45,6 +74,83 @@ export function ComicProjectOverview({ project, onOpenEditor, onStartNewPage }: 
     if (cardFocus.focusedId === 'overview') cardFocus.advanceTo('story')
     else cardFocus.focus('story')
   }
+
+  // Every thumbnail is one tile in page order. Reopening a finished page makes
+  // it the active one, but it must not jump behind the other pages.
+  type Thumb = { index: number; node: ReactNode }
+  const thumbs: Thumb[] = []
+  for (const snapshot of displayedArchived) {
+    const page = snapshot.pages[snapshot.pages.length - 1]
+    if (!page) continue
+    // Compose from the archived page's own images, not the active page's.
+    const snapshotProject: ComicProject = {
+      ...project,
+      segments: snapshot.segments,
+      pages: snapshot.pages,
+      prompts: snapshot.prompts,
+      images: snapshot.images,
+      composed: snapshot.composed,
+    }
+    thumbs.push({
+      index: snapshot.index,
+      node: (
+        <PagePreview
+          key={`page-${snapshot.index}`}
+          project={snapshotProject}
+          page={page}
+          composed={snapshot.composed.find((item) => item.pageId === page.id)}
+          pageBadge={snapshot.index}
+          onEdit={() => reopenEditing(snapshot.index)}
+          completed
+        />
+      ),
+    })
+  }
+  if (lastPage) {
+    thumbs.push({
+      index: currentIndex,
+      node: (
+        <PagePreview
+          key={`page-${currentIndex}`}
+          project={project}
+          page={lastPage}
+          composed={composed}
+          pageBadge={currentIndex}
+          pendingText={`正在创建第 ${currentIndex} 页`}
+          onEdit={startEditing}
+          completed={pageComplete}
+        />
+      ),
+    })
+  }
+  if (draft && !activeCreating) {
+    thumbs.push({
+      index: draft.index,
+      node: (
+        <PendingPageThumb
+          key={`page-${draft.index}`}
+          index={draft.index}
+          text={`正在创建第 ${draft.index} 页`}
+          onContinue={resumeEditing}
+        />
+      ),
+    })
+  }
+  if (!lastPage && showPreview && !draft) {
+    thumbs.push({
+      index: currentIndex,
+      node: (
+        <PendingPageThumb
+          key={`page-${currentIndex}`}
+          index={currentIndex}
+          text={`正在创建第 ${currentIndex} 页`}
+          onContinue={startEditing}
+        />
+      ),
+    })
+  }
+  thumbs.sort((a, b) => a.index - b.index)
+
   return (
     <div className="project-overview">
       <div className="overview-row">
@@ -52,50 +158,15 @@ export function ComicProjectOverview({ project, onOpenEditor, onStartNewPage }: 
         <strong className="overview-value strong">{project.title}</strong>
       </div>
       <div className="overview-row">
-        <span className="overview-key">漫画故事</span>
-        <p className="overview-value">{project.outline}</p>
+        <span className="overview-key">漫画故事 · 整个项目的世界观（与每页故事独立）</span>
+        <ProjectOutlineEditor
+          outline={project.outline}
+          onSave={(outline) => onUpdateProject({ outline })}
+        />
       </div>
       {showPreview && (
       <div className="overview-page-preview">
-        {displayedArchived.map((snapshot) => {
-          const page = snapshot.pages[snapshot.pages.length - 1]
-          if (!page) return null
-          // Compose from the archived page's own images, not the active page's.
-          const snapshotProject: ComicProject = {
-            ...project,
-            segments: snapshot.segments,
-            pages: snapshot.pages,
-            prompts: snapshot.prompts,
-            images: snapshot.images,
-            composed: snapshot.composed,
-          }
-          return (
-            <PagePreview
-              key={`page-${snapshot.index}`}
-              project={snapshotProject}
-              page={page}
-              composed={snapshot.composed.find((item) => item.pageId === page.id)}
-              pageBadge={snapshot.index}
-            />
-          )
-        })}
-        {lastPage && (
-          <PagePreview
-            project={project}
-            page={lastPage}
-            composed={composed}
-            pageBadge={currentIndex}
-            pendingText={`正在创建第 ${currentIndex} 页`}
-            onEdit={startEditing}
-          />
-        )}
-        {!lastPage && showPreview && (
-          <PendingPageThumb
-            index={currentIndex}
-            text={`正在创建第 ${currentIndex} 页`}
-            onContinue={startEditing}
-          />
-        )}
+        {thumbs.map((thumb) => thumb.node)}
       </div>
       )}
       {showCreateButton && (

@@ -1,4 +1,7 @@
 import type { ArtisticStyle } from '@prompt-types'
+import { currentPageIndex, normalizeProject } from './comicPageNumbers'
+
+export { currentPageIndex, normalizeProject }
 
 const STORAGE_KEY = 'ai-factory-comic-v1'
 
@@ -94,6 +97,8 @@ export interface ComicComposedPage {
 /** A finished page kept intact when the creator starts the next one. */
 export interface ComicPageSnapshot {
   index: number
+  /** This page's own story idea; distinct from the project-wide outline. */
+  pageIdea?: string
   segments: ComicSegment[]
   pages: ComicPage[]
   prompts: ComicPanelPrompt[]
@@ -112,7 +117,10 @@ export interface ComicExportRecord {
 export interface ComicProject {
   id: string
   title: string
+  /** Project-wide story and worldview, set in card 01 and editable in card 02. */
   outline: string
+  /** Story idea of the page currently in progress, edited in card 03. */
+  pageIdea?: string
   createdAt: number
   /** S3 style choice; also selects the matching ComfyUI workflow in S4. */
   style?: ArtisticStyle
@@ -124,8 +132,12 @@ export interface ComicProject {
   exports: ComicExportRecord[]
   /** Completed pages, preserved when a new page is started. */
   archivedPages?: ComicPageSnapshot[]
+  /** An unfinished page set aside while a finished one is being re-edited. */
+  draftPage?: ComicPageSnapshot
   /** Number of the page currently being worked on. */
   pageIndex?: number
+  /** Highest page number ever started; never decreases when pages are reopened. */
+  pageSeq?: number
 }
 
 export interface S2Layout {
@@ -157,7 +169,7 @@ export function loadProjects(): ComicProject[] {
     const raw = localStorage.getItem(STORAGE_KEY)
     const parsed: unknown = raw ? JSON.parse(raw) : []
     if (!Array.isArray(parsed)) return []
-    return (parsed as ComicProject[]).map((project) => ({
+    return (parsed as ComicProject[]).map((project) => normalizeProject({
       ...project,
       pages: Array.isArray(project.pages) ? project.pages : [],
       prompts: Array.isArray(project.prompts) ? project.prompts : [],

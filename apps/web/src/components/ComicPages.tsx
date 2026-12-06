@@ -3,6 +3,7 @@ import { S2_LAYOUTS, type ComicPanel, type ComicProject } from '../lib/comicStor
 import { useCardFocus } from './CardFocus'
 import { GenerationProgress } from './GenerationProgress'
 import { ComicPageCard } from './ComicPageCard'
+import { Icon } from './Icon'
 import '../styles/comic-pages.css'
 
 interface Props {
@@ -27,10 +28,13 @@ export function ComicPages({
   onGenerate, onRegenerate, onApprove, onRemove, onEditPanel,
 }: Props) {
   const [draft, setDraft] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const cardFocus = useCardFocus()
-  const regenerate = project.pages.length > 0
+  const page = project.pages[0]
+  const regenerate = !!page
   // Follow the generated layout unless the user just picked a different one.
-  const layout = draft || project.pages[0]?.layout || 'grid4'
+  const layout = draft || page?.layout || 'grid4'
+  const approved = page?.status === 'approved'
 
   // Approving the only page opens S3 when this card is enlarged.
   const approve = (pageId: string) => {
@@ -49,21 +53,74 @@ export function ComicPages({
   return (
     <div className="comic-pages-body">
       <div className="pages-controls">
-        <label className="field-label">版式
-          <select value={layout} disabled={busy} onChange={(event) => setDraft(event.target.value)}>
+        <div className="pages-controls-left">
+          <select
+            value={layout}
+            disabled={busy}
+            aria-label="版式"
+            onChange={(event) => setDraft(event.target.value)}
+          >
             {S2_LAYOUTS.map((item) => (
               <option key={item.id} value={item.id}>{item.label}</option>
             ))}
           </select>
-        </label>
-        <button
-          type="button"
-          className="btn small"
-          disabled={busy}
-          onClick={() => run(regenerate)}
-        >
-          {showProgress ? '生成中…' : regenerate ? '重新分格' : '生成本页分格'}
-        </button>
+          <button
+            type="button"
+            className="btn small"
+            disabled={busy}
+            onClick={() => run(regenerate)}
+          >
+            {showProgress ? '生成中…' : regenerate ? '重新分格' : '生成本页分格'}
+          </button>
+        </div>
+        {page && (
+          <div className="pages-controls-right">
+            {confirmDelete ? (
+              <div className="segment-delete-confirm">
+                <span>确认删除第 {page.index} 页？删除后不可恢复。</span>
+                <button type="button" className="btn small ghost" onClick={() => setConfirmDelete(false)}>
+                  取消
+                </button>
+                <button
+                  type="button"
+                  className="btn small danger"
+                  disabled={busy}
+                  onClick={() => { onRemove(page.id); setConfirmDelete(false) }}
+                >
+                  确认删除
+                </button>
+              </div>
+            ) : (
+              <>
+                <strong className="segment-meta page-item-meta">
+                  {`v${page.version} · ${page.panels.length} 格`}
+                </strong>
+                <span className={`pill status-${approved ? 'approved' : 'review'}`}>
+                  {approved ? '已通过' : '待审核'}
+                </span>
+                <div className="item-head-actions">
+                  <button
+                    type="button"
+                    className="btn small"
+                    disabled={busy || approved}
+                    onClick={() => approve(page.id)}
+                  >
+                    通过
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={`删除第 ${page.index} 页`}
+                    disabled={busy}
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    <Icon name="trash" size={16} />
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
       {error && !busy && <p className="comic-error-inline">{error}</p>}
       {showProgress && (
@@ -72,23 +129,18 @@ export function ComicPages({
         />
       )}
 
-      {project.pages.length === 0 ? (
+      {!page ? (
         <div className="detail-empty pages-empty">
           <p>还没有分页分格</p>
           <span>先在上一卡创作并审核本页故事，选好版式再点「生成本页分格」。</span>
         </div>
       ) : (
         <ol className="page-list">
-          {project.pages.map((page) => (
-            <ComicPageCard
-              key={`${page.id}:${page.version}`}
-              page={page}
-              busy={busy}
-              onApprove={() => approve(page.id)}
-              onRemove={() => onRemove(page.id)}
-              onEditPanel={(panelId, patch) => onEditPanel(page.id, panelId, patch)}
-            />
-          ))}
+          <ComicPageCard
+            key={`${page.id}:${page.version}`}
+            page={page}
+            onEditPanel={(panelId, patch) => onEditPanel(page.id, panelId, patch)}
+          />
         </ol>
       )}
     </div>

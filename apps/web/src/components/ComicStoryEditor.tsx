@@ -30,7 +30,7 @@ export function ComicStoryEditor({
   activeSegmentId, onStop, onUpdate, onGenerate, onRegenerate,
   onApprove, onEdit, onRemove,
 }: Props) {
-  const [idea, setIdea] = useState(project.outline)
+  const [idea, setIdea] = useState(project.pageIdea ?? '')
   const [warning, setWarning] = useState('')
   const cardFocus = useCardFocus()
   const segment = project.segments[0]
@@ -38,7 +38,7 @@ export function ComicStoryEditor({
 
   const save = () => {
     if (!idea.trim()) return
-    onUpdate(project.id, { outline: idea.trim() })
+    onUpdate(project.id, { pageIdea: idea.trim() })
   }
 
   // Approving the last review gate opens the next stage when this card is
@@ -54,7 +54,7 @@ export function ComicStoryEditor({
       return
     }
     setWarning('')
-    const next = { ...project, outline: idea.trim() }
+    const next = { ...project, pageIdea: idea.trim() }
     save()
     if (segment) onRegenerate(next, segment.id)
     else onGenerate(next)
