@@ -1,6 +1,7 @@
+import { isComposedFresh } from '../lib/comicDeliver'
 import type { ComicProject } from '../lib/comicStore'
 import { useCardFocus } from './CardFocus'
-import { PagePreview } from './PagePreview'
+import { PagePreview, PendingPageThumb } from './PagePreview'
 
 interface Props {
   project: ComicProject
@@ -17,16 +18,22 @@ export function ComicProjectOverview({ project, onOpenEditor, onStartNewPage }: 
     ? project.composed.find((item) => item.pageId === lastPage.id)
     : undefined
   const archived = project.archivedPages ?? []
-  // Derive the page number from archived pages, not a stored counter that can
-  // linger from an earlier session.
-  const currentIndex = archived.length + 1
-  const hasStarted = archived.length > 0
-    || project.segments.length > 0 || pages > 0 || project.images.length > 0
+  // Only archived snapshots that actually contain a paginated page count as
+  // finished pages; a leftover incomplete snapshot must not inflate the number.
+  const displayedArchived = archived.filter((snapshot) => snapshot.pages.length > 0)
+  const currentIndex = displayedArchived.length + 1
+  const hasActiveContent = project.segments.length > 0 || pages > 0
+    || project.prompts.length > 0 || project.images.length > 0 || project.composed.length > 0
+  const hasStarted = displayedArchived.length > 0 || hasActiveContent
+  const pageComplete = project.composed.some((entry) =>
+    entry.status === 'approved' && isComposedFresh(project, entry))
   const editorOpen = cardFocus.visibleIds.includes('story')
+  // While a page is being created the create button stays hidden; it only
+  // appears before the first page starts or after the current page completes.
+  const showCreateButton = pageComplete || (!hasActiveContent && !editorOpen)
   // A page counts as started once it has any story/page/image data, so a reload
   // (which resets the editor flag) still shows its thumbnail.
-  const showPreview = editorOpen || archived.length > 0
-    || project.segments.length > 0 || pages > 0 || project.images.length > 0
+  const showPreview = editorOpen || archived.length > 0 || hasActiveContent
   // Opening the editor reveals the later cards and glides into the story card.
   const startEditing = () => {
     onOpenEditor()
@@ -50,7 +57,7 @@ export function ComicProjectOverview({ project, onOpenEditor, onStartNewPage }: 
       </div>
       {showPreview && (
       <div className="overview-page-preview">
-        {archived.map((snapshot) => {
+        {displayedArchived.map((snapshot) => {
           const page = snapshot.pages[snapshot.pages.length - 1]
           if (!page) return null
           // Compose from the archived page's own images, not the active page's.
@@ -83,21 +90,21 @@ export function ComicProjectOverview({ project, onOpenEditor, onStartNewPage }: 
           />
         )}
         {!lastPage && showPreview && (
-          <div className="page-thumb-wrap">
-            <div className="deliver-page-zoom page-thumb-pending">
-              <span>＋ 正在创建第 {currentIndex} 页</span>
-              <span className="page-thumb-badge">{currentIndex}</span>
-            </div>
-            <button type="button" className="page-thumb-edit" onClick={startEditing}>重新编辑</button>
-          </div>
+          <PendingPageThumb
+            index={currentIndex}
+            text={`正在创建第 ${currentIndex} 页`}
+            onContinue={startEditing}
+          />
         )}
       </div>
       )}
-      <div className="overview-action">
-        <button type="button" className="btn" onClick={startNewPage}>
-          {hasStarted ? '创建下一页' : '创建第一页'}
-        </button>
-      </div>
+      {showCreateButton && (
+        <div className="overview-action">
+          <button type="button" className="btn" onClick={startNewPage}>
+            {hasStarted ? '创建下一页' : '创建第一页'}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

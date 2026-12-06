@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { ComicSegment } from '../lib/comicStore'
 import { GenerationProgress } from './GenerationProgress'
+import { CopyIconButton } from './CopyIconButton'
 import { Icon } from './Icon'
-import { ItemHead } from './ItemHead'
 
 interface Props {
   segment: ComicSegment
@@ -28,35 +28,19 @@ export function ComicSegmentCard({
   onApprove, onEdit, onRegenerate, onRemove,
 }: Props) {
   const [text, setText] = useState(segment.text)
-  const [copied, setCopied] = useState(false)
-  const [expanded, setExpanded] = useState(true)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const approved = segment.status === 'approved'
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
-  }
-
   return (
     <li className="comic-segment">
-      <ItemHead
-        expanded={expanded}
-        onToggle={() => setExpanded((value) => !value)}
-        title={<strong>{label ?? `第 ${index + 1} 段`}</strong>}
-        meta={`v${segment.version} · ${segment.model}`}
-        status={
-          <span className={`pill status-${approved ? 'done' : 'review'}`}>
-            {approved ? '已通过' : '待审核'}
-          </span>
-        }
-      />
-      {expanded && (
-        <>
+      <div className="item-head-row">
+        <strong className="segment-static-title">{label ?? `第 ${index + 1} 段`}</strong>
+        <span className="segment-meta">{`v${segment.version} · ${segment.model}`}</span>
+        <span className={`pill status-${approved ? 'done' : 'review'}`}>
+          {approved ? '已通过' : '待审核'}
+        </span>
+      </div>
+      <>
           <textarea rows={7} value={text} onChange={(event) => setText(event.target.value)} />
           {confirmDelete ? (
             <div className="segment-delete-confirm">
@@ -75,15 +59,6 @@ export function ComicSegmentCard({
             </div>
           ) : (
             <div className="segment-actions">
-              <button
-                type="button"
-                className="copy-btn"
-                disabled={!text}
-                onClick={copy}
-                aria-label="复制本段正文"
-              >
-                <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? '已复制' : '复制'}
-              </button>
               <button
                 type="button"
                 className="btn small ghost"
@@ -108,15 +83,18 @@ export function ComicSegmentCard({
               >
                 通过
               </button>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="删除本段"
-                disabled={busy}
-                onClick={() => setConfirmDelete(true)}
-              >
-                <Icon name="trash" size={16} />
-              </button>
+              <span className="segment-actions-right">
+                <CopyIconButton getText={() => text} label="复制本段正文" disabled={!text} />
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="删除本段"
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  <Icon name="trash" size={16} />
+                </button>
+              </span>
             </div>
           )}
           {error && <p className="comic-error-inline">{error}</p>}
@@ -125,8 +103,7 @@ export function ComicSegmentCard({
               key={runId} label={operationLabel} estimateMs={estimateMs} onStop={onStop}
             />
           )}
-        </>
-      )}
+      </>
     </li>
   )
 }

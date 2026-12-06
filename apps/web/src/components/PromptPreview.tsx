@@ -1,6 +1,6 @@
-import { useState } from 'react'
 import type { ExpandedPrompt } from '@prompt-types'
 import type { StudioStatus } from '../lib/usePromptStudio'
+import { CopyIconButton } from './CopyIconButton'
 
 interface Props {
   status: StudioStatus
@@ -28,18 +28,6 @@ function EditableField({ label, value, rows = 2, onChange }: {
 export function PromptPreview({
   status, result, error, onUpdateField, onUpdateDetails, onRecompose,
 }: Props) {
-  const [copied, setCopied] = useState(false)
-
-  const copy = async () => {
-    if (!result) return
-    try {
-      await navigator.clipboard.writeText(result.englishPrompt)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
-  }
-
   if (status === 'loading' && !result) {
     return (
       <section className="panel studio-preview">
@@ -94,7 +82,7 @@ export function PromptPreview({
           <h3>最终英文 Prompt</h3>
           <div className="prompt-actions">
             <button type="button" className="btn small ghost" onClick={onRecompose}>重新组合</button>
-            <button type="button" className="btn small" onClick={copy}>{copied ? '已复制 ✓' : '复制'}</button>
+            <CopyIconButton getText={() => result.englishPrompt} label="复制英文 Prompt" className="btn small" />
           </div>
         </div>
         <textarea readOnly value={result.englishPrompt} rows={5} aria-label="最终英文 Prompt" />

@@ -54,6 +54,18 @@
   background: var(--accent-soft); color: var(--muted);
   font-size: 10px; text-align: center; cursor: default;
 }
+.page-thumb-wrap .page-thumb-pending-button { position: relative; cursor: pointer; }
+.page-thumb-toast {
+  position: absolute; top: 8px; left: 50%; z-index: 3;
+  transform: translateX(-50%);
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(20, 28, 26, 0.85); color: #fff;
+  font-size: 11px; font-weight: 600; line-height: 1.4;
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity 0.2s;
+}
+.page-thumb-pending-button:hover .page-thumb-toast,
+.page-thumb-pending-button:focus-visible .page-thumb-toast { opacity: 1; }
 .overview-page-preview .page-thumb-pending {
   gap: 4px;
   padding: 8px;
@@ -65,6 +77,7 @@
 }
 @media (hover: none), (pointer: coarse) {
   .page-thumb-edit { opacity: 1; pointer-events: auto; }
+  .page-thumb-toast { opacity: 1; }
 }
 /* Size the wrapper itself so the hover button sits inside the thumbnail. */
 .overview-page-preview .page-thumb-wrap {

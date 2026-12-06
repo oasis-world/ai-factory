@@ -43,7 +43,7 @@ export function useComicS1() {
   const startNewPage = useCallback((projectId: string) => {
     update(projects.map((p) => {
       if (p.id !== projectId) return p
-      const index = (p.archivedPages?.length ?? 0) + 1
+      const index = (p.archivedPages ?? []).filter((a) => a.pages.length > 0).length + 1
       const hasContent = p.segments.length > 0 || p.pages.length > 0 || p.images.length > 0
       const snapshot: ComicPageSnapshot = {
         index,

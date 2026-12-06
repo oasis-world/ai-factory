@@ -8,20 +8,12 @@
 .pages-controls .btn { margin-bottom: 1px; white-space: nowrap; }
 
 .page-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.comic-page-item { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #fcfdfd; }
-.page-layout-select {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 4px 28px 4px 6px;
-  -webkit-appearance: none;
-  appearance: none;
-  background: #fff var(--select-arrow) no-repeat right 6px center;
-  font-size: 11px;
-}
+/* The page body renders without a box; layout is chosen at generation time. */
+.comic-page-item { border: 0; border-radius: 0; padding: 0; background: transparent; }
+.comic-page-item .page-item-meta { font-size: 13px; }
 .pages-empty { min-height: 140px; gap: 6px; }
 .pages-empty p { margin: 0; font-size: 13px; color: var(--text); }
 .pages-empty span { font-size: 12px; }
-.pages-summary { margin: 0; font-size: 11px; line-height: 1.6; color: var(--muted); }
 
 .page-preview {
   display: grid;

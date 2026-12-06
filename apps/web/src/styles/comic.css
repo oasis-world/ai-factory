@@ -132,7 +132,9 @@
 .item-head-arrow:hover .collapse-arrow { color: var(--accent); }
 
 .segments { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.comic-segment { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #fcfdfd; }
+/* The merged one-page story renders without a box or collapse affordance. */
+.comic-segment { border: 0; border-radius: 0; padding: 0; background: transparent; }
+.segment-static-title { font-size: 13px; }
 .segment-meta { flex: 1; font-size: 11px; color: var(--muted); }
 .comic-segment textarea {
   width: 100%;
@@ -152,6 +154,8 @@
   box-shadow: 0 0 0 3px rgba(47, 110, 100, 0.1);
 }
 .segment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+/* Copy + delete icons pin to the right end of the actions row. */
+.segment-actions-right { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
 .segment-delete-confirm,
 .project-delete-confirm {
   display: flex;

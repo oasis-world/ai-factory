@@ -123,7 +123,6 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
             onApprove={(id) => s1.approvePage(selected.id, id)}
             onRemove={(id) => s1.removePage(selected.id, id)}
             onEditPanel={(pageId, panelId, patch) => s1.editPanel(selected.id, pageId, panelId, patch)}
-            onSetLayout={(pageId, layout) => s1.setPageLayout(selected.id, pageId, layout)}
           />
         </PipelineCard>
       )}

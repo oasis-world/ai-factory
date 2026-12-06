@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ComicPanelPrompt } from '../lib/comicStore'
 import type { PromptProgress } from '../lib/useComicS3'
+import { CopyIconButton } from './CopyIconButton'
 import { GenerationProgress } from './GenerationProgress'
 import { ItemHead } from './ItemHead'
 
@@ -27,18 +28,12 @@ export function ComicPromptCard({
 }: Props) {
   const [expanded, setExpanded] = useState(true)
   const [lang, setLang] = useState<'en' | 'zh'>('en')
-  const [copied, setCopied] = useState(false)
   const approved = prompt.status === 'approved'
   const showProgress = progress?.panelId === prompt.panelId
   const chinese = prompt.chinesePrompt ?? ''
   // English stays the source of truth for image generation; Chinese is a
   // reviewable/editable counterpart that can rebuild the English on demand.
   const value = lang === 'en' ? prompt.englishPrompt : chinese
-
-  const copy = () => {
-    if (!navigator.clipboard?.writeText || !value) return
-    void navigator.clipboard.writeText(value).then(() => setCopied(true))
-  }
 
   return (
     <li className={`prompt-item${expanded ? '' : ' is-collapsed'}`}>
@@ -61,14 +56,14 @@ export function ComicPromptCard({
               <button
                 type="button"
                 className={lang === 'en' ? 'selected' : ''}
-                onClick={() => { setLang('en'); setCopied(false) }}
+                onClick={() => setLang('en')}
               >
                 英文
               </button>
               <button
                 type="button"
                 className={lang === 'zh' ? 'selected' : ''}
-                onClick={() => { setLang('zh'); setCopied(false) }}
+                onClick={() => setLang('zh')}
               >
                 中文
               </button>
@@ -81,7 +76,6 @@ export function ComicPromptCard({
               placeholder={lang === 'zh' && !chinese
                 ? '还没有中文版本，可重新生成该格提示词。' : undefined}
               onChange={(event) => {
-                setCopied(false)
                 if (lang === 'en') onEdit({ englishPrompt: event.target.value })
                 else onEdit({ chinesePrompt: event.target.value })
               }}
@@ -89,9 +83,7 @@ export function ComicPromptCard({
           </div>
 
           <div className="prompt-actions">
-            <button type="button" className="btn small ghost" disabled={busy} onClick={copy}>
-              {copied ? '已复制' : '复制'}
-            </button>
+            <CopyIconButton getText={() => value} label="复制提示词" disabled={busy || !value} />
             {lang === 'zh' && (
               <button
                 type="button"

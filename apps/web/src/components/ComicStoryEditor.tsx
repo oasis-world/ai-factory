@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { COMIC_PAGE_TARGET_CHARS, type ComicProject } from '../lib/comicStore'
 import { useCardFocus } from './CardFocus'
 import { ComicSegmentCard } from './ComicSegmentCard'
+import { CopyIconButton } from './CopyIconButton'
 import { GenerationProgress } from './GenerationProgress'
 import { Icon } from './Icon'
 
@@ -30,7 +31,6 @@ export function ComicStoryEditor({
   onApprove, onEdit, onRemove,
 }: Props) {
   const [idea, setIdea] = useState(project.outline)
-  const [copied, setCopied] = useState(false)
   const [warning, setWarning] = useState('')
   const cardFocus = useCardFocus()
   const segment = project.segments[0]
@@ -46,15 +46,6 @@ export function ComicStoryEditor({
   const approve = (id: string) => {
     onApprove(id)
     if (cardFocus.focusedId === 'story') cardFocus.advanceTo('pages')
-  }
-
-  const copyIdea = async () => {
-    try {
-      await navigator.clipboard.writeText(idea)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
   }
 
   const handleGenerate = () => {
@@ -73,15 +64,13 @@ export function ComicStoryEditor({
     <div className="comic-outline-body comic-segments-body story-editor">
       <div className="outline-label-row">
         <span className="field-label-text">本页故事大纲</span>
-        <button type="button" className="copy-btn" disabled={!idea} onClick={copyIdea}>
-          <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? '已复制' : '复制想法'}
-        </button>
+        <CopyIconButton getText={() => idea} label="复制想法" disabled={!idea} />
       </div>
       <div className="textarea-wrap">
         <textarea
           rows={3}
           value={idea}
-          onChange={(event) => { setIdea(event.target.value); setCopied(false) }}
+          onChange={(event) => setIdea(event.target.value)}
           onBlur={save}
           placeholder="写下这一页想讲的事：谁、在哪里、遇到什么、结果如何。"
         />
@@ -118,16 +107,18 @@ export function ComicStoryEditor({
         </div>
       )}
 
-      <div className="comic-actions is-centered">
-        <button
-          type="button"
-          className="btn"
-          disabled={busy || !idea.trim()}
-          onClick={handleGenerate}
-        >
-          {busyThis ? '生成中…' : segment ? '重写本页故事' : '创建本页故事'}
-        </button>
-      </div>
+      {!segment && (
+        <div className="comic-actions is-centered">
+          <button
+            type="button"
+            className="btn"
+            disabled={busy || !idea.trim()}
+            onClick={handleGenerate}
+          >
+            {busyThis ? '生成中…' : '创建本页故事'}
+          </button>
+        </div>
+      )}
       {warning && <p className="comic-warning">{warning}</p>}
       {error && !busyThis && <p className="comic-error-inline">{error}</p>}
       {busyThis && !segment && (

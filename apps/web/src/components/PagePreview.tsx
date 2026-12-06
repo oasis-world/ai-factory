@@ -15,6 +15,41 @@ interface Props {
   onEdit?: () => void
 }
 
+/**
+ * Placeholder for a page still being created. Hovering shows a "click to
+ * continue" toast; clicking the whole tile opens the later cards.
+ */
+export function PendingPageThumb({ index, text, onContinue }: {
+  index: number
+  text: string
+  onContinue?: () => void
+}) {
+  if (!onContinue) {
+    return (
+      <div className="page-thumb-wrap">
+        <div className="deliver-page-zoom page-thumb-pending">
+          <span>＋ {text}</span>
+          <span className="page-thumb-badge">{index}</span>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="page-thumb-wrap">
+      <button
+        type="button"
+        className="deliver-page-zoom page-thumb-pending page-thumb-pending-button"
+        onClick={onContinue}
+        aria-label={`继续创建第 ${index} 页`}
+      >
+        <span>＋ {text}</span>
+        <span className="page-thumb-badge">{index}</span>
+        <span className="page-thumb-toast">点击继续创建</span>
+      </button>
+    </div>
+  )
+}
+
 /** Composed-page thumbnail; click to open the full-size lightbox. */
 export function PagePreview({
   project, page, composed, pageBadge, pendingText, onEdit,
@@ -39,13 +74,11 @@ export function PagePreview({
   if (!url) {
     if (!pendingText) return <div className="deliver-page-empty">尚未生成预览</div>
     return (
-      <div className="page-thumb-wrap">
-        <div className="deliver-page-zoom page-thumb-pending">
-          <span>＋ {pendingText}</span>
-          {pageBadge != null && <span className="page-thumb-badge">{pageBadge}</span>}
-        </div>
-        {editButton}
-      </div>
+      <PendingPageThumb
+        index={pageBadge ?? page.index}
+        text={pendingText}
+        onContinue={onEdit}
+      />
     )
   }
   return (

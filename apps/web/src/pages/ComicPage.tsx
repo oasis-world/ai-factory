@@ -23,7 +23,9 @@ export default function ComicPage() {
   useEffect(() => { setEditingProjectId(null) }, [selected?.id])
   const pageLabel = useMemo(() => {
     if (!selected) return ''
-    return `「${selected.title}」第 ${(selected.archivedPages?.length ?? 0) + 1} 页`
+    const finished = (selected.archivedPages ?? [])
+      .filter((snapshot) => snapshot.pages.length > 0).length
+    return `「${selected.title}」第 ${finished + 1} 页`
   }, [selected])
   const storyApproved = !!selected?.segments.some((item) => item.status === 'approved')
   const pageApproved = !!selected?.pages.some((page) => page.status === 'approved')

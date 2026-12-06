@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { S2_LAYOUTS, type ComicPage, type ComicPanel } from '../lib/comicStore'
+import type { ComicPage, ComicPanel } from '../lib/comicStore'
 import { Icon } from './Icon'
-import { ItemHead } from './ItemHead'
 import { PanelEditModal } from './PanelEditModal'
 
 interface Props {
@@ -10,13 +9,10 @@ interface Props {
   onApprove: () => void
   onRemove: () => void
   onEditPanel: (panelId: string, patch: Partial<ComicPanel>) => void
-  onSetLayout: (layout: string) => void
 }
 
-export function ComicPageCard({
-  page, busy, onApprove, onRemove, onEditPanel, onSetLayout,
-}: Props) {
-  const [expanded, setExpanded] = useState(true)
+/** One paginated page: static header, layout preview and review actions. */
+export function ComicPageCard({ page, busy, onApprove, onRemove, onEditPanel }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [editingPanelId, setEditingPanelId] = useState<string | null>(null)
   const approved = page.status === 'approved'
@@ -24,44 +20,28 @@ export function ComicPageCard({
 
   return (
     <li className="comic-page-item">
-      <ItemHead
-        expanded={expanded}
-        onToggle={() => setExpanded((value) => !value)}
-        title={<strong>第 {page.index} 页</strong>}
-        meta={`v${page.version} · ${page.panels.length} 格`}
-        status={
-          <span className={`pill status-${approved ? 'done' : 'review'}`}>
-            {approved ? '已通过' : '待审核'}
-          </span>
-        }
-        actions={
-          <>
-            <select
-              className="page-layout-select"
-              value={page.layout}
-              disabled={busy || approved}
-              aria-label={`第 ${page.index} 页版式`}
-              onChange={(event) => onSetLayout(event.target.value)}
-            >
-              {S2_LAYOUTS.map((layout) => (
-                <option key={layout.id} value={layout.id}>{layout.label}</option>
-              ))}
-            </select>
-            <button type="button" className="btn small" disabled={busy || approved} onClick={onApprove}>
-              通过
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={`删除第 ${page.index} 页`}
-              disabled={busy}
-              onClick={() => setConfirmDelete(true)}
-            >
-              <Icon name="trash" size={16} />
-            </button>
-          </>
-        }
-      />
+      <div className="item-head-row">
+        <strong className="segment-meta page-item-meta">
+          {`v${page.version} · ${page.panels.length} 格`}
+        </strong>
+        <span className={`pill status-${approved ? 'done' : 'review'}`}>
+          {approved ? '已通过' : '待审核'}
+        </span>
+        <div className="item-head-actions">
+          <button type="button" className="btn small" disabled={busy || approved} onClick={onApprove}>
+            通过
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={`删除第 ${page.index} 页`}
+            disabled={busy}
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Icon name="trash" size={16} />
+          </button>
+        </div>
+      </div>
 
       {confirmDelete ? (
         <div className="segment-delete-confirm">
@@ -73,25 +53,23 @@ export function ComicPageCard({
             确认删除
           </button>
         </div>
-      ) : expanded ? (
-        <>
-          <div className={`page-preview layout-${page.layout}`}>
-            {page.panels.map((panel, index) => (
-              <div key={panel.id} className={`page-panel shape-${panel.shape}`}>
-                <span className="panel-index">格 {index + 1}</span>
-                <span className="panel-note">{panel.note || '（无画面提示）'}</span>
-                <button
-                  type="button"
-                  className="panel-edit-fab"
-                  onClick={() => setEditingPanelId(panel.id)}
-                >
-                  编辑文案
-                </button>
-              </div>
-            ))}
-          </div>
-        </>
-      ) : null}
+      ) : (
+        <div className={`page-preview layout-${page.layout}`}>
+          {page.panels.map((panel, index) => (
+            <div key={panel.id} className={`page-panel shape-${panel.shape}`}>
+              <span className="panel-index">格 {index + 1}</span>
+              <span className="panel-note">{panel.note || '（无画面提示）'}</span>
+              <button
+                type="button"
+                className="panel-edit-fab"
+                onClick={() => setEditingPanelId(panel.id)}
+              >
+                编辑文案
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {editingPanel && (
         <PanelEditModal
