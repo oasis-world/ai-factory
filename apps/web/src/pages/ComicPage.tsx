@@ -13,13 +13,18 @@ export default function ComicPage() {
   const [showLogs, setShowLogs] = useState(false)
   const [rawFocusedId, setRawFocusedId] = useState('')
   const [motion, setMotion] = useState<CardMotion | null>(null)
-  // Which project had its first page opened; switching projects resets it.
-  const [openedPageFor, setOpenedPageFor] = useState<string | null>(null)
+  // Which project is in edit mode. Only that project reveals the later cards;
+  // selecting another project resets back to the overview-only view.
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null)
   const motionTimer = useRef(0)
   const selected = s1.selected
 
-  const storyOpen = !!selected
-    && (openedPageFor === selected.id || selected.segments.length > 0 || selected.pages.length > 0)
+  const storyOpen = !!selected && editingProjectId === selected.id
+  useEffect(() => { setEditingProjectId(null) }, [selected?.id])
+  const pageLabel = useMemo(() => {
+    if (!selected) return ''
+    return `「${selected.title}」第 ${(selected.archivedPages?.length ?? 0) + 1} 页`
+  }, [selected])
   const storyApproved = !!selected?.segments.some((item) => item.status === 'approved')
   const pageApproved = !!selected?.pages.some((page) => page.status === 'approved')
   const promptApproved = !!selected?.prompts.some((prompt) => prompt.status === 'approved')
@@ -135,8 +140,8 @@ export default function ComicPage() {
   }, [focusedId, restore, next, prev])
 
   const cardFocus = useMemo(
-    () => ({ focusedId, motion, visibleIds, focus, advanceTo, restore, next, prev }),
-    [focusedId, motion, visibleIds, focus, advanceTo, restore, next, prev],
+    () => ({ focusedId, motion, visibleIds, pageLabel, focus, advanceTo, restore, next, prev }),
+    [focusedId, motion, visibleIds, pageLabel, focus, advanceTo, restore, next, prev],
   )
 
   return (
@@ -165,7 +170,13 @@ export default function ComicPage() {
           <ComicPipeline
             s1={s1}
             visibleIds={visibleIds}
-            onStartPage={() => { if (selected) setOpenedPageFor(selected.id) }}
+            onOpenEditor={() => { if (selected) setEditingProjectId(selected.id) }}
+            onStartNewPage={() => {
+              if (selected) {
+                s1.startNewPage(selected.id)
+                setEditingProjectId(selected.id)
+              }
+            }}
           />
 
           {showLogs && (

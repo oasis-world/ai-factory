@@ -20,11 +20,12 @@ interface Props {
   s1: ReturnType<typeof useComicS1>
   /** Cards revealed so far by the progressive flow. */
   visibleIds: readonly string[]
-  onStartPage: () => void
+  onOpenEditor: () => void
+  onStartNewPage: () => void
 }
 
 /** Cards appear one step at a time: project → overview → story → S2 → … */
-export function ComicPipeline({ s1, visibleIds, onStartPage }: Props) {
+export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: Props) {
   const focus = useCardFocus()
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const toggle = (id: string) => setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }))
@@ -55,7 +56,11 @@ export function ComicPipeline({ s1, visibleIds, onStartPage }: Props) {
           expanded={open('overview')}
           onToggle={() => toggle('overview')}
         >
-          <ComicProjectOverview project={selected} onCreatePage={onStartPage} />
+          <ComicProjectOverview
+            project={selected}
+            onOpenEditor={onOpenEditor}
+            onStartNewPage={onStartNewPage}
+          />
         </PipelineCard>
       )}
 

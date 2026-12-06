@@ -91,6 +91,16 @@ export interface ComicComposedPage {
   createdAt: number
 }
 
+/** A finished page kept intact when the creator starts the next one. */
+export interface ComicPageSnapshot {
+  index: number
+  segments: ComicSegment[]
+  pages: ComicPage[]
+  prompts: ComicPanelPrompt[]
+  images: ComicRenderImage[]
+  composed: ComicComposedPage[]
+}
+
 export interface ComicExportRecord {
   id: string
   format: 'pdf' | 'cbz' | 'png'
@@ -112,6 +122,10 @@ export interface ComicProject {
   images: ComicRenderImage[]
   composed: ComicComposedPage[]
   exports: ComicExportRecord[]
+  /** Completed pages, preserved when a new page is started. */
+  archivedPages?: ComicPageSnapshot[]
+  /** Number of the page currently being worked on. */
+  pageIndex?: number
 }
 
 export interface S2Layout {

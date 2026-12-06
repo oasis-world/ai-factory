@@ -72,14 +72,14 @@ export function ComicStoryEditor({
   return (
     <div className="comic-outline-body comic-segments-body story-editor">
       <div className="outline-label-row">
-        <span className="field-label-text">这一页的故事</span>
+        <span className="field-label-text">本页故事大纲</span>
         <button type="button" className="copy-btn" disabled={!idea} onClick={copyIdea}>
           <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? '已复制' : '复制想法'}
         </button>
       </div>
       <div className="textarea-wrap">
         <textarea
-          rows={5}
+          rows={3}
           value={idea}
           onChange={(event) => { setIdea(event.target.value); setCopied(false) }}
           onBlur={save}
@@ -114,7 +114,7 @@ export function ComicStoryEditor({
         <div className="detail-empty">
           <span className="empty-icon"><Icon name="comic" size={30} /></span>
           <p>还没有本页故事</p>
-          <span>填好上面的想法，点「创建本页故事」一次写完这一页。</span>
+          <span>填好上面的想法，点「创建本页故事」。</span>
         </div>
       )}
 

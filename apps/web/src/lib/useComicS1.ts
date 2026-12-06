@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { newId, type ComicProject, type ComicSegment } from './comicStore'
+import { newId, type ComicPageSnapshot, type ComicProject, type ComicSegment } from './comicStore'
 import { useComicProjects } from './useComicProjects'
 import { useComicProvider } from './useComicProvider'
 import { useComicLog } from './useComicLog'
@@ -38,6 +38,28 @@ export function useComicS1() {
     setErrors({})
     return id
   }, [addProject])
+
+  /** Archive the finished page intact, then start a fresh S1-S5 run. */
+  const startNewPage = useCallback((projectId: string) => {
+    update(projects.map((p) => {
+      if (p.id !== projectId) return p
+      const index = (p.archivedPages?.length ?? 0) + 1
+      const hasContent = p.segments.length > 0 || p.pages.length > 0 || p.images.length > 0
+      const snapshot: ComicPageSnapshot = {
+        index,
+        segments: p.segments,
+        pages: p.pages,
+        prompts: p.prompts,
+        images: p.images,
+        composed: p.composed,
+      }
+      return {
+        ...p,
+        archivedPages: hasContent ? [...(p.archivedPages ?? []), snapshot] : (p.archivedPages ?? []),
+        segments: [], pages: [], prompts: [], images: [], composed: [],
+      }
+    }))
+  }, [projects, update])
 
   const generate = useCallback(async (project: ComicProject) => {
     if (project.segments.length > 0) return
@@ -131,7 +153,7 @@ export function useComicS1() {
     localModels: pm.localModels, localModel: pm.localModel, setLocalModel: pm.setLocalModel,
     providerKind: pm.providerKind, setProviderKind: pm.setProviderKind,
     cloud: pm.cloud, setCloud: pm.setCloud, refreshModels: pm.refreshModels,
-    createProject, updateProject, deleteProject, generate, regenerateStory,
+    createProject, startNewPage, updateProject, deleteProject, generate, regenerateStory,
     approveSegment, editSegment, removeSegment,
     logs, clearLogs, runId, estimateMs, operationLabel, operation,
     getProvider: pm.provider, setBusy, setError, addLog, beginRun, stop, model, update,

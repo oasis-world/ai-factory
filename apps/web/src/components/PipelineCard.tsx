@@ -141,7 +141,11 @@ export function PipelineCard({
               {title}
               {badge && <span className="pipeline-badge">{badge}</span>}
             </span>
-            <span className="pipeline-card-hint">{hint}</span>
+            {cardIndex > 1 && focus.pageLabel ? (
+              <span className="pipeline-page-label">{focus.pageLabel}</span>
+            ) : (
+              <span className="pipeline-card-hint">{hint}</span>
+            )}
           </span>
         </button>
         <button

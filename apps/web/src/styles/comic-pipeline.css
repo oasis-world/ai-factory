@@ -33,6 +33,22 @@
   padding: 0;
   text-align: left;
 }
+.pipeline-page-label {
+  align-self: flex-start;
+  display: inline-block;
+  max-width: min(240px, 100%);
+  margin-top: 2px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .pipeline-focus-btn,
 .pipeline-card-chevron-btn {
   flex-shrink: 0;
