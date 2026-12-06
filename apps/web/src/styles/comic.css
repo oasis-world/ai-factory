@@ -58,7 +58,12 @@
 }
 
 .comic-create { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
-.comic-create textarea { resize: vertical; line-height: 1.7; }
+.comic-create textarea {
+  resize: vertical;
+  line-height: 1.7;
+  min-height: var(--card-textarea-min);
+  max-height: var(--card-textarea-max);
+}
 
 .comic-actions {
   display: flex;
@@ -75,7 +80,13 @@
   margin-top: 12px;
 }
 .field-label-text { font-size: 13px; font-weight: 650; color: #3e4744; }
-.comic-outline-body .textarea-wrap textarea { resize: vertical; line-height: 1.8; padding-right: 12px; }
+.comic-outline-body .textarea-wrap textarea {
+  resize: vertical;
+  line-height: 1.8;
+  padding-right: 12px;
+  min-height: var(--card-textarea-min);
+  max-height: var(--card-textarea-max);
+}
 
 /* Standard header for collapsible items in every pipeline card. */
 .item-head-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -132,6 +143,8 @@
   line-height: 1.8;
   resize: vertical;
   background: #fff;
+  min-height: var(--card-textarea-min);
+  max-height: var(--card-textarea-max);
 }
 .comic-segment textarea:focus {
   outline: none;

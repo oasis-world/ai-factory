@@ -76,6 +76,15 @@ export default function ComicPage() {
     window.clearTimeout(motionTimer.current)
     motionTimer.current = window.setTimeout(() => setMotion(null), 850)
   }, [focusedId, visibleIds])
+  // Approval inside an enlarged card advances with the same slow slide as the
+  // next arrow: current card exits left, incoming card enters from the right.
+  const advanceTo = useCallback((targetId: string) => {
+    if (!focusedId || focusedId === targetId) return
+    setMotion({ from: focusedId, to: targetId, direction: 1 })
+    setRawFocusedId(targetId)
+    window.clearTimeout(motionTimer.current)
+    motionTimer.current = window.setTimeout(() => setMotion(null), 850)
+  }, [focusedId])
   const next = useCallback(() => step(1), [step])
   const prev = useCallback(() => step(-1), [step])
 
@@ -126,8 +135,8 @@ export default function ComicPage() {
   }, [focusedId, restore, next, prev])
 
   const cardFocus = useMemo(
-    () => ({ focusedId, motion, visibleIds, focus, restore, next, prev }),
-    [focusedId, motion, visibleIds, focus, restore, next, prev],
+    () => ({ focusedId, motion, visibleIds, focus, advanceTo, restore, next, prev }),
+    [focusedId, motion, visibleIds, focus, advanceTo, restore, next, prev],
   )
 
   return (
@@ -142,7 +151,7 @@ export default function ComicPage() {
               <div className="page-kicker">Comic Factory · 一次只做一页</div>
               <h1 className="page-title">漫画工坊 · 先建项目，再写一页</h1>
               <p className="page-subtitle">
-                建好漫画项目 → 创建第一页 → 写下这一页的故事。后面的分格、提示词、出图与导出（PDF / CBZ / PNG）会按审核进度逐张出现；模型设置集中在弹窗里，默认 qwen3:8b。
+                建好漫画项目 → 创建第一页 → 写下这一页的故事。后面的分格、提示词、出图与导出（PDF / CBZ / PNG）会按审核进度逐张出现；模型设置集中在弹窗里，默认 qwen4:35b。
               </p>
             </div>
             <div className="comic-head-actions">

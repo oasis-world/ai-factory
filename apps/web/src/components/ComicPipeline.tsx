@@ -148,6 +148,7 @@ export function ComicPipeline({ s1, visibleIds, onStartPage }: Props) {
             onGenerate={s1.generatePrompts}
             onRegenerate={s1.regeneratePrompt}
             onApprove={(id) => s1.approvePrompt(selected.id, id)}
+            onTranslate={(id) => s1.regenerateEnglishFromChinese(selected.id, id)}
             onEdit={(id, patch) => s1.editPrompt(selected.id, id, patch)}
           />
         </PipelineCard>

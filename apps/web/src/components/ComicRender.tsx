@@ -3,6 +3,7 @@ import type { ComicProject } from '../lib/comicStore'
 import { cacheImages } from '../lib/imageCache'
 import type { RenderProgress as ProgressState } from '../lib/useComicS4'
 import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
+import { useCardFocus } from './CardFocus'
 import { ComicRenderImageCard } from './ComicRenderImageCard'
 import { ComicRenderSetup } from './ComicRenderSetup'
 import { RenderProgress } from './RenderProgress'
@@ -54,6 +55,14 @@ export function ComicRender({
     (order.get(a.panelId) ?? Number.MAX_SAFE_INTEGER)
     - (order.get(b.panelId) ?? Number.MAX_SAFE_INTEGER))
   const approved = images.filter((image) => image.status === 'approved').length
+  const cardFocus = useCardFocus()
+  // Once every panel image passes review, glide into the final export card.
+  const approveImage = (id: string) => {
+    onApproveImage(id)
+    if (cardFocus.focusedId === 'images' && approved + 1 === images.length) {
+      cardFocus.advanceTo('deliver')
+    }
+  }
   const ready = project?.prompts.filter((prompt) => prompt.status === 'approved').length ?? 0
   // Workflows now come from the S3 style choice at render time, so an empty
   // comfy.graph (no manual selection) must not block the buttons.
@@ -100,7 +109,7 @@ export function ComicRender({
                     progress={progress}
                     operationLabel={operationLabel}
                     onStop={onStop}
-                    onApprove={() => onApproveImage(image.id)}
+                    onApprove={() => approveImage(image.id)}
                     onRegenerate={() => onRenderPanel(image.panelId)}
                   />
                 ))}

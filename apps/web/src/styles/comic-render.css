@@ -38,6 +38,12 @@
   background: #fff;
   font-size: 12px;
 }
+.render-field select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px;
+  background: #fff var(--select-arrow) no-repeat right 10px center;
+}
 .render-lora-fields { display: flex; flex-direction: column; gap: 2px; }
 .render-meta {
   margin: 10px 0 0;

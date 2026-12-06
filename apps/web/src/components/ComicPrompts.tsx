@@ -5,6 +5,7 @@ import {
   approvedPages, type ComicPanelPrompt, type ComicProject,
 } from '../lib/comicStore'
 import type { PromptProgress } from '../lib/useComicS3'
+import { useCardFocus } from './CardFocus'
 import { ComicPromptCard } from './ComicPromptCard'
 import { GenerationProgress } from './GenerationProgress'
 import '../styles/comic-prompts.css'
@@ -22,17 +23,27 @@ interface Props {
   onGenerate: (project: ComicProject, style: ArtisticStyle) => void
   onRegenerate: (project: ComicProject, panelId: string, style: ArtisticStyle) => void
   onApprove: (promptId: string) => void
+  onTranslate: (promptId: string) => void
   onEdit: (promptId: string, patch: Partial<ComicPanelPrompt>) => void
 }
 
 /** S3 body: style choice, batch generation and a reviewable prompt list. */
 export function ComicPrompts({
   project, busy, error, progress, runId, estimateMs, operationLabel, showProgress,
-  onStop, onGenerate, onRegenerate, onApprove, onEdit,
+  onStop, onGenerate, onRegenerate, onApprove, onTranslate, onEdit,
 }: Props) {
   const [style, setStyle] = useState<ArtisticStyle>('western-comic')
+  const cardFocus = useCardFocus()
   const approvedPagesCount = approvedPages(project).length
   const approved = project.prompts.filter((prompt) => prompt.status === 'approved').length
+  // Advancing happens only after the last pending prompt is approved, so the
+  // incoming card already has its input ready when the slide starts.
+  const approve = (id: string) => {
+    onApprove(id)
+    if (cardFocus.focusedId === 'prompts' && approved + 1 === project.prompts.length) {
+      cardFocus.advanceTo('images')
+    }
+  }
   const labels = new Map<string, string>()
   const order = new Map<string, number>()
   let cursor = 0
@@ -108,7 +119,8 @@ export function ComicPrompts({
               estimateMs={estimateMs}
               operationLabel={operationLabel}
               onStop={onStop}
-              onApprove={() => onApprove(prompt.id)}
+              onApprove={() => approve(prompt.id)}
+              onTranslate={() => onTranslate(prompt.id)}
               onRegenerate={() => onRegenerate(project, prompt.panelId, style)}
               onEdit={(patch) => onEdit(prompt.id, patch)}
             />

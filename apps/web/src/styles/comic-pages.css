@@ -1,7 +1,10 @@
 .comic-pages-body { display: flex; flex-direction: column; gap: 12px; }
 .pages-controls { display: flex; align-items: flex-end; gap: 10px; }
-.pages-controls .field-label { flex: 1; margin: 0; }
+/* Keep the label hug its select so the action button follows it directly. */
+.pages-controls .field-label { flex: none; margin: 0; }
 .pages-controls input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 12px; }
+/* Cap the layout picker so it stays compact even inside the enlarged card. */
+.pages-controls .field-label select { width: 240px; max-width: 100%; }
 .pages-controls .btn { margin-bottom: 1px; white-space: nowrap; }
 
 .page-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -9,8 +12,10 @@
 .page-layout-select {
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 4px 6px;
-  background: #fff;
+  padding: 4px 28px 4px 6px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: #fff var(--select-arrow) no-repeat right 6px center;
   font-size: 11px;
 }
 .pages-empty { min-height: 140px; gap: 6px; }

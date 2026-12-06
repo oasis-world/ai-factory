@@ -5,7 +5,7 @@ export interface ModelPicker {
   label: string
 }
 
-export const ModelPickerContext = createContext<ModelPicker>({ open: () => {}, label: 'qwen3:8b' })
+export const ModelPickerContext = createContext<ModelPicker>({ open: () => {}, label: 'qwen4:35b' })
 
 export function useModelPicker(): ModelPicker {
   return useContext(ModelPickerContext)

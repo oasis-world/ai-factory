@@ -3,6 +3,7 @@ import type { ComicLogEntry } from './useComicLog'
 type Operation = ComicLogEntry['operation']
 
 const DEFAULT_BY_MODEL: Record<string, number> = {
+  'qwen4:35b': 90000,
   'qwen3:8b': 18000,
   'qwen3:14b': 40000,
   'qwen3.8:latest': 70000,

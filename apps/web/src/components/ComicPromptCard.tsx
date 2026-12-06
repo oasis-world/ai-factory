@@ -16,22 +16,28 @@ interface Props {
   onStop: () => void
   onApprove: () => void
   onRegenerate: () => void
+  onTranslate: () => void
   onEdit: (patch: Partial<ComicPanelPrompt>) => void
 }
 
-/** One panel's prompt: collapsible, editable English output + structured fields. */
+/** One panel's prompt: bilingual, collapsible, editable English + structured fields. */
 export function ComicPromptCard({
   prompt, label, busy, error, progress, runId, estimateMs, operationLabel,
-  onStop, onApprove, onRegenerate, onEdit,
+  onStop, onApprove, onRegenerate, onTranslate, onEdit,
 }: Props) {
   const [expanded, setExpanded] = useState(true)
+  const [lang, setLang] = useState<'en' | 'zh'>('en')
   const [copied, setCopied] = useState(false)
   const approved = prompt.status === 'approved'
   const showProgress = progress?.panelId === prompt.panelId
+  const chinese = prompt.chinesePrompt ?? ''
+  // English stays the source of truth for image generation; Chinese is a
+  // reviewable/editable counterpart that can rebuild the English on demand.
+  const value = lang === 'en' ? prompt.englishPrompt : chinese
 
   const copy = () => {
-    if (!navigator.clipboard?.writeText) return
-    void navigator.clipboard.writeText(prompt.englishPrompt).then(() => setCopied(true))
+    if (!navigator.clipboard?.writeText || !value) return
+    void navigator.clipboard.writeText(value).then(() => setCopied(true))
   }
 
   return (
@@ -51,14 +57,33 @@ export function ComicPromptCard({
       {expanded ? (
         <>
           <div className="prompt-input-wrap">
+            <div className="prompt-lang-switch" role="group" aria-label="提示词语言">
+              <button
+                type="button"
+                className={lang === 'en' ? 'selected' : ''}
+                onClick={() => { setLang('en'); setCopied(false) }}
+              >
+                英文
+              </button>
+              <button
+                type="button"
+                className={lang === 'zh' ? 'selected' : ''}
+                onClick={() => { setLang('zh'); setCopied(false) }}
+              >
+                中文
+              </button>
+            </div>
             <textarea
-              aria-label={`${label} 的英文提示词`}
-              value={prompt.englishPrompt}
+              aria-label={`${label} 的${lang === 'en' ? '英文' : '中文'}提示词`}
+              value={value}
               rows={4}
               disabled={busy}
+              placeholder={lang === 'zh' && !chinese
+                ? '还没有中文版本，可重新生成该格提示词。' : undefined}
               onChange={(event) => {
                 setCopied(false)
-                onEdit({ englishPrompt: event.target.value })
+                if (lang === 'en') onEdit({ englishPrompt: event.target.value })
+                else onEdit({ chinesePrompt: event.target.value })
               }}
             />
           </div>
@@ -67,6 +92,16 @@ export function ComicPromptCard({
             <button type="button" className="btn small ghost" disabled={busy} onClick={copy}>
               {copied ? '已复制' : '复制'}
             </button>
+            {lang === 'zh' && (
+              <button
+                type="button"
+                className="btn small ghost"
+                disabled={busy || !chinese.trim()}
+                onClick={onTranslate}
+              >
+                根据中文重新生成英文
+              </button>
+            )}
             <button type="button" className="btn small ghost" disabled={busy} onClick={onRegenerate}>
               重新生成
             </button>

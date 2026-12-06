@@ -43,7 +43,7 @@ export function useComicProvider() {
     setLocalModels(models)
     setLocalModel((current) =>
       models.includes(current) ? current
-        : models.find((m) => m.startsWith('qwen3:8b')) ?? models[0] ?? '')
+        : models.find((m) => m.startsWith('qwen4:35b')) ?? models[0] ?? '')
   }, [])
 
   const refreshModels = useCallback(async () => {

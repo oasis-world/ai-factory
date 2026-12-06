@@ -13,7 +13,7 @@ export function ModelPickerProvider({
   const close = () => setOpen(false)
   const label = s1.providerKind === 'cloud'
     ? (s1.cloud.model || 'Gemma 4')
-    : (s1.localModel || 'qwen3:8b')
+    : (s1.localModel || 'qwen4:35b')
 
   useEffect(() => {
     if (!open) return

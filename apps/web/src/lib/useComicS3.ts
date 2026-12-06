@@ -4,6 +4,7 @@ import { createS3Engine, type S3PanelInput } from '@comic'
 import type { ArtisticStyle } from '@prompt-types'
 import { approvedPages, newId, type ComicPanelPrompt, type ComicProject } from './comicStore'
 import type { S2Base } from './useComicS2'
+import { useComicS3Translate } from './useComicS3Translate'
 
 export type S3Base = S2Base
 
@@ -26,6 +27,7 @@ export function useComicS3(base: S3Base) {
   } = base
   const providerId = providerKind === 'cloud' ? 'google' : 'ollama'
   const [progress, setProgress] = useState<PromptProgress | null>(null)
+  const translate = useComicS3Translate(base)
 
   const run = useCallback(async (
     project: ComicProject,
@@ -68,6 +70,7 @@ export function useComicS3(base: S3Base) {
           details: prompt.details, styleId: prompt.styleId,
           negativePrompt: composeNegativePrompt(prompt),
           englishPrompt: composeEnglishPrompt(prompt),
+          chinesePrompt: prompt.chinesePrompt,
           status: 'review', version: (versions.get(panelId) ?? 0) + 1,
           createdAt: Date.now(), model: result.model, provider: result.provider,
         }
@@ -157,5 +160,8 @@ export function useComicS3(base: S3Base) {
       : project))
   }, [projects, update])
 
-  return { progress, generatePrompts, regeneratePrompt, approvePrompt, editPrompt }
+  return {
+    ...translate,
+    progress, generatePrompts, regeneratePrompt, approvePrompt, editPrompt,
+  }
 }

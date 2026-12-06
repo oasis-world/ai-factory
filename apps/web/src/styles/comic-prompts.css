@@ -1,13 +1,17 @@
 .comic-prompts-body { display: flex; flex-direction: column; gap: 12px; }
 
 .prompts-controls { display: flex; align-items: flex-end; gap: 10px; }
-.prompts-controls .field-label { flex: 1; margin: 0; }
+/* Hug the select so the generate button follows it, like the S2 controls. */
+.prompts-controls .field-label { flex: none; margin: 0; }
+.prompts-controls .field-label select { width: 240px; max-width: 100%; }
 .prompts-controls select {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 7px 10px;
-  background: #fff;
+  padding: 7px 34px 7px 10px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: #fff var(--select-arrow) no-repeat right 10px center;
   font-size: 12px;
 }
 .prompts-controls .btn { margin-bottom: 1px; white-space: nowrap; }
@@ -44,10 +48,28 @@
 }
 
 .prompt-input-wrap { margin-top: 10px; }
+.prompt-lang-switch { display: inline-flex; gap: 6px; margin-bottom: 8px; }
+.prompt-lang-switch button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 12px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.prompt-lang-switch button.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 .prompt-input-wrap textarea {
   display: block;
   width: 100%;
-  min-height: 92px;
+  /* 12px / 1.6 monospace: ~3 lines min, ~11 lines max. */
+  min-height: 80px;
+  max-height: 232px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;

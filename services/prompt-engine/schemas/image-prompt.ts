@@ -10,11 +10,12 @@ export const IMAGE_PROMPT_SCHEMA = {
     lighting: { type: 'string' },
     colorPalette: { type: 'string' },
     details: { type: 'array', items: { type: 'string' } },
+    chinesePrompt: { type: 'string' },
     negativePrompt: { type: 'string' },
   },
   required: [
     'subject', 'composition', 'style', 'lighting',
-    'colorPalette', 'details', 'negativePrompt',
+    'colorPalette', 'details', 'chinesePrompt', 'negativePrompt',
   ],
   additionalProperties: false,
 } as const
@@ -59,6 +60,7 @@ export function parseImagePrompt(
     lighting: text(record.lighting),
     colorPalette: text(record.colorPalette),
     details: phrases(record.details),
+    chinesePrompt: text(record.chinesePrompt),
     negativePrompt: text(record.negativePrompt) || 'low quality, blurry, distorted, watermark',
     styleId,
   }

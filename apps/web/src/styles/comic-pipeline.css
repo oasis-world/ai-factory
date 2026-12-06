@@ -119,6 +119,15 @@
   color: var(--muted);
 }
 
+/* All in-card selects share one compact height, and any small button sitting
+   next to a select matches it so the row lines up. */
+.comic-pipeline .pipeline-card select {
+  height: var(--card-control-height);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.comic-pipeline .pipeline-card .btn.small { height: var(--card-control-height); }
+
 @media (max-width: 1180px) {
   .comic-pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

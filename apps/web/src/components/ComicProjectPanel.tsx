@@ -26,7 +26,7 @@ export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, on
   const selectProject = (id: string) => {
     setConfirmId(null)
     onSelect(id)
-    if (cardFocus.focusedId === 'project') cardFocus.focus('overview')
+    if (cardFocus.focusedId === 'project') cardFocus.advanceTo('overview')
   }
   const guardEnter = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (ime.imeConsumesEnter(event)) event.preventDefault()

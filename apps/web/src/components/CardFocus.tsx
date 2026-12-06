@@ -21,6 +21,8 @@ export interface CardFocus {
   /** Cards currently revealed by the progressive flow (prev/next skips hidden ones). */
   visibleIds: readonly string[]
   focus: (id: string) => void
+  /** Advance after approval with the same left-out / right-in slide as next(). */
+  advanceTo: (id: string) => void
   restore: () => void
   next: () => void
   prev: () => void
@@ -31,6 +33,7 @@ export const CardFocusContext = createContext<CardFocus>({
   motion: null,
   visibleIds: CARD_IDS,
   focus: () => {},
+  advanceTo: () => {},
   restore: () => {},
   next: () => {},
   prev: () => {},

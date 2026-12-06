@@ -93,7 +93,7 @@ run:    queued ─> running ─> succeeded | failed ─(attempt < max_attempts)�
 
 ## 八、当前原型与后续路径
 
-当前原型：首页功能图 → Manager 拆解/分配/执行/检查 → Comic Factory 渐进式卡片流（先只有「漫画项目」；建项目后加「漫画项目与故事」；点「创建第一页」后加「本页故事」S1；随后随审核进度依次出现本页分格 S2、分镜提示词 S3、逐格出图 S4、合成与导出本页 S5，localStorage）→ 隐藏的 Prompt Engine。「模型调用」不再是卡片，改成各卡片都可打开的弹窗，默认 qwen3:8b。一个项目 = 一页漫画，S2 固定只出 1 页。S3 通过 `LLMProvider → PromptProvider` 桥接复用 Prompt Engine 的扩展、schema 校验与英文 Composer；只有 S2 已通过的页面才进入 S3，只有通过的提示词才进入 S4。
+当前原型：首页功能图 → Manager 拆解/分配/执行/检查 → Comic Factory 渐进式卡片流（先只有「漫画项目」；建项目后加「漫画项目与故事」；点「创建第一页」后加「本页故事」S1；随后随审核进度依次出现本页分格 S2、分镜提示词 S3、逐格出图 S4、合成与导出本页 S5，localStorage）→ 隐藏的 Prompt Engine。「模型调用」不再是卡片，改成各卡片都可打开的弹窗，默认 qwen4:35b。一个项目 = 一页漫画，S2 固定只出 1 页。S3 通过 `LLMProvider → PromptProvider` 桥接复用 Prompt Engine 的扩展、schema 校验与英文 Composer；只有 S2 已通过的页面才进入 S3，只有通过的提示词才进入 S4。
 
 S4 出图：工作流由用户在 ComfyUI 里自行搭建并按风格命名保存；卡片只保留连接状态与「刷新连接」，工作流库区域暂时隐藏。出图时按项目在 S3 选定的风格找到对应工作流（01/02/03/04/06，05 隐藏），逐格提交「触发词 + 纯场景描述」，不改写、不注入负面词、不注入 LoRA；尺寸统一 1024×1024。若工作流使用 CheckpointLoaderSimple，提交前会检查该 checkpoint 是否已安装。对白生成暂不支持，以后可作为独立模块恢复。
 

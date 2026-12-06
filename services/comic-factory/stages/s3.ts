@@ -76,5 +76,13 @@ export function createS3Engine(llm: LLMProvider) {
         prompts, model, provider: llm.id, usage, durationMs: Date.now() - started,
       }
     },
+    /** Rebuild English fields from an edited Chinese description (one panel). */
+    async translate(chinesePrompt: string, style: ArtisticStyle, model: string, signal?: AbortSignal) {
+      const started = Date.now()
+      const { provider, usage } = asPromptProvider(llm, signal)
+      const engine = createPromptEngine(provider)
+      const prompt = await engine.toEnglish(chinesePrompt, style, model)
+      return { prompt, usage, durationMs: Date.now() - started }
+    },
   }
 }

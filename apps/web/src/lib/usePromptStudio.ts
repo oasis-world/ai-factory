@@ -28,7 +28,7 @@ export function usePromptStudio() {
       .then((list) => {
         if (!active) return
         setModels(list)
-        setModel(list.find((name) => name.startsWith('qwen3:8b')) ?? list[0] ?? '')
+        setModel(list.find((name) => name.startsWith('qwen4:35b')) ?? list[0] ?? '')
       })
       .catch((cause: unknown) => {
         if (active) setError(toMessage(cause))

@@ -37,7 +37,7 @@ export function ComicPages({
   // Approving the only page opens S3 when this card is enlarged.
   const approve = (pageId: string) => {
     onApprove(pageId)
-    if (cardFocus.focusedId === 'pages') cardFocus.focus('prompts')
+    if (cardFocus.focusedId === 'pages') cardFocus.advanceTo('prompts')
   }
 
   const run = (again: boolean) => {

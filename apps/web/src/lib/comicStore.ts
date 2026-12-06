@@ -50,6 +50,8 @@ export interface ComicPanelPrompt {
   details: string[]
   negativePrompt: string
   englishPrompt: string
+  /** Chinese counterpart of englishPrompt; absent on prompts saved before bilingual support. */
+  chinesePrompt?: string
   status: 'review' | 'approved'
   version: number
   createdAt: number

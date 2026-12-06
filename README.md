@@ -49,7 +49,7 @@ npm run build   # tsc + vite build
 npm run lint    # ESLint
 ```
 
-Open the dev URL to see the factory map. Click **AI Factory Manager** for the task prototype, or **Comic Factory** for the S1–S5 pipeline. For local generation, keep `ollama serve` running; the dev server proxies `/ollama` to `127.0.0.1:11434`. Three local models are detected automatically (`qwen3:8b`, `qwen3:14b`, `qwen3.8:latest`). For cloud generation, switch to **Gemma 4** and enter a Gemini API key in the UI (self-hosted prototype stores it locally; production must keep it server-side).
+Open the dev URL to see the factory map. Click **AI Factory Manager** for the task prototype, or **Comic Factory** for the S1–S5 pipeline. For local generation, keep `ollama serve` running; the dev server proxies `/ollama` to `127.0.0.1:11434`. Local models are detected automatically (`qwen4:35b`, `qwen3:8b`, `qwen3:14b`, `qwen3.8:latest`), with `qwen4:35b` selected by default. For cloud generation, switch to **Gemma 4** and enter a Gemini API key in the UI (self-hosted prototype stores it locally; production must keep it server-side).
 
 Comic Factory S1: create a project with a title and a short idea, then generate one ~240-character Chinese story that fits a single comic page (3–4 panels, complete beginning-to-end beat). The old outline and prose cards are merged into one "本页故事" card. Approve / edit / rewrite the story; only the approved text feeds S2. One-click copy, a progress bar with a time estimate from recent calls, and a local call log are included. Gemma 4's `<thought>` blocks are stripped locally (we do not send `reasoning_effort` — Gemini rejects it with HTTP 400).
 

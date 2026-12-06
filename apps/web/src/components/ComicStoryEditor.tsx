@@ -45,7 +45,7 @@ export function ComicStoryEditor({
   // enlarged, so the flow keeps moving instead of stalling on a centred card.
   const approve = (id: string) => {
     onApprove(id)
-    if (cardFocus.focusedId === 'story') cardFocus.focus('pages')
+    if (cardFocus.focusedId === 'story') cardFocus.advanceTo('pages')
   }
 
   const copyIdea = async () => {

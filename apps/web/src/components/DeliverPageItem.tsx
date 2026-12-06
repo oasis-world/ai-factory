@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react'
-import { composePage, isComposedFresh } from '../lib/comicDeliver'
-import type {
-  ComicComposedPage, ComicPage, ComicProject,
-} from '../lib/comicStore'
-import { ImageLightbox } from './ImageLightbox'
+import { useState } from 'react'
+import { isComposedFresh } from '../lib/comicDeliver'
+import type { ComicComposedPage, ComicPage, ComicProject } from '../lib/comicStore'
 import { ItemHead } from './ItemHead'
+import { PagePreview } from './PagePreview'
 
 interface Props {
   project: ComicProject
@@ -15,45 +13,6 @@ interface Props {
   busy: boolean
   onCompose: () => void
   onApprove: () => void
-}
-
-function PagePreview({ project, page, composed }: {
-  project: ComicProject
-  page: ComicPage
-  composed?: ComicComposedPage
-}) {
-  const [url, setUrl] = useState('')
-  const [preview, setPreview] = useState(false)
-  useEffect(() => {
-    let cancelled = false
-    const task = composed && isComposedFresh(project, composed)
-      ? composePage(project, page, 420)
-      : Promise.resolve({ dataUrl: '' })
-    void task
-      .then((result) => { if (!cancelled) setUrl(result.dataUrl) })
-      .catch(() => { if (!cancelled) setUrl('') })
-    return () => { cancelled = true }
-  }, [project, page, composed])
-  return url ? (
-    <>
-      <button
-        type="button"
-        className="deliver-page-zoom"
-        title="点击放大查看这一页"
-        aria-label={`放大第 ${page.index} 页`}
-        onClick={() => setPreview(true)}
-      >
-        <img className="deliver-page-image" src={url} alt={`第 ${page.index} 页合成预览`} />
-      </button>
-      {preview && (
-        <ImageLightbox
-          url={url}
-          alt={`第 ${page.index} 页合成预览`}
-          onClose={() => setPreview(false)}
-        />
-      )}
-    </>
-  ) : <div className="deliver-page-empty">尚未生成预览</div>
 }
 
 /** One S5 page item: standard collapsible head plus composed-page preview. */

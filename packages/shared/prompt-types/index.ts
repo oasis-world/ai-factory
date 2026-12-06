@@ -79,6 +79,8 @@ export interface ImagePrompt {
   lighting: string
   colorPalette: string
   details: string[]
+  /** Faithful Chinese description of the same scene, for bilingual review. */
+  chinesePrompt?: string
   negativePrompt: string
   /** Selected preset id, carried through so the composer can apply style anchors. */
   styleId?: ArtisticStyle

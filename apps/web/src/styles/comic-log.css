@@ -22,7 +22,9 @@
 .comic-modal {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  /* Dialogs must stay above the enlarged focused card (90) and the lightbox
+     (100); otherwise the model picker opens behind a centred card. */
+  z-index: 120;
   background: rgba(20, 28, 26, 0.35);
   display: flex;
   align-items: center;

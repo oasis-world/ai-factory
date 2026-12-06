@@ -1,20 +1,25 @@
 import type { ComicProject } from '../lib/comicStore'
 import { useCardFocus } from './CardFocus'
+import { PagePreview } from './PagePreview'
 
 interface Props {
   project: ComicProject
   onCreatePage: () => void
 }
 
-/** Second card: confirms the project and starts the first page when none exists. */
+/** Second card: project details, the current page thumbnail and page creation. */
 export function ComicProjectOverview({ project, onCreatePage }: Props) {
   const cardFocus = useCardFocus()
   const pages = project.pages.length
-  // When this card is enlarged, jump straight to the story card after starting
-  // a page. Future "create next page" buttons can reuse this handler.
+  const lastPage = project.pages[pages - 1]
+  const composed = lastPage
+    ? project.composed.find((item) => item.pageId === lastPage.id)
+    : undefined
+  // Starting a page while enlarged glides into the story card so the flow
+  // keeps moving instead of stalling on a centred overview card.
   const createPage = () => {
     onCreatePage()
-    if (cardFocus.focusedId === 'overview') cardFocus.focus('story')
+    if (cardFocus.focusedId === 'overview') cardFocus.advanceTo('story')
   }
   return (
     <div className="project-overview">
@@ -26,17 +31,21 @@ export function ComicProjectOverview({ project, onCreatePage }: Props) {
         <span className="overview-key">漫画故事</span>
         <p className="overview-value">{project.outline}</p>
       </div>
-      <div className="overview-row">
-        <span className="overview-key">已创建页数</span>
-        <strong className="overview-value strong">{pages} 页</strong>
-      </div>
-      {pages === 0 ? (
-        <div className="overview-action">
-          <button type="button" className="btn" onClick={createPage}>创建第一页</button>
+      {lastPage && (
+        <div className="overview-page-preview">
+          <PagePreview
+            project={project}
+            page={lastPage}
+            composed={composed}
+            pageBadge={lastPage.index}
+          />
         </div>
-      ) : (
-        <p className="deliver-note">已创建 {pages} 页，继续完善本页故事即可。</p>
       )}
+      <div className="overview-action">
+        <button type="button" className="btn" onClick={createPage}>
+          {pages === 0 ? '创建第一页' : '创建下一页'}
+        </button>
+      </div>
     </div>
   )
 }

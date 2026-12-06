@@ -33,6 +33,38 @@
 .overview-value { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text); }
 .overview-value.strong { font-size: 15px; font-weight: 700; }
 .overview-action { display: flex; justify-content: center; margin-top: 4px; }
+.overview-page-preview {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.overview-page-preview .deliver-page-image { border: 0; }
+/* Three thumbnails could sit side by side at this size. */
+.overview-page-preview .deliver-page-zoom {
+  position: relative;
+  width: calc((100% - 20px) / 3);
+  max-width: none;
+  margin-top: 0;
+}
+/* The enlarged card is wider, so five thumbnails fit on one row there. */
+.pipeline-card.is-focused .overview-page-preview .deliver-page-zoom {
+  width: calc((100% - 40px) / 5);
+}
+.page-thumb-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
 
 .task-meta.story-line {
   display: block;

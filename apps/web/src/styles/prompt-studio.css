@@ -32,6 +32,14 @@
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
+/* Native selects put their arrow flush against the border; draw our own so it
+   sits as far from the right edge as the text does from the left edge. */
+.field-label select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 36px;
+  background: #fbfcfc var(--select-arrow) no-repeat right 12px center;
+}
 .field-label select:focus,
 .field-label input:focus,
 .field-label textarea:focus,
