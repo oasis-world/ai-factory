@@ -64,7 +64,7 @@ export function ComicDeliver({
         <p className="comic-warning">
           {pages.length === 0
             ? '还没有分页，请先完成 S2 分页分格。'
-            : '还没有全部通过，请在06卡片里通过全部图片'}
+            : '还没有全部通过，请在05，06卡片里完成。'}
         </p>
       )}
 

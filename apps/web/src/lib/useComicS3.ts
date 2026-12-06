@@ -48,7 +48,9 @@ export function useComicS3(base: S3Base) {
       setError(toMessage(cause), 'prompts')
       return
     }
-    const signal = beginRun(operation, providerId, label, 'prompts')
+    const signal = beginRun(operation, providerId, label, 'prompts', {
+      projectId: project.id, detail: JSON.stringify({ panelId: panelId ?? '' }),
+    })
     // Claim the progress bar up front: for a single panel the per-panel
     // callback only fires when the call finishes, which would be too late.
     setProgress({ done: 0, total: panels.length, panelId })

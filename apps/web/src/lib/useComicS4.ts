@@ -7,12 +7,13 @@ import {
 import { validateCheckpoint } from './comfyValidate'
 import { forceImageSize, randomizeSeeds, wait } from './comfyRender'
 import { cacheImages } from './imageCache'
+import { patchJob } from './comicJobs'
 import type { ComfyApiGraph } from './comfyTypes'
 import {
   newId, type ComicProject, type ComicRenderImage, type ComicRenderImageRef,
 } from './comicStore'
 import type { ComicLogEntry } from './useComicLog'
-import type { ComicScope } from './useComicRun'
+import type { ComicScope, RunMeta } from './useComicRun'
 import { useComfyWorkflows } from './useComfyWorkflows'
 import { pickPositiveSlot } from './comfyWorkflowLibrary'
 import { convertWorkflow } from './workflowConvert'
@@ -23,7 +24,9 @@ interface S4Base {
   beginRun: (
     operation: ComicLogEntry['operation'], providerId: string,
     label: string, scope: ComicScope,
+    meta?: RunMeta,
   ) => AbortSignal
+  activeJobId: { current: string | null }
   setBusy: (value: boolean) => void
   setError: (message: string, scope: ComicScope) => void
   addLog: (entry: Omit<ComicLogEntry, 'id' | 'at'>) => void
@@ -99,6 +102,11 @@ export function useComicS4(base: S4Base) {
     const signal = base.beginRun(
       operation, 'comfyui',
       options.panelId ? '正在重新生成该格图片…' : '正在逐格出图…', 'images',
+      {
+        projectId: project.id, kind: 'comfy',
+        detail: JSON.stringify({ panelId: options.panelId ?? '' }),
+        workflowName: workflowFile,
+      },
     )
     const closeWatch = watchProgress(clientId.current, (event) => {
       if (event.promptId !== activePromptId.current) return
@@ -132,6 +140,13 @@ export function useComicS4(base: S4Base) {
         const panelStarted = Date.now()
         const promptId = await submitPrompt(graph, clientId.current, signal)
         activePromptId.current = promptId
+        // Persist the id before polling: a reload mid-render can then pick the
+        // finished image up from ComfyUI history instead of re-generating it.
+        if (base.activeJobId.current) {
+          patchJob(base.activeJobId.current, {
+            promptId, panelId: prompt.panelId, promptText: prompt.englishPrompt,
+          })
+        }
         let images: ComicRenderImageRef[] = []
         const deadline = Date.now() + 10 * 60 * 1000
         while (Date.now() < deadline && !signal.aborted) {

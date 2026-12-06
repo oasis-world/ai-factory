@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { loadProjects, newId, saveProjects, type ComicProject } from './comicStore'
+import { clearJobs } from './comicJobs'
 
 /** Project list, selection and persistence shared by every Comic Factory stage. */
 export function useComicProjects() {
@@ -28,6 +29,7 @@ export function useComicProjects() {
 
   const deleteProject = useCallback((id: string) => {
     update(projects.filter((project) => project.id !== id))
+    clearJobs(id)
     setSelectedId(null)
   }, [projects, update])
 

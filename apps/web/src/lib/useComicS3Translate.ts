@@ -34,7 +34,9 @@ export function useComicS3Translate(base: S3Base) {
       return
     }
     const style = project.style ?? 'western-comic'
-    const signal = beginRun('s3-regenerate', providerId, '正在根据中文重新生成英文…', 'prompts')
+    const signal = beginRun('s3-regenerate', providerId, '正在根据中文重新生成英文…', 'prompts', {
+      projectId, detail: JSON.stringify({ promptId }),
+    })
     void (async () => {
       try {
         const { prompt, usage, durationMs } = await engine.translate(

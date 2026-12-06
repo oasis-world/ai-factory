@@ -14,7 +14,6 @@ interface CardProps {
   step: number
   title: string
   hint: string
-  badge?: string
   expanded: boolean
   onToggle: () => void
   children: ReactNode
@@ -22,7 +21,7 @@ interface CardProps {
 
 /** Collapsible stage card that slides to the viewport center when enlarged. */
 export function PipelineCard({
-  cardId, step, title, hint, badge, expanded, onToggle, children,
+  cardId, step, title, hint, expanded, onToggle, children,
 }: CardProps) {
   const focus = useCardFocus()
   const cardRef = useRef<HTMLElement>(null)
@@ -153,10 +152,7 @@ export function PipelineCard({
         >
           <span className="pipeline-step">{String(step).padStart(2, '0')}</span>
           <span className="pipeline-card-titles">
-            <span className="pipeline-card-title">
-              {title}
-              {badge && <span className="pipeline-badge">{badge}</span>}
-            </span>
+            <span className="pipeline-card-title">{title}</span>
             {cardIndex > 1 && focus.pageLabel ? (
               <span className="pipeline-page-label">{focus.pageLabel}</span>
             ) : (

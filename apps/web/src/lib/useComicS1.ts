@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react'
 import { newId, type ComicProject, type ComicSegment } from './comicStore'
+import { useComicJobRecovery } from './useComicJobRecovery'
+import { useComicJobResume } from './useComicJobResume'
 import { useComicPageSwitch } from './useComicPageSwitch'
 import { useComicProjects } from './useComicProjects'
 import { useComicProvider } from './useComicProvider'
-import { useComicLog } from './useComicLog'
+import { useComicLog, type ComicLogEntry } from './useComicLog'
 import { useComicSegmentActions } from './useComicSegmentActions'
 import { useComicRun, type ComicScope } from './useComicRun'
 import { useComicS2 } from './useComicS2'
@@ -17,7 +19,7 @@ function toMessage(cause: unknown): string { return cause instanceof Error ? cau
 export function useComicS1() {
   const pm = useComicProvider()
   const logger = useComicLog()
-  const { add: addLog, logs, clear: clearLogs } = logger
+  const { add: addLogRaw, logs, clear: clearLogs } = logger
   const { provider: getProvider, model } = pm
   const {
     projects, selectedId, setSelectedId, update,
@@ -28,9 +30,16 @@ export function useComicS1() {
   const [errors, setErrors] = useState<Partial<Record<ComicScope, string>>>({})
   // Only one error is shown at a time, in the card that triggered it.
   const setError = useCallback((message: string, scope: ComicScope) => setErrors(message ? { [scope]: message } : {}), [])
-  const { runId, estimateMs, operationLabel, operation, beginRun, stop, makeEngine } = useComicRun({
-    logs, getProvider, model, setBusy, setError,
-  })
+  const {
+    runId, estimateMs, operationLabel, operation, beginRun, stop, makeEngine,
+    finishJob, activeJobId,
+  } = useComicRun({ logs, getProvider, model, setBusy, setError })
+  // A logged outcome closes the persisted job; a reload before this point keeps
+  // it on disk so the interrupted generation can be recovered.
+  const addLog = useCallback((entry: Omit<ComicLogEntry, 'id' | 'at'>) => {
+    addLogRaw(entry)
+    finishJob()
+  }, [addLogRaw, finishJob])
 
   // No implicit selection: the overview card only appears after an explicit click.
   const selected = projects.find((p) => p.id === selectedId) ?? null
@@ -47,7 +56,9 @@ export function useComicS1() {
     const providerId = pm.providerKind === 'cloud' ? 'google' : 'ollama'
     const engine = makeEngine('story')
     if (!engine) return
-    const signal = beginRun('s1-expand', providerId, '正在创作本页故事…', 'story')
+    const signal = beginRun('s1-expand', providerId, '正在创作本页故事…', 'story', {
+      projectId: project.id,
+    })
     const idea = (project.pageIdea ?? '').trim()
     const inputChars = project.title.length + idea.length
     try {
@@ -88,7 +99,9 @@ export function useComicS1() {
     const providerId = pm.providerKind === 'cloud' ? 'google' : 'ollama'
     const engine = makeEngine('story')
     if (!engine) return
-    const signal = beginRun('s1-regenerate', providerId, '正在重写本页故事…', 'story')
+    const signal = beginRun('s1-regenerate', providerId, '正在重写本页故事…', 'story', {
+      projectId: project.id, detail: JSON.stringify({ segmentId }),
+    })
     setRegeneratingId(segmentId)
     const idea = (project.pageIdea ?? '').trim()
     const inputChars = project.title.length + idea.length
@@ -141,12 +154,24 @@ export function useComicS1() {
     approveSegment, editSegment, removeSegment,
     logs, clearLogs, runId, estimateMs, operationLabel, operation,
     getProvider: pm.provider, setBusy, setError, addLog, beginRun, stop, model, update,
+    activeJobId,
   }
+  const s2 = useComicS2(base)
+  const s3 = useComicS3(base)
+  const s4 = useComicS4(base)
+  const deliver = useComicDeliver(base)
+  const recovery = useComicJobRecovery({ projects, update })
+
+  const resumeJob = useComicJobResume({
+    projects, setSelectedId, generate, regenerateStory, s2, s3, s4,
+    dismissJob: recovery.dismissJob,
+  })
+
   return {
-    ...base,
-    ...useComicS2(base),
-    ...useComicS3(base),
-    ...useComicS4(base),
-    ...useComicDeliver(base),
+    ...base, ...s2, ...s3, ...s4, ...deliver,
+    pendingJobs: recovery.pendingJobs,
+    recovering: recovery.recovering,
+    dismissJob: recovery.dismissJob,
+    resumeJob,
   }
 }

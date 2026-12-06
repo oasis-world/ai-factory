@@ -6,7 +6,7 @@ import {
   type ComicPage, type ComicPanel, type ComicProject, type PanelShape,
 } from './comicStore'
 import type { ComicLogEntry } from './useComicLog'
-import type { ComicScope } from './useComicRun'
+import type { ComicScope, RunMeta } from './useComicRun'
 
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -19,7 +19,10 @@ export interface S2Base {
   getProvider: () => LLMProvider
   model: string
   providerKind: 'local' | 'cloud'
-  beginRun: (operation: ComicLogEntry['operation'], providerId: string, label: string, scope: ComicScope) => AbortSignal
+  beginRun: (
+    operation: ComicLogEntry['operation'], providerId: string,
+    label: string, scope: ComicScope, meta?: RunMeta,
+  ) => AbortSignal
   setBusy: (value: boolean) => void
   setError: (message: string, scope: ComicScope) => void
   stop: () => void
@@ -59,7 +62,9 @@ export function useComicS2(base: S2Base) {
       setError(toMessage(cause), 'pages')
       return
     }
-    const signal = beginRun(operation, providerId, label, 'pages')
+    const signal = beginRun(operation, providerId, label, 'pages', {
+      projectId: project.id, detail: JSON.stringify({ layout }),
+    })
     const inputChars = novel.length
     try {
       const result = await engine.paginate({

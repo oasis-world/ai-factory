@@ -72,7 +72,6 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
           cardId="story"
           step={3}
           title="本页故事"
-          badge="S1"
           hint={`${storyReady ? '已通过' : '待审核'} · 约 240 字 · 一页 3～4 格`}
           expanded={open('story')}
           onToggle={() => toggle('story')}
@@ -105,7 +104,6 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
           cardId="pages"
           step={4}
           title="分页分格"
-          badge="S2"
           hint={`一页 · 选版式后生成 · 已通过 ${pageApproved}/${pageTotal} 页`}
           expanded={open('pages')}
           onToggle={() => toggle('pages')}
@@ -135,7 +133,6 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
           cardId="prompts"
           step={5}
           title="分镜提示词"
-          badge="S3"
           hint={`已通过 ${promptApproved}/${promptTotal} 格 · 复用 Prompt Engine`}
           expanded={open('prompts')}
           onToggle={() => toggle('prompts')}
