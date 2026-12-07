@@ -1,7 +1,7 @@
 import { imageUrl } from './comfyClient'
 import type { ComfyOutputImage } from './comfyTypes'
+import { readJson, STORAGE_KEYS, writeJson } from './storage'
 
-const KEY = 'ai-factory-comic-image-cache-v1'
 const MAX_ENTRIES = 40
 const MAX_EDGE = 720
 
@@ -11,18 +11,14 @@ let memory: Cache | null = null
 
 function read(): Cache {
   if (memory) return memory
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(KEY) || '{}')
-    memory = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Cache : {}
-  } catch {
-    memory = {}
-  }
+  const parsed = readJson<unknown>(STORAGE_KEYS.imageCache, {})
+  memory = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Cache : {}
   return memory
 }
 
 function write(cache: Cache): void {
   memory = cache
-  try { localStorage.setItem(KEY, JSON.stringify(cache)) } catch { /* quota exceeded */ }
+  writeJson(STORAGE_KEYS.imageCache, cache)
 }
 
 /** Stable identity for one ComfyUI output file. */

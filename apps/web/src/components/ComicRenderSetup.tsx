@@ -48,7 +48,7 @@ export function ComicRenderSetup({ comfy }: { comfy: ComfyWorkflows }) {
           </select>
         </label>
         <p className="render-meta">
-          <em>此处仅供测试：手动选择工作流后，出图会临时改用所选工作流；留空时仍按 06 卡片的画面风格自动匹配对应工作流。尺寸统一固定为 1024×1024。</em>
+          <em>此处仅供测试：手动选择工作流后，出图会临时改用所选工作流；留空时仍按 06 卡片的画面风格自动匹配对应工作流。整页出图固定为 1024×1024。</em>
         </p>
       </RenderSection>
     </>

@@ -3,8 +3,8 @@ import type {
   ComicComposedPage, ComicPage, ComicProject, ComicRenderImage,
 } from './comicStore'
 
-/** Long side of one panel cell; the page grows from the grid, never cropped. */
-export const EXPORT_CELL = 1200
+/** Every composed page is this fixed square, so exports are always uniform. */
+export const COMPOSE_SIZE = 1236
 
 interface Grid { cols: number; rows: number }
 
@@ -51,6 +51,20 @@ export function isComposedFresh(project: ComicProject, item: ComicComposedPage):
   })
 }
 
+/**
+ * A page can be exported from an approved whole-page render, a fresh composed
+ * page, or (legacy pages) every panel having an approved image.
+ */
+export function pageExportable(project: ComicProject, page: ComicPage): boolean {
+  if (page.status === 'approved' && project.images.some((image) => image.scope === 'page'
+    && image.panelId === page.id && image.status === 'approved' && image.images[0])) return true
+  if ((project.composed ?? []).some((entry) =>
+    entry.pageId === page.id && entry.status === 'approved' && isComposedFresh(project, entry))) {
+    return true
+  }
+  return pageReadiness(project, page).ready
+}
+
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
@@ -60,18 +74,22 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   })
 }
 
-/** Fit the whole image inside its cell with white letterboxing — never crop. */
-function drawContain(
+/** Fill the whole cell with the image, centre-cropping the overflow. */
+function drawCover(
   context: CanvasRenderingContext2D, image: HTMLImageElement,
   x: number, y: number, width: number, height: number,
-): { x: number; y: number; width: number; height: number } {
-  const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight)
+): void {
+  const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight)
   const drawWidth = image.naturalWidth * scale
   const drawHeight = image.naturalHeight * scale
-  const left = x + (width - drawWidth) / 2
-  const top = y + (height - drawHeight) / 2
-  context.drawImage(image, left, top, drawWidth, drawHeight)
-  return { x: left, y: top, width: drawWidth, height: drawHeight }
+  context.save()
+  context.beginPath()
+  context.rect(x, y, width, height)
+  context.clip()
+  context.drawImage(
+    image, x + (width - drawWidth) / 2, y + (height - drawHeight) / 2, drawWidth, drawHeight,
+  )
+  context.restore()
 }
 
 function toBytes(dataUrl: string): Uint8Array {
@@ -90,12 +108,13 @@ export interface ComposedImage {
 }
 
 /**
- * Draw one page from its approved panel images. Cells are uniform and sized to
- * the largest source image, so square panels produce a big square page of four
- * complete square panels separated by white gutters.
+ * Draw one page from its approved panel images on a fixed square canvas.
+ * The S2 layout decides the grid; every panel gets a black comic frame with a
+ * white gutter. Square cells (1 panel, 2×2) show the whole image, while the
+ * wide cells of 2 / 3 stacked panels are filled by centre-cropping the art.
  */
 export async function composePage(
-  project: ComicProject, page: ComicPage, cellSize: number,
+  project: Pick<ComicProject, 'images'>, page: ComicPage, size = COMPOSE_SIZE,
 ): Promise<ComposedImage> {
   const sources: HTMLImageElement[] = []
   for (const panel of page.panels) {
@@ -105,31 +124,46 @@ export async function composePage(
     sources.push(await loadImage(imageUrl(image.images[0])))
   }
   const { cols, rows } = pageGrid(page.layout, sources.length)
-  const maxWidth = Math.max(1, ...sources.map((image) => image.naturalWidth))
-  const maxHeight = Math.max(1, ...sources.map((image) => image.naturalHeight))
-  const scale = cellSize / Math.max(maxWidth, maxHeight)
-  const cellWidth = Math.max(1, Math.round(maxWidth * scale))
-  const cellHeight = Math.max(1, Math.round(maxHeight * scale))
-  const gutter = Math.max(2, Math.round(cellSize * 0.015))
-  const width = cols * cellWidth + (cols + 1) * gutter
-  const height = rows * cellHeight + (rows + 1) * gutter
+  const margin = Math.round(size * 0.025)
+  const gutter = Math.max(2, Math.round(size * 0.014))
+  const border = Math.max(2, Math.round(size * 0.005))
+  const inner = size - margin * 2
+  const cellWidth = (inner - gutter * (cols - 1)) / cols
+  const cellHeight = (inner - gutter * (rows - 1)) / rows
 
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
+  canvas.width = size
+  canvas.height = size
   const context = canvas.getContext('2d')
   if (!context) throw new Error('当前浏览器不支持 Canvas，无法合成漫画页。')
   context.fillStyle = '#ffffff'
-  context.fillRect(0, 0, width, height)
-  context.strokeStyle = '#d8d8d8'
-  context.lineWidth = Math.max(1, Math.round(cellSize * 0.0012))
+  context.fillRect(0, 0, size, size)
   sources.forEach((source, index) => {
-    const x = gutter + (index % cols) * (cellWidth + gutter)
-    const y = gutter + Math.floor(index / cols) * (cellHeight + gutter)
-    const drawn = drawContain(context, source, x, y, cellWidth, cellHeight)
-    context.strokeRect(drawn.x, drawn.y, drawn.width, drawn.height)
+    const x = margin + (index % cols) * (cellWidth + gutter)
+    const y = margin + Math.floor(index / cols) * (cellHeight + gutter)
+    drawCover(context, source, x, y, cellWidth, cellHeight)
+    context.strokeStyle = '#111111'
+    context.lineWidth = border
+    context.strokeRect(x + border / 2, y + border / 2, cellWidth - border, cellHeight - border)
   })
   const dataUrl = canvas.toDataURL('image/jpeg', 0.92)
   const pngDataUrl = canvas.toDataURL('image/png')
-  return { dataUrl, jpeg: toBytes(dataUrl), png: toBytes(pngDataUrl), width, height }
+  return { dataUrl, jpeg: toBytes(dataUrl), png: toBytes(pngDataUrl), width: size, height: size }
+}
+
+/** Wrap a whole-page model render into the byte bundle used by the exporters. */
+export async function loadPageImage(url: string): Promise<ComposedImage> {
+  const image = await loadImage(url)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, image.naturalWidth)
+  canvas.height = Math.max(1, image.naturalHeight)
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('当前浏览器不支持 Canvas，无法导出漫画页。')
+  context.drawImage(image, 0, 0)
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.92)
+  const pngDataUrl = canvas.toDataURL('image/png')
+  return {
+    dataUrl, jpeg: toBytes(dataUrl), png: toBytes(pngDataUrl),
+    width: canvas.width, height: canvas.height,
+  }
 }

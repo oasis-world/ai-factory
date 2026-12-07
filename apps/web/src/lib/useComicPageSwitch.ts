@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { isComposedFresh } from './comicDeliver'
-import { currentPageIndex, type ComicPageSnapshot, type ComicProject } from './comicStore'
+import { currentPageIndex, approvedPageRender, type ComicPageSnapshot, type ComicProject } from './comicStore'
 
 type Update = (next: ComicProject[]) => void
 
@@ -30,6 +30,8 @@ function hasPageContent(project: ComicProject): boolean {
 }
 
 function pageIsComplete(project: ComicProject): boolean {
+  const page = project.pages[project.pages.length - 1]
+  if (page && approvedPageRender(project, page)) return true
   return project.composed.some((entry) =>
     entry.status === 'approved' && isComposedFresh(project, entry))
 }

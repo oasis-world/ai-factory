@@ -145,7 +145,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pipeline-chevron, .pipeline-card-fold, .pipeline-card-content { transition: none; }
   .pipeline-card,
-  .comic-shell.has-focused-card > .page-head { transition: none; }
+  .comic-creator.has-focused-card > .page-head { transition: none; }
 }
 @media (hover: none), (pointer: coarse) {
   .pipeline-card:hover { box-shadow: var(--shadow); }

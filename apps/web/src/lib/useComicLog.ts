@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
+import { readJson, STORAGE_KEYS, writeJson } from './storage'
 
-const STORAGE_KEY = 'ai-factory-comic-log-v1'
 const MAX_ENTRIES = 200
 
 export interface ComicLogEntry {
@@ -24,17 +24,12 @@ export interface ComicLogEntry {
 }
 
 function loadLogs(): ComicLogEntry[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    const parsed: unknown = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? (parsed as ComicLogEntry[]) : []
-  } catch {
-    return []
-  }
+  const parsed = readJson<unknown>(STORAGE_KEYS.logs, [])
+  return Array.isArray(parsed) ? (parsed as ComicLogEntry[]) : []
 }
 
 function saveLogs(logs: ComicLogEntry[]): void {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(logs)) } catch { /* ignore */ }
+  writeJson(STORAGE_KEYS.logs, logs)
 }
 
 /** Local-only telemetry for every model call made by Comic Factory. */

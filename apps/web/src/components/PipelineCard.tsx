@@ -34,8 +34,6 @@ export function PipelineCard({
   const leaving = motion?.from === cardId
   const entering = motion?.to === cardId && focused
   const direction = motion?.direction ?? 0
-  // The export card keeps its normal grid-column width when enlarged.
-  const focusWidth = cardId === 'deliver' ? '100%' : undefined
   const cardIndex = focus.visibleIds.indexOf(cardId)
   const classes = [
     'pipeline-card',
@@ -82,7 +80,7 @@ export function PipelineCard({
     element.style.transition = 'none'
     element.style.animation = 'none'
     element.style.transform = ''
-    const next = enlargedTransform(element, focusWidth)
+    const next = enlargedTransform(element)
     element.style.transition = previousTransition
     element.style.animation = previousAnimation
     lastCenter.current = { x: next.x, y: next.y }
@@ -128,7 +126,7 @@ export function PipelineCard({
       if (!current) return
       const previousTransition = current.style.transition
       current.style.transition = 'none'
-      const next = enlargedTransform(current, focusWidth)
+      const next = enlargedTransform(current)
       lastCenter.current = { x: next.x, y: next.y }
       current.style.transform = `translate(${next.x}px, ${next.y}px)`
       void current.offsetHeight

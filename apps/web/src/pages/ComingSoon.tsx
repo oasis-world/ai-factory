@@ -1,7 +1,7 @@
 import { getModule } from '../lib/modules'
 import { Icon } from '../components/Icon'
 import { RouteLink } from '../components/RouteLink'
-import '../styles/home.css'
+import '../styles/legacy-home.css'
 
 export default function ComingSoon({ id }: { id: string }) {
   const module = getModule(id)

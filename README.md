@@ -29,7 +29,7 @@ flowchart TD
 - ✍️ **Prompt Engine** — a hidden internal service (the Prompt Studio card is no longer on the home page). It provides provider-agnostic LLM calls for Comic Factory S1 (outline polish, Chinese prose) and later game/video prompt work. Cloud Gemma 4 and local Ollama plug into the same contract.
 - 🎮 **Game Factory** — SpriteKiln: character sprites, tiles, UI and animation frames for games.
 - 🎬 **Video Factory** — FlixML / Spool: short dramas, ads and promotional video.
-- 📚 **Comic Factory** — our own self-designed pipeline, independent of third-party GPL code. S1–S5 are implemented: Chinese outline → prose → pagination → image prompts → ComfyUI panel images → page composition and whole-volume export. S4 reads the text-to-image workflows saved in local ComfyUI (refresh to load) and submits each panel's structured prompt directly, with no rewrite or LoRA injection. Dialogue generation is intentionally disabled for now (no lettering stage). **S5 combines page composition and export in a single card**, producing PDF/CBZ entirely in the browser.
+- 📚 **Comic Factory** — our own self-designed pipeline, independent of third-party GPL code. S1–S4 are implemented: Chinese outline → prose → pagination → image prompts → one whole-page ComfyUI render → PDF/CBZ/PNG export. S4 reads the text-to-image workflows saved in local ComfyUI (refresh to load), assembles one square comic-page prompt from the S2 layout and the approved panel prompts, and submits it directly, with no rewrite or LoRA injection. Export is merged into the same card; there is no separate S5 card. Dialogue generation is intentionally disabled for now (no lettering stage).
 - ⚙️ **ComfyUI + MCP + Workflow Engine** — one interface for model calls and workflow execution, with a shared queue, task state, and automatic error retry. New models/workflows plug in per production line.
 - 🗂️ **Unified Asset Library** — one home for all outputs: asset management, version control, quality review, metadata and export.
 
@@ -49,13 +49,15 @@ npm run build   # tsc + vite build
 npm run lint    # ESLint
 ```
 
-Open the dev URL to see the factory map. Click **AI Factory Manager** for the task prototype, or **Comic Factory** for the S1–S5 pipeline. For local generation, keep `ollama serve` running; the dev server proxies `/ollama` to `127.0.0.1:11434`. Local models are detected automatically (`qwen4:35b`, `qwen3:8b`, `qwen3:14b`, `qwen3.8:latest`), with `qwen4:35b` selected by default. For cloud generation, switch to **Gemma 4** and enter a Gemini API key in the UI (self-hosted prototype stores it locally; production must keep it server-side).
+Open the dev URL to see the factory map. Click **AI Factory Manager** for the task prototype, or **Comic Factory** for the S1–S4 pipeline. For local generation, keep `ollama serve` running; the dev server proxies `/ollama` to `127.0.0.1:11434`. Local models are detected automatically (`qwen4:35b`, `qwen3:8b`, `qwen3:14b`, `qwen3.8:latest`), with `qwen4:35b` selected by default. For cloud generation, switch to **Gemma 4** and enter a Gemini API key in the UI (self-hosted prototype stores it locally; production must keep it server-side).
 
 Comic Factory S1: create a project with a title and a short idea, then generate one ~240-character Chinese story that fits a single comic page (3–4 panels, complete beginning-to-end beat). The old outline and prose cards are merged into one "本页故事" card. Approve / edit / rewrite the story; only the approved text feeds S2. One-click copy, a progress bar with a time estimate from recent calls, and a local call log are included. Gemma 4's `<thought>` blocks are stripped locally (we do not send `reasoning_effort` — Gemini rejects it with HTTP 400).
 
 Comic Factory S2: lay the approved story out as exactly one page of strict-JSON panels (layouts single / stack2 / stack3 / grid4). The page can be re-laid-out, edited and approved; only the approved page enters S3.
 
 Comic Factory S3: feed each approved panel's note / prose into the hidden Prompt Engine to produce a structured image prompt. The S3 style dropdown offers only the five Comic Factory styles, each bound to a saved ComfyUI workflow and a LoRA trigger word. Panel prompts describe the scene only; the composer prepends the trigger word and leaves style wording and negative prompts to the workflow. Edit or copy each result, approve it or regenerate a single panel. Editing an S2 panel sends its prompt back to review; only approved prompts feed S4.
+
+Comic Factory S4: assemble one whole-page prompt from the S2 layout and the approved panel prompts (style trigger once, each panel's scene in reading order, explicit panel count and arrangement), render a single square comic page through the style's ComfyUI workflow, then review/approve it and export PDF / CBZ / PNG from the same card. The old S5 export is merged in; pages created before this change still fall back to the canvas composition.
 
 ## Repository layout
 
@@ -69,7 +71,7 @@ apps/web/                       # Vite + React web app
 services/prompt-engine/         # hidden shared prompt engine
   providers/ollama.ts           # local Ollama (image prompt + chat)
   prompts/ schemas/ composer/   # image prompt expansion assets
-services/comic-factory/         # our own S1→S6 pipeline
+services/comic-factory/         # our own S1→S4 pipeline
   providers/openai-compatible.ts # Google Gemma 4 / any OpenAI-compatible LLM
   providers/llm-as-prompt-provider.ts # LLMProvider → PromptProvider bridge
   prompts/s1.md, s2.md, outline.md # versioned, self-authored prompt templates
@@ -96,8 +98,8 @@ ARCHITECTURE.md                 # design notes and planned architecture
 - [x] Comic Factory S1: Chinese outline polish + prose segments with review gates
 - [x] Comic Factory S2: storyboard / panel splitting
 - [x] Comic Factory S3: per-panel prompts (reusing Prompt Engine)
-- [x] Comic Factory S4: ComfyUI panel generation via saved T2I workflows
-- [x] Comic Factory S5: page composition and PDF/CBZ export in one card
+- [x] Comic Factory S4: whole-page ComfyUI generation via saved T2I workflows
+- [x] Comic Factory S5: PDF/CBZ/PNG export merged into the S4 card
 - [ ] ComfyUI hand-off: submit the final prompt to the MiniMax H3 Image workflow
 - [ ] Workflow Engine: unified queue, run state, retry and ComfyUI/MCP adapters
 - [ ] Unified Asset Library: versions, QA, metadata, export

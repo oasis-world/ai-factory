@@ -18,8 +18,7 @@ interface Props {
     regenerateEnglishFromChinese: (projectId: string, promptId: string) => void
   }
   s4: {
-    renderAll: (project: ComicProject, force?: boolean) => void
-    renderPanel: (project: ComicProject, panelId: string) => void
+    renderPage: (project: ComicProject) => void
   }
   dismissJob: (id: string) => void
 }
@@ -49,11 +48,8 @@ export function useComicJobResume({
         if (detail.promptId) void s3.regenerateEnglishFromChinese(project.id, detail.promptId)
         else void s3.regeneratePrompt(project, detail.panelId ?? '', style)
         break
-      case 's4-render': void s4.renderAll(project); break
-      case 's4-regenerate':
-        if (detail.panelId) void s4.renderPanel(project, detail.panelId)
-        else void s4.renderAll(project)
-        break
+      case 's4-render':
+      case 's4-regenerate': void s4.renderPage(project); break
       default: break
     }
     dismissJob(job.id)

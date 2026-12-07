@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { composePage, isComposedFresh } from '../lib/comicDeliver'
-import type { ComicComposedPage, ComicPage, ComicProject } from '../lib/comicStore'
+import { imageUrl } from '../lib/comfyClient'
+import { getCachedImage } from '../lib/imageCache'
+import {
+  approvedPageRender, type ComicComposedPage, type ComicPage, type ComicProject,
+} from '../lib/comicStore'
 import { ImageLightbox } from './ImageLightbox'
 
 interface Props {
@@ -60,9 +64,15 @@ export function PagePreview({
   const [preview, setPreview] = useState(false)
   useEffect(() => {
     let cancelled = false
-    const task = composed && isComposedFresh(project, composed)
-      ? composePage(project, page, 420)
-      : Promise.resolve({ dataUrl: '' })
+    const pageRender = approvedPageRender(project, page)
+    const ref = pageRender?.images[0]
+    // A whole-page render is already the final page; prefer its local cache.
+    const direct = ref ? (getCachedImage(ref) || imageUrl(ref)) : ''
+    const task = direct
+      ? Promise.resolve({ dataUrl: direct })
+      : composed && isComposedFresh(project, composed)
+        ? composePage(project, page, 420)
+        : Promise.resolve({ dataUrl: '' })
     void task
       .then((result) => { if (!cancelled) setUrl(result.dataUrl) })
       .catch(() => { if (!cancelled) setUrl('') })

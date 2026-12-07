@@ -4,6 +4,7 @@ import {
 } from '@comic'
 import { createOllamaChatProvider } from '@prompt-engine/providers/ollama'
 import type { LLMProvider } from '@llm'
+import { readJson, STORAGE_KEYS, writeJson } from './storage'
 
 export interface CloudConfig {
   baseUrl: string
@@ -11,7 +12,6 @@ export interface CloudConfig {
   model: string
 }
 
-const CLOUD_KEY = 'ai-factory-comic-cloud-v1'
 const DEFAULT_CLOUD: CloudConfig = {
   baseUrl: GOOGLE_OPENAI_BASE,
   apiKey: '',
@@ -19,12 +19,8 @@ const DEFAULT_CLOUD: CloudConfig = {
 }
 
 function loadCloud(): CloudConfig {
-  try {
-    const raw = localStorage.getItem(CLOUD_KEY)
-    return raw ? { ...DEFAULT_CLOUD, ...JSON.parse(raw) } : DEFAULT_CLOUD
-  } catch {
-    return DEFAULT_CLOUD
-  }
+  const saved = readJson<Partial<CloudConfig> | null>(STORAGE_KEYS.cloudConfig, null)
+  return saved ? { ...DEFAULT_CLOUD, ...saved } : DEFAULT_CLOUD
 }
 
 function toMessage(cause: unknown): string {
@@ -64,7 +60,7 @@ export function useComicProvider() {
   }, [applyModels])
 
   useEffect(() => {
-    try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud)) } catch { /* ignore */ }
+    writeJson(STORAGE_KEYS.cloudConfig, cloud)
   }, [cloud])
 
   const provider = useCallback((): LLMProvider => {

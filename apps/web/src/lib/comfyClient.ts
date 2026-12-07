@@ -134,10 +134,14 @@ export async function submitPrompt(
     error?: { message?: string }
   }
   if (data.error?.message) throw new Error(data.error.message)
+  // ComfyUI validates each output branch separately: a UI-only node (e.g.
+  // CreateBoundingBoxes' canvas state) can be reported in node_errors while
+  // the prompt is still queued because another output validated. A prompt_id
+  // means the job is really running, so only fail when none was returned.
+  if (data.prompt_id) return data.prompt_id
   const errors = Object.keys(data.node_errors ?? {})
   if (errors.length) throw new Error(`工作流节点报错：${errors.join('、')}`)
-  if (!data.prompt_id) throw new Error('ComfyUI 未返回任务 ID')
-  return data.prompt_id
+  throw new Error('ComfyUI 未返回任务 ID')
 }
 
 interface HistoryEntry {
@@ -168,6 +172,34 @@ export function imageUrl(image: ComfyOutputImage): string {
     type: image.type ?? 'output',
   })
   return `${BASE}/view?${query.toString()}`
+}
+
+/**
+ * Really stop one submitted prompt in ComfyUI. Newer servers expose an atomic
+ * `POST /api/jobs/{id}/cancel`; older ones are covered by a targeted
+ * `POST /interrupt { prompt_id }` plus `POST /queue { delete: [id] }`, which
+ * removes a still-pending prompt. The local abort alone only stops polling.
+ */
+export async function stopPrompt(promptId: string): Promise<void> {
+  const cancel = await fetch(
+    `${BASE}/api/jobs/${encodeURIComponent(promptId)}/cancel`, { method: 'POST' },
+  ).catch(() => null)
+  if (cancel?.ok) {
+    const data = await cancel.json().catch(() => null) as { cancelled?: boolean } | null
+    if (data?.cancelled) return
+  }
+  // Targeted interrupt: only stops this prompt if it is still the running one.
+  await fetch(`${BASE}/interrupt`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt_id: promptId }),
+  }).catch(() => { /* best effort */ })
+  // Always drop it from the queue as well (pending items disappear here).
+  await fetch(`${BASE}/queue`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ delete: [promptId] }),
+  }).catch(() => { /* best effort */ })
 }
 
 /** Websocket gives real sampling progress; callers still poll history for completion. */

@@ -20,15 +20,22 @@ function adoptImage(
 ): void {
   const project = projects.find((item) => item.id === job.projectId)
   if (!project || !job.panelId || !job.promptId) return
+  const scope = job.imageScope ?? 'panel'
+  const previous = project.images.find((item) =>
+    (item.scope ?? 'panel') === scope && item.panelId === job.panelId)
   const image: ComicRenderImage = {
-    id: newId(), panelId: job.panelId, promptId: job.promptId,
+    id: newId(), panelId: job.panelId, scope, promptId: job.promptId,
     workflowName: job.workflowName ?? '', prompt: job.promptText ?? '',
     negativePrompt: '', images, status: 'review',
-    version: (project.images.find((item) => item.panelId === job.panelId)?.version ?? 0) + 1,
+    version: (previous?.version ?? 0) + 1,
     createdAt: Date.now(), durationMs: Date.now() - job.startedAt,
   }
   update(projects.map((item) => item.id === project.id
-    ? { ...item, images: [...item.images.filter((old) => old.panelId !== job.panelId), image] }
+    ? {
+        ...item,
+        images: [...item.images.filter((old) =>
+          !((old.scope ?? 'panel') === scope && old.panelId === job.panelId)), image],
+      }
     : item))
 }
 

@@ -9,17 +9,17 @@ interface Props {
   onToggle: () => void
 }
 
-/** S4 stage card: ComfyUI setup, workflow selection and panel images. */
+/** S4 card: whole-page comic generation plus the merged S5 export. */
 export function ComicRenderStage({ s1, cardId, expanded, onToggle }: Props) {
   const selected = s1.selected
-  const approved = selected?.images.filter((image) => image.status === 'approved').length ?? 0
-  const total = selected?.images.length ?? 0
+  const pageImages = selected?.images.filter((image) => image.scope === 'page') ?? []
+  const approved = pageImages.filter((image) => image.status === 'approved').length
   return (
     <PipelineCard
       cardId={cardId}
       step={6}
-      title="逐格出图"
-      hint={`已通过 ${approved}/${total} 张 · ComfyUI 工作流出图`}
+      title="整页出图与导出"
+      hint={`已通过 ${approved}/${pageImages.length} 页 · 固定正方形 · PDF / CBZ / PNG`}
       expanded={expanded}
       onToggle={onToggle}
     >
@@ -28,17 +28,15 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle }: Props) {
         comfy={s1.comfy}
         busy={s1.busy}
         error={s1.errors.images ?? ''}
-        errorPanelId={s1.errorPanelId}
         progress={s1.renderProgress}
-        renderingId={s1.renderingId}
+        rendering={s1.rendering}
         operationLabel={s1.operationLabel}
-        // Batch runs use the top bar; single-panel runs use the panel's own card.
-        singleRender={s1.operation === 's4-regenerate'}
-        showProgress={s1.busy && s1.operation === 's4-render'}
-        onStop={s1.stop}
-        onRenderAll={(force) => { if (selected) s1.renderAll(selected, force) }}
-        onRenderPanel={(panelId) => { if (selected) s1.renderPanel(selected, panelId) }}
+        workingExport={s1.working}
+        exportError={s1.errors.export ?? ''}
+        onStop={s1.stopRender}
+        onRenderPage={() => { if (selected) s1.renderPage(selected) }}
         onApproveImage={(imageId) => { if (selected) s1.approveImage(selected.id, imageId) }}
+        onExport={(format) => { if (selected) void s1.exportBook(selected, format) }}
       />
     </PipelineCard>
   )

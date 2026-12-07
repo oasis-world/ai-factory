@@ -1,46 +1,41 @@
 import { useEffect, useRef } from 'react'
-import type { ComicProject } from '../lib/comicStore'
+import { composePagePrompt } from '@comic'
+import type { ImagePrompt } from '@prompt-types'
+import { S2_LAYOUTS, type ComicProject } from '../lib/comicStore'
 import { cacheImages } from '../lib/imageCache'
 import type { RenderProgress as ProgressState } from '../lib/useComicS4'
+import type { ExportFormat } from '../lib/useComicExport'
 import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
-import { useCardFocus } from './CardFocus'
+import { ComicExport } from './ComicExport'
 import { ComicRenderImageCard } from './ComicRenderImageCard'
 import { ComicRenderSetup } from './ComicRenderSetup'
 import { RenderProgress } from './RenderProgress'
 import { RenderSection } from './RenderSection'
 import '../styles/comic-render.css'
+import '../styles/comic-deliver.css'
 
 interface Props {
   project: ComicProject | null
   comfy: ComfyWorkflows
   busy: boolean
   error: string
-  errorPanelId: string | null
   progress: ProgressState | null
-  renderingId: string | null
-  /** Single-panel regeneration shows progress inside that panel's card. */
-  singleRender: boolean
+  rendering: boolean
   operationLabel: string
-  showProgress: boolean
+  workingExport: boolean
+  exportError: string
   onStop: () => void
-  onRenderAll: (force: boolean) => void
-  onRenderPanel: (panelId: string) => void
+  onRenderPage: () => void
   onApproveImage: (imageId: string) => void
+  onExport: (format: ExportFormat) => void
 }
 
-/** S4 body: setup sections plus per-panel generation and review. */
+/** S4 body: one whole-page comic render per run, plus the merged export. */
 export function ComicRender({
-  project, comfy, busy, error, errorPanelId, progress, renderingId, singleRender,
-  operationLabel, showProgress, onStop, onRenderAll, onRenderPanel, onApproveImage,
+  project, comfy, busy, error, progress, rendering, operationLabel,
+  workingExport, exportError, onStop, onRenderPage, onApproveImage, onExport,
 }: Props) {
   const needProject = <p className="pipeline-placeholder">请先在第 1 步创建或选择一个漫画项目。</p>
-  const labels = new Map<string, string>()
-  const order = new Map<string, number>()
-  let cursor = 0
-  project?.pages.forEach((page) => page.panels.forEach((panel, index) => {
-    labels.set(panel.id, `第 ${index + 1} 格`)
-    order.set(panel.id, (cursor += 1))
-  }))
   // Backfill older images once ComfyUI is reachable again (they were generated
   // before local caching existed). New images are cached at generation time.
   const backfilled = useRef('')
@@ -50,73 +45,92 @@ export function ComicRender({
     void cacheImages(project.images.flatMap((item) => item.images))
   }, [comfy.status, project])
 
-  const images = project?.images ?? []
-  const ordered = [...images].sort((a, b) =>
-    (order.get(a.panelId) ?? Number.MAX_SAFE_INTEGER)
-    - (order.get(b.panelId) ?? Number.MAX_SAFE_INTEGER))
-  const approved = images.filter((image) => image.status === 'approved').length
-  const cardFocus = useCardFocus()
-  // Once every panel image passes review, glide into the final export card.
-  const approveImage = (id: string) => {
-    onApproveImage(id)
-    if (cardFocus.focusedId === 'images' && approved + 1 === images.length) {
-      cardFocus.advanceTo('deliver')
-    }
-  }
-  const ready = project?.prompts.filter((prompt) => prompt.status === 'approved').length ?? 0
-  // Workflows now come from the S3 style choice at render time, so an empty
-  // comfy.graph (no manual selection) must not block the buttons.
-  const canRender = busy || !comfy.status || !ready
+  const page = project?.pages.find((item) => item.status === 'approved')
+  const pageRender = project && page
+    ? project.images.find((image) => image.scope === 'page' && image.panelId === page.id)
+    : undefined
+  const approvedPrompts = project && page
+    ? page.panels.map((panel) => project.prompts.find((prompt) =>
+        prompt.panelId === panel.id && prompt.status === 'approved'))
+    : []
+  const promptsReady = approvedPrompts.length > 0 && approvedPrompts.every(Boolean)
+  const layout = S2_LAYOUTS.find((item) => item.id === page?.layout)
+  // Shown before generating; the stored render keeps its own copy of the prompt.
+  const pagePrompt = promptsReady && page
+    ? composePagePrompt(
+        approvedPrompts as ImagePrompt[], page.layout, project?.style,
+        page.panels.map((panel) => panel.shape),
+      )
+    : ''
+  const canRender = busy || !comfy.status || !page || !promptsReady
 
   return (
     <div className="comic-render-body">
       <ComicRenderSetup comfy={comfy} />
 
-      <RenderSection title="③ 逐格出图" hint={`${approved}/${images.length} 张已通过 · ${ready} 格提示词已就绪`}>
+      <RenderSection
+        title="③ 整页出图"
+        hint={`${layout?.label ?? '按版式'} · ${page?.panels.length ?? 0} 格 · ${promptsReady ? '提示词已就绪' : '等待 05 卡片提示词'}`}
+      >
         {!project ? needProject : (
           <>
             <div className="render-actions">
-              <button type="button" className="btn small" disabled={canRender} onClick={() => onRenderAll(false)}>
-                生成缺失图片
-              </button>
-              <button type="button" className="btn small ghost" disabled={canRender} onClick={() => onRenderAll(true)}>
-                全部重新生成
+              <button type="button" className="btn small" disabled={canRender} onClick={onRenderPage}>
+                {pageRender ? '重新生成整页' : '生成整页漫画'}
               </button>
             </div>
             {!comfy.status && (
               <p className="comic-warning">连接不到 ComfyUI：请先启动本机服务（默认 127.0.0.1:8188），再点击「刷新连接」。</p>
             )}
-            {error && !busy && !errorPanelId && <p className="comic-error-inline">{error}</p>}
-            {showProgress && progress && (
+            {error && !busy && !rendering && <p className="comic-error-inline">{error}</p>}
+            {rendering && progress && (
               <RenderProgress label={operationLabel} progress={progress} onStop={onStop} />
             )}
-            {images.length === 0 ? (
-              <div className="detail-empty render-empty">
-                <p>还没有生成的图片</p>
-                <span>在 S3 审核通过提示词后，点「生成缺失图片」开始逐格出图。</span>
-              </div>
-            ) : (
+            {pagePrompt && (
+              <details className="render-prompt-detail">
+                <summary>整页提示词（由版式与每格分镜自动拼装）</summary>
+                <pre>{pagePrompt}</pre>
+              </details>
+            )}
+            {pageRender ? (
               <ol className="render-image-list">
-                {ordered.map((image) => (
-                  <ComicRenderImageCard
-                    key={`${image.id}:${image.version}`}
-                    image={image}
-                    label={labels.get(image.panelId) ?? '未知分格'}
-                    busy={busy}
-                    error={errorPanelId === image.panelId ? error : ''}
-                    rendering={singleRender && renderingId === image.panelId}
-                    online={!!comfy.status}
-                    progress={progress}
-                    operationLabel={operationLabel}
-                    onStop={onStop}
-                    onApprove={() => approveImage(image.id)}
-                    onRegenerate={() => onRenderPanel(image.panelId)}
-                  />
-                ))}
+                <ComicRenderImageCard
+                  key={`${pageRender.id}:${pageRender.version}`}
+                  image={pageRender}
+                  label="整页漫画"
+                  busy={busy}
+                  error=""
+                  rendering={false}
+                  online={!!comfy.status}
+                  progress={null}
+                  operationLabel={operationLabel}
+                  onStop={onStop}
+                  onApprove={() => onApproveImage(pageRender.id)}
+                  onRegenerate={onRenderPage}
+                />
               </ol>
+            ) : (
+              <div className="detail-empty render-empty">
+                <p>还没有整页漫画</p>
+                <span>{!page
+                  ? '请先在 04 卡片审核通过分页分格。'
+                  : !promptsReady
+                    ? '请先在 05 卡片审核通过每一格提示词。'
+                    : '点「生成整页漫画」按版式一次成图。'}</span>
+              </div>
             )}
           </>
         )}
+      </RenderSection>
+
+      <RenderSection title="④ 导出" hint="合成后的整页 → PDF / CBZ / PNG">
+        <ComicExport
+          project={project}
+          busy={busy}
+          working={workingExport}
+          error={exportError}
+          onExport={onExport}
+        />
       </RenderSection>
     </div>
   )

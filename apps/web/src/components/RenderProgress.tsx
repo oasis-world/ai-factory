@@ -20,7 +20,7 @@ export function RenderProgress({ label, progress, onStop }: Props) {
     <div className="render-progress" role="status" aria-live="polite">
       <div className="render-progress-head">
         <strong>{label}</strong>
-        <span>{progress.done}/{progress.total} 格</span>
+        <span>{progress.done}/{progress.total} 页</span>
         <button
           type="button"
           className="gen-stop"

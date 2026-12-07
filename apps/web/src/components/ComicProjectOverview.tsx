@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { isComposedFresh } from '../lib/comicDeliver'
-import { currentPageIndex, type ComicProject } from '../lib/comicStore'
+import { currentPageIndex, approvedPageRender, type ComicProject } from '../lib/comicStore'
 import { useCardFocus } from './CardFocus'
 import { PagePreview, PendingPageThumb } from './PagePreview'
 import { ProjectOutlineEditor } from './ProjectOutlineEditor'
@@ -40,16 +40,21 @@ export function ComicProjectOverview({
   // unlike pageIndex (also set for projects that never started a page).
   const pageStarted = (project.pageSeq ?? 0) > 0
   const hasStarted = displayedArchived.length > 0 || hasActiveContent || !!draft || pageStarted
-  const pageComplete = project.composed.some((entry) =>
-    entry.status === 'approved' && isComposedFresh(project, entry))
+  const pageComplete = (lastPage ? !!approvedPageRender(project, lastPage) : false)
+    || project.composed.some((entry) =>
+      entry.status === 'approved' && isComposedFresh(project, entry))
   // A page has only two states: still being created, or finished.
   const activeCreating = hasActiveContent && !pageComplete
+  // A page is in progress when the active one is unfinished or an unfinished
+  // page was set aside (draft) while a finished page is being re-edited.
+  const pageInProgress = activeCreating || !!draft
   const editorOpen = cardFocus.visibleIds.includes('story')
-  // While a page is being created the create button stays hidden; it only
-  // appears before the first page starts or after the current page completes.
+  // The create button only appears once the current page is finished AND no
+  // other page is still in progress; starting a new page while one is being
+  // made would silently archive half-done work.
   // `hasStarted` also covers persisted pageSeq, so reloading an empty page that
   // was just created does not offer "创建第一页" a second time.
-  const showCreateButton = pageComplete || (!hasStarted && !editorOpen)
+  const showCreateButton = (pageComplete && !pageInProgress) || (!hasStarted && !editorOpen)
   // A started page keeps its placeholder even before it has any story or image
   // data, so the thumbnail survives a reload that resets the editor flag.
   const showPreview = editorOpen || archived.length > 0 || hasActiveContent || !!draft || pageStarted

@@ -1,11 +1,13 @@
 import { useCallback, useRef, useState } from 'react'
+import { composePagePrompt } from '@comic'
+import type { ImagePrompt } from '@prompt-types'
 import { findPreset } from '@prompt-engine'
 import {
   extractImages, findHistoryError, getHistory, loadWorkflow,
-  submitPrompt, watchProgress,
+  stopPrompt, submitPrompt, watchProgress,
 } from './comfyClient'
 import { validateCheckpoint } from './comfyValidate'
-import { forceImageSize, randomizeSeeds, wait } from './comfyRender'
+import { forceImageSize, randomizeSeeds, wait, PAGE_RENDER_SIZE } from './comfyRender'
 import { cacheImages } from './imageCache'
 import { patchJob } from './comicJobs'
 import type { ComfyApiGraph } from './comfyTypes'
@@ -30,38 +32,58 @@ interface S4Base {
   setBusy: (value: boolean) => void
   setError: (message: string, scope: ComicScope) => void
   addLog: (entry: Omit<ComicLogEntry, 'id' | 'at'>) => void
+  /** Abort the local polling; `stopRender` also stops the ComfyUI job. */
+  stop: () => void
 }
 
 export interface RenderProgress {
   done: number
   total: number
-  panelId?: string
   step?: number
   stepMax?: number
   stepNode?: string
 }
 
-/** S4 orchestration: submit each panel's approved prompt to ComfyUI. */
+/** S4 orchestration: one whole-page comic image per run, then review. */
 export function useComicS4(base: S4Base) {
   const comfy = useComfyWorkflows()
   const [progress, setProgress] = useState<RenderProgress | null>(null)
-  const [renderingId, setRenderingId] = useState<string | null>(null)
-  const [errorPanelId, setErrorPanelId] = useState<string | null>(null)
+  const [rendering, setRendering] = useState(false)
   const clientId = useRef('')
   const activePromptId = useRef('')
+  // Set when the user stops before the submitted prompt id is known.
+  const stopRequested = useRef(false)
 
-  const render = useCallback(async (
-    project: ComicProject, options: { panelId?: string; force?: boolean } = {},
-  ) => {
-    setErrorPanelId(options.panelId ?? null)
-    if (!comfy.status) { base.setError('连接不到本机 ComfyUI，请先启动它并点击「刷新连接」。', 'images'); return }
+  const render = useCallback(async (project: ComicProject) => {
+    stopRequested.current = false
+    if (!comfy.status) {
+      base.setError('连接不到本机 ComfyUI，请先启动它并点击「刷新连接」。', 'images')
+      return
+    }
+    const page = project.pages.find((item) => item.status === 'approved')
+    if (!page) {
+      base.setError('请先在 04 卡片生成并审核通过分页分格。', 'images')
+      return
+    }
+    const panelPrompts = page.panels.map((panel) =>
+      project.prompts.find((prompt) =>
+        prompt.panelId === panel.id && prompt.status === 'approved'))
+    if (panelPrompts.some((prompt) => !prompt)) {
+      base.setError('请先在 05 卡片审核通过每一格的分镜提示词。', 'images')
+      return
+    }
+    const pagePrompt = composePagePrompt(
+      panelPrompts as ImagePrompt[], page.layout, project.style,
+      page.panels.map((panel) => panel.shape),
+    )
     const preset = project.style ? findPreset(project.style) : undefined
     let workflowPath = comfy.selectedPath
     let workflowFile = workflowPath.split('/').pop() || workflowPath
     if (!workflowPath) {
       const styleFile = preset?.workflow
       if (!styleFile) {
-        base.setError('请先在 S3 选择画面风格并生成提示词。', 'images'); return
+        base.setError('请先在 05 卡片选择画面风格并生成提示词。', 'images')
+        return
       }
       const target = styleFile.toLowerCase()
       const ref = comfy.workflows.find((item) => {
@@ -69,43 +91,40 @@ export function useComicS4(base: S4Base) {
         return path === target || path.endsWith(`/${target}`)
       })
       if (!ref) {
-        base.setError(`找不到风格「${preset?.label}」对应的工作流 ${styleFile}，请点击刷新连接。`, 'images'); return
+        base.setError(`找不到风格「${preset?.label}」对应的工作流 ${styleFile}，请点击刷新连接。`, 'images')
+        return
       }
       workflowPath = ref.path
       workflowFile = styleFile
     } else if (!comfy.workflows.some((item) => item.path === workflowPath)) {
-      base.setError('所选工作流已不在列表中，请刷新连接或重新选择。', 'images'); return
+      base.setError('所选工作流已不在列表中，请刷新连接或重新选择。', 'images')
+      return
     }
     let converted: ReturnType<typeof convertWorkflow>
     try {
       converted = convertWorkflow(await loadWorkflow(workflowPath))
     } catch (cause) {
-      base.setError(cause instanceof Error ? cause.message : String(cause), 'images'); return
-    }
-    const positiveSlot = pickPositiveSlot(converted.slots, converted.graph)
-    if (!positiveSlot) { base.setError('工作流里没有找到可写入的正向提示词输入。', 'images'); return }
-    const candidates = project.prompts.filter((prompt) => prompt.status === 'approved')
-    const targets = options.panelId
-      ? candidates.filter((prompt) => prompt.panelId === options.panelId)
-      : candidates.filter((prompt) => options.force
-        || !project.images.some((image) => image.panelId === prompt.panelId))
-    if (!targets.length) {
-      base.setError(options.panelId
-        ? '该分格没有已通过的提示词，请先在 S3 审核通过。'
-        : '没有可出图的已通过提示词（或每格都已有图片）。', 'images')
+      base.setError(cause instanceof Error ? cause.message : String(cause), 'images')
       return
     }
-    const operation: ComicLogEntry['operation'] = options.panelId ? 's4-regenerate' : 's4-render'
+    const positiveSlot = pickPositiveSlot(converted.slots, converted.graph)
+    if (!positiveSlot) {
+      base.setError('工作流里没有找到可写入的正向提示词输入。', 'images')
+      return
+    }
+    const previous = project.images.find((image) =>
+      image.scope === 'page' && image.panelId === page.id)
+    const operation: ComicLogEntry['operation'] = previous ? 's4-regenerate' : 's4-render'
     if (!clientId.current) {
       clientId.current = `ai-factory-${Date.now()}-${Math.random().toString(36).slice(2)}`
     }
     const signal = base.beginRun(
       operation, 'comfyui',
-      options.panelId ? '正在重新生成该格图片…' : '正在逐格出图…', 'images',
+      previous ? '正在重新生成整页漫画…' : '正在生成整页漫画…', 'images',
       {
-        projectId: project.id, kind: 'comfy',
-        detail: JSON.stringify({ panelId: options.panelId ?? '' }),
-        workflowName: workflowFile,
+        projectId: project.id, kind: 'comfy', imageScope: 'page',
+        detail: JSON.stringify({ pageId: page.id }),
+        workflowName: workflowFile, promptText: pagePrompt,
       },
     )
     const closeWatch = watchProgress(clientId.current, (event) => {
@@ -114,85 +133,79 @@ export function useComicS4(base: S4Base) {
         ...prev, step: event.value, stepMax: event.max, stepNode: event.node,
       } : prev)
     })
-    const created: ComicRenderImage[] = []
-    const visibleImages = (done: ComicRenderImage[]): ComicRenderImage[] => [
-      ...(options.force ? [] : project.images.filter(
-        (image) => !done.some((fresh) => fresh.panelId === image.panelId))),
-      ...done,
-    ]
     let failure = ''
-    let activePanelId = ''
     const startedAt = Date.now()
-    setProgress({ done: 0, total: targets.length, panelId: targets[0].panelId })
-    setRenderingId(targets[0].panelId)
+    setProgress({ done: 0, total: 1 })
+    setRendering(true)
     try {
       await validateCheckpoint(converted.graph, signal)
-      for (let index = 0; index < targets.length; index += 1) {
-        if (signal.aborted) break
-        const prompt = targets[index]
-        activePanelId = prompt.panelId
-        setProgress({ done: index, total: targets.length, panelId: prompt.panelId })
-        setRenderingId(prompt.panelId)
-        const graph = structuredClone(converted.graph) as ComfyApiGraph
-        graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = prompt.englishPrompt
-        forceImageSize(graph)
-        randomizeSeeds(graph)
-        const panelStarted = Date.now()
-        const promptId = await submitPrompt(graph, clientId.current, signal)
-        activePromptId.current = promptId
-        // Persist the id before polling: a reload mid-render can then pick the
-        // finished image up from ComfyUI history instead of re-generating it.
-        if (base.activeJobId.current) {
-          patchJob(base.activeJobId.current, {
-            promptId, panelId: prompt.panelId, promptText: prompt.englishPrompt,
-          })
-        }
-        let images: ComicRenderImageRef[] = []
-        const deadline = Date.now() + 10 * 60 * 1000
-        while (Date.now() < deadline && !signal.aborted) {
-          await wait(800, signal)
-          const history = await getHistory(promptId, signal)
-          const error = findHistoryError(history)
-          if (error) { failure = error; break }
-          images = extractImages(history)
-          if (images.length) break
-        }
-        if (signal.aborted) break
-        if (failure) throw new Error(failure)
-        if (!images.length) throw new Error('等待 ComfyUI 出图超时（10 分钟）')
-        void cacheImages(images)
-        created.push({
-          id: newId(), panelId: prompt.panelId, promptId,
-          workflowName: workflowFile,
-          prompt: prompt.englishPrompt, negativePrompt: '',
-          images, status: 'review',
-          version: (project.images.find((item) => item.panelId === prompt.panelId)?.version ?? 0) + 1,
-          createdAt: Date.now(), durationMs: Date.now() - panelStarted,
-        })
-        // Show each finished panel immediately instead of waiting for the batch.
-        base.update(base.projects.map((item) => item.id === project.id
-          ? { ...item, images: visibleImages(created) }
-          : item))
-        setProgress((prev) => prev ? { ...prev, done: index + 1 } : prev)
+      const graph = structuredClone(converted.graph) as ComfyApiGraph
+      graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = pagePrompt
+      // A whole page at panel resolution would blur each panel, so render at 2x.
+      forceImageSize(graph, PAGE_RENDER_SIZE)
+      randomizeSeeds(graph)
+      const promptId = await submitPrompt(graph, clientId.current, signal)
+      activePromptId.current = promptId
+      // Stop clicked while submitting: cancel it now that its id is known.
+      if (stopRequested.current) {
+        await stopPrompt(promptId)
+        return
       }
+      // Persist the id before polling: a reload mid-render can then pick the
+      // finished image up from ComfyUI history instead of re-generating it.
+      if (base.activeJobId.current) {
+        patchJob(base.activeJobId.current, {
+          promptId, panelId: page.id, promptText: pagePrompt,
+        })
+      }
+      let images: ComicRenderImageRef[] = []
+      const deadline = Date.now() + 10 * 60 * 1000
+      while (Date.now() < deadline && !signal.aborted) {
+        await wait(800, signal)
+        const history = await getHistory(promptId, signal)
+        const error = findHistoryError(history)
+        if (error) { failure = error; break }
+        images = extractImages(history)
+        if (images.length) break
+      }
+      if (signal.aborted) return
+      if (failure) throw new Error(failure)
+      if (!images.length) throw new Error('等待 ComfyUI 出图超时（10 分钟）')
+      void cacheImages(images)
+      const created: ComicRenderImage = {
+        id: newId(), panelId: page.id, scope: 'page', promptId,
+        workflowName: workflowFile, prompt: pagePrompt, negativePrompt: '',
+        images, status: 'review', version: (previous?.version ?? 0) + 1,
+        createdAt: Date.now(), durationMs: Date.now() - startedAt,
+      }
+      // One whole-page render per page: a new generation replaces the old one.
+      base.update(base.projects.map((item) => item.id === project.id
+        ? {
+            ...item,
+            images: [
+              ...item.images.filter((image) =>
+                !(image.scope === 'page' && image.panelId === page.id)),
+              created,
+            ],
+          }
+        : item))
+      setProgress((prev) => prev ? { ...prev, done: 1 } : prev)
     } catch (cause) {
       if (!signal.aborted) {
         failure = cause instanceof Error ? cause.message : String(cause)
         base.setError(failure, 'images')
-        setErrorPanelId(activePanelId || options.panelId || null)
       }
     } finally {
       closeWatch()
       base.addLog({
         operation, provider: 'comfyui', model: workflowFile,
-        durationMs: Date.now() - startedAt,
-        inputChars: targets.reduce((sum, item) => sum + item.englishPrompt.length, 0),
-        outputChars: created.length, status: failure ? 'error' : 'ok',
+        durationMs: Date.now() - startedAt, inputChars: pagePrompt.length,
+        outputChars: failure ? 0 : 1, status: failure ? 'error' : 'ok',
         error: failure || undefined,
       })
       base.setBusy(false)
       setProgress(null)
-      setRenderingId(null)
+      setRendering(false)
     }
   }, [base, comfy])
 
@@ -206,10 +219,17 @@ export function useComicS4(base: S4Base) {
       : project))
   }, [base])
 
+  /** Abort locally, then really stop the running prompt inside ComfyUI. */
+  const stopRender = useCallback(() => {
+    stopRequested.current = true
+    const promptId = activePromptId.current
+    activePromptId.current = ''
+    if (promptId) void stopPrompt(promptId).catch(() => { /* best effort */ })
+    base.stop()
+  }, [base])
+
   return {
-    comfy, renderProgress: progress, renderingId, errorPanelId,
-    renderAll: (project: ComicProject, force = false) => void render(project, { force }),
-    renderPanel: (project: ComicProject, panelId: string) => void render(project, { panelId }),
-    approveImage,
+    comfy, renderProgress: progress, rendering, approveImage, stopRender,
+    renderPage: (project: ComicProject) => void render(project),
   }
 }

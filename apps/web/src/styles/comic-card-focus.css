@@ -1,6 +1,6 @@
 /* Enlarged card mode: neighbours slide away and the chosen card glides to
    the centre. No overlay, so it still reads as part of the page. */
-.comic-shell.has-focused-card > .page-head {
+.comic-creator.has-focused-card > .page-head {
   opacity: 0;
   transform: translateY(-16px);
   pointer-events: none;
@@ -17,9 +17,7 @@
   transform: translateX(70px) scale(0.95);
   pointer-events: none;
 }
-/* The export card keeps its column width when enlarged; its height follows
-   its own content so there is no empty space at the bottom. */
-.pipeline-card.is-focused[data-card-id='deliver'] { width: 100%; }
+/* Enlarged cards share one width; their height follows their own content. */
 .pipeline-card.is-focused {
   position: relative;
   z-index: 90;
@@ -81,7 +79,7 @@
   .pipeline-nav-next { right: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .comic-shell.has-focused-card > .page-head,
+  .comic-creator.has-focused-card > .page-head,
   .pipeline-nav { transition: none; }
   .pipeline-card { transition: none; }
 }

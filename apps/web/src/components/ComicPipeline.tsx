@@ -3,7 +3,6 @@ import { useCardFocus } from './CardFocus'
 import { useComicS1 } from '../lib/useComicS1'
 import { ComicStoryEditor } from './ComicStoryEditor'
 import { ComicPages } from './ComicPages'
-import { ComicDeliverStage } from './ComicDeliverStage'
 import { ComicProjectOverview } from './ComicProjectOverview'
 import { ComicProjectStage } from './ComicProjectStage'
 import { ComicPrompts } from './ComicPrompts'
@@ -164,15 +163,6 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
           cardId="images"
           expanded={open('images')}
           onToggle={() => toggle('images')}
-        />
-      )}
-
-      {visible('deliver') && (
-        <ComicDeliverStage
-          s1={s1}
-          cardId="deliver"
-          expanded={open('deliver')}
-          onToggle={() => toggle('deliver')}
         />
       )}
     </div>

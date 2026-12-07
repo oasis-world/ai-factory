@@ -2,6 +2,7 @@ import { MODULES, type FactoryModule } from '../lib/modules'
 import { pathTo } from '../lib/router'
 import { Icon } from './Icon'
 import { RouteLink } from './RouteLink'
+import '../styles/legacy-home.css'
 
 function FlowCard({ module, full = false }: { module: FactoryModule; full?: boolean }) {
   const className = `flow-card tone-${module.tone}${full ? ' flow-full' : ''}`

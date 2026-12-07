@@ -1,8 +1,7 @@
 import { newId } from './comicStore'
+import { readJson, STORAGE_KEYS, writeJson } from './storage'
 import type { ComicLogEntry } from './useComicLog'
 import type { ComicScope } from './useComicRun'
-
-const KEY = 'ai-factory-comic-jobs-v1'
 
 /** A generation that was started but has not recorded its result yet. */
 export interface ComicJob {
@@ -18,6 +17,8 @@ export interface ComicJob {
   detail?: string
   promptId?: string
   panelId?: string
+  /** 'page' for whole-page S4 renders; absent means the legacy per-panel image. */
+  imageScope?: 'panel' | 'page'
   workflowName?: string
   promptText?: string
 }
@@ -25,17 +26,12 @@ export interface ComicJob {
 export type NewJob = Omit<ComicJob, 'id' | 'startedAt'>
 
 export function loadJobs(): ComicJob[] {
-  try {
-    const raw = localStorage.getItem(KEY)
-    const parsed: unknown = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? (parsed as ComicJob[]) : []
-  } catch {
-    return []
-  }
+  const parsed = readJson<unknown>(STORAGE_KEYS.jobs, [])
+  return Array.isArray(parsed) ? (parsed as ComicJob[]) : []
 }
 
 function save(jobs: ComicJob[]): void {
-  try { localStorage.setItem(KEY, JSON.stringify(jobs)) } catch { /* storage unavailable */ }
+  writeJson(STORAGE_KEYS.jobs, jobs)
 }
 
 export function addJob(newJob: NewJob): ComicJob {

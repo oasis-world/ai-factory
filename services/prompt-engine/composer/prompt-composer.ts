@@ -22,18 +22,27 @@ function splitTerms(value: string): string[] {
 }
 
 /**
+ * Scene-only description shared by the single-panel prompt and the whole-page
+ * comic prompt: no style anchor, trigger word or boilerplate.
+ */
+export function composeScene(prompt: ImagePrompt): string {
+  const parts = unique(
+    [prompt.subject, prompt.composition, ...prompt.details, prompt.lighting, prompt.colorPalette]
+      .map(tidy).filter(Boolean),
+  )
+  let scene = parts.join(', ')
+  if (scene.length > MAX_SCENE) scene = `${scene.slice(0, MAX_SCENE - 3)}...`
+  return scene
+}
+
+/**
  * Build the final image prompt in four blocks: style anchor, scene, style
  * keywords, exclusions. The style blocks come from the selected preset, not
  * from the LLM, so switching presets always changes what the image model sees.
  */
 export function composeEnglishPrompt(prompt: ImagePrompt): string {
   const preset = findPreset(prompt.styleId, prompt.style)
-  const sceneParts = unique(
-    [prompt.subject, prompt.composition, ...prompt.details, prompt.lighting, prompt.colorPalette]
-      .map(tidy).filter(Boolean),
-  )
-  let scene = sceneParts.join(', ')
-  if (scene.length > MAX_SCENE) scene = `${scene.slice(0, MAX_SCENE - 3)}...`
+  const scene = composeScene(prompt)
 
   // Comic Factory styles are driven entirely by their workflow + LoRA: only
   // prepend the trigger word, never add style adjectives or exclusions here.

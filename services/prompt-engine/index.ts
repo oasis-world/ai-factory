@@ -1,4 +1,4 @@
-import { composeEnglishPrompt, composeNegativePrompt } from './composer/prompt-composer'
+import { composeEnglishPrompt, composeNegativePrompt, composeScene } from './composer/prompt-composer'
 import { createOllamaProvider } from './providers/ollama'
 import { STYLE_PRESETS, ASPECT_RATIOS, buildUserPrompt, styleEnglish } from './prompts/image-expansion'
 import { COMIC_FACTORY_STYLES, findPreset } from './prompts/style-presets'
@@ -67,6 +67,7 @@ export {
   createOllamaProvider,
   composeEnglishPrompt,
   composeNegativePrompt,
+  composeScene,
   STYLE_PRESETS,
   COMIC_FACTORY_STYLES,
   findPreset,

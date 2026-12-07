@@ -1,0 +1,117 @@
+import { useMemo, useState } from 'react'
+import { CardFocusContext } from './CardFocus'
+import { Icon } from './Icon'
+import { ComicLogPanel } from './ComicLogPanel'
+import { ComicPipeline } from './ComicPipeline'
+import { ModelPickerProvider } from './ModelPicker'
+import { RouteLink } from './RouteLink'
+import { useCardFocusMode } from '../lib/useCardFocusMode'
+import type { useComicS1 } from '../lib/useComicS1'
+import { currentPageIndex } from '../lib/comicStore'
+import '../styles/comic.css'
+
+interface Props {
+  s1: ReturnType<typeof useComicS1>
+  /** Full page with its own header/back link; otherwise embedded in the home tab. */
+  standalone?: boolean
+}
+
+/** The six-card Comic Factory flow, shared by /comic and the home page. */
+export function ComicCreator({ s1, standalone = false }: Props) {
+  const selected = s1.selected
+  const [showLogs, setShowLogs] = useState(false)
+  // Which project is in edit mode. Only that project reveals the later cards;
+  // selecting another project resets back to the overview-only view.
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null)
+  const [seenSelectedId, setSeenSelectedId] = useState(selected?.id)
+
+  // Switching projects closes the editor. Adjusting state during render keeps
+  // the old project's edit flag from leaking into the newly selected one.
+  if (selected?.id !== seenSelectedId) {
+    setSeenSelectedId(selected?.id)
+    setEditingProjectId(null)
+  }
+  const storyOpen = !!selected && editingProjectId === selected.id
+  const pageLabel = useMemo(() => {
+    if (!selected) return ''
+    return `「${selected.title}」第 ${currentPageIndex(selected)} 页`
+  }, [selected])
+  const storyApproved = !!selected?.segments.some((item) => item.status === 'approved')
+  const pageApproved = !!selected?.pages.some((page) => page.status === 'approved')
+  const promptApproved = !!selected?.prompts.some((prompt) => prompt.status === 'approved')
+
+  // Cards appear only when their input is ready; prev/next arrows follow this list.
+  const visibleIds = useMemo(() => {
+    const ids = ['project']
+    if (!selected) return ids
+    ids.push('overview')
+    if (!storyOpen) return ids
+    ids.push('story')
+    if (storyApproved) ids.push('pages')
+    if (pageApproved) ids.push('prompts')
+    if (promptApproved) ids.push('images')
+    return ids
+  }, [selected, storyOpen, storyApproved, pageApproved, promptApproved])
+
+  const { focusedId, motion, focus, advanceTo, restore, next, prev } =
+    useCardFocusMode(visibleIds)
+
+  const cardFocus = useMemo(
+    () => ({ focusedId, motion, visibleIds, pageLabel, focus, advanceTo, restore, next, prev }),
+    [focusedId, motion, visibleIds, pageLabel, focus, advanceTo, restore, next, prev],
+  )
+
+  const logButton = (
+    <button type="button" className="btn small ghost" onClick={() => setShowLogs(true)}>
+      查看调用日志
+    </button>
+  )
+
+  return (
+    <ModelPickerProvider s1={s1}>
+      <CardFocusContext.Provider value={cardFocus}>
+        <div className={`comic-creator${focusedId ? ' has-focused-card' : ''}`}>
+          {standalone ? (
+            <header className="page-head">
+              <div>
+                <RouteLink className="back-link" to="/">
+                  <Icon name="back" size={16} /> 返回首页
+                </RouteLink>
+                <div className="page-kicker">Comic Factory · 一次只做一页</div>
+                <h1 className="page-title">漫画工坊 · 先建项目，再写一页</h1>
+                <p className="page-subtitle">
+                  建好漫画项目 → 创建第一页 → 写下这一页的故事。后面的分格、提示词、出图与导出（PDF / CBZ / PNG）会按审核进度逐张出现；模型设置集中在弹窗里，默认 qwen4:35b。
+                </p>
+              </div>
+              <div className="comic-head-actions">
+                <span className="hero-badge">S1–S4 · 本地优先</span>
+                {logButton}
+              </div>
+            </header>
+          ) : (
+            <div className="comic-embedded-head">
+              <span className="page-kicker">Comic Factory · 一次只做一页</span>
+              {logButton}
+            </div>
+          )}
+
+          <ComicPipeline
+            s1={s1}
+            visibleIds={visibleIds}
+            onOpenEditor={() => { if (selected) setEditingProjectId(selected.id) }}
+            onStartNewPage={() => {
+              if (selected) {
+                s1.startNewPage(selected.id)
+                setEditingProjectId(selected.id)
+              }
+            }}
+          />
+
+          {showLogs && (
+            <ComicLogPanel logs={s1.logs} onClear={s1.clearLogs} onClose={() => setShowLogs(false)} />
+          )}
+        </div>
+      </CardFocusContext.Provider>
+    </ModelPickerProvider>
+  )
+}

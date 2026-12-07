@@ -26,6 +26,13 @@ export function randomizeSeeds(graph: ComfyApiGraph): void {
   }
 }
 
+/**
+ * Whole-page render resolution. 2048 was tried for sharper multi-panel pages,
+ * but MPSGraph rejects that shape ("tensor dims larger than INT_MAX") on this
+ * setup, so pages stay at the model's native 1024 until a backend supports it.
+ */
+export const PAGE_RENDER_SIZE = 1024
+
 /** Pin every generation dimension to a fixed size (overrides linked inputs). */
 export function forceImageSize(graph: ComfyApiGraph, size = 1024): void {
   for (const node of Object.values(graph)) {

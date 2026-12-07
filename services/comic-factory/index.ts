@@ -8,6 +8,7 @@ export type {
 } from './stages/s3'
 export { createS4Enhancer } from './stages/s4'
 export type { S4EnhanceResult } from './stages/s4'
+export { composePagePrompt } from './stages/page-prompt'
 export {
   createOpenAICompatibleProvider,
   GEMMA_PRESETS,

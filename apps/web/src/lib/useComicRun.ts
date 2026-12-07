@@ -6,8 +6,7 @@ import { addJob, removeJob } from './comicJobs'
 import type { ComicLogEntry } from './useComicLog'
 
 /** Which pipeline card owns a piece of status information. */
-export type ComicScope = 'provider' | 'story' | 'pages' | 'prompts'
-  | 'images' | 'deliver'
+export type ComicScope = 'provider' | 'story' | 'pages' | 'prompts' | 'images' | 'export'
 
 /** Enough context to rebuild a generation after an interrupted reload. */
 export interface RunMeta {
@@ -17,6 +16,8 @@ export interface RunMeta {
   workflowName?: string
   promptId?: string
   panelId?: string
+  /** 'page' marks a whole-page S4 render; absent means legacy per-panel. */
+  imageScope?: 'panel' | 'page'
   promptText?: string
 }
 
@@ -52,7 +53,7 @@ export function useComicRun({
       projectId: meta.projectId ?? '', operation, scope, label,
       kind: meta.kind ?? 'llm', estimateMs: estimate, detail: meta.detail,
       workflowName: meta.workflowName, promptId: meta.promptId,
-      panelId: meta.panelId, promptText: meta.promptText,
+      panelId: meta.panelId, imageScope: meta.imageScope, promptText: meta.promptText,
     })
     jobRef.current = job.id
     setBusy(true)

@@ -11,7 +11,7 @@ import { useComicRun, type ComicScope } from './useComicRun'
 import { useComicS2 } from './useComicS2'
 import { useComicS3 } from './useComicS3'
 import { useComicS4 } from './useComicS4'
-import { useComicDeliver } from './useComicDeliver'
+import { useComicExport } from './useComicExport'
 
 function toMessage(cause: unknown): string { return cause instanceof Error ? cause.message : String(cause) }
 
@@ -159,7 +159,7 @@ export function useComicS1() {
   const s2 = useComicS2(base)
   const s3 = useComicS3(base)
   const s4 = useComicS4(base)
-  const deliver = useComicDeliver(base)
+  const exporter = useComicExport(base)
   const recovery = useComicJobRecovery({ projects, update })
 
   const resumeJob = useComicJobResume({
@@ -168,7 +168,7 @@ export function useComicS1() {
   })
 
   return {
-    ...base, ...s2, ...s3, ...s4, ...deliver,
+    ...base, ...s2, ...s3, ...s4, ...exporter,
     pendingJobs: recovery.pendingJobs,
     recovering: recovery.recovering,
     dismissJob: recovery.dismissJob,

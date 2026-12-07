@@ -1,32 +1,86 @@
-import { FactoryMap } from '../components/FactoryMap'
+import { useMemo, useState } from 'react'
+import { ComicCreator } from '../components/ComicCreator'
+import { ComicReader } from '../components/ComicReader'
 import { Icon } from '../components/Icon'
+import { PlazaShelf } from '../components/PlazaShelf'
+import { buildPlaza, type PlazaComic } from '../lib/comicPlaza'
+import { usePlazaProgress } from '../lib/plazaProgress'
+import { useComicS1 } from '../lib/useComicS1'
 import '../styles/home.css'
+import '../styles/plaza.css'
+
+type Tab = 'plaza' | 'create'
+
+interface Reading {
+  comicId: string
+  pageId?: string
+}
 
 export default function Home() {
+  // One shared Comic Factory state: the plaza and the creator always agree,
+  // and a page approved in card 06 appears in the plaza immediately.
+  const comic = useComicS1()
+  const [tab, setTab] = useState<Tab>('plaza')
+  const [reading, setReading] = useState<Reading | null>(null)
+  const { progress, mark } = usePlazaProgress()
+  const comics = useMemo(() => buildPlaza(comic.projects), [comic.projects])
+  const activeComic = reading ? comics.find((item) => item.id === reading.comicId) : undefined
+
+  const openComic = (target: PlazaComic, pageId?: string) => {
+    setReading({ comicId: target.id, pageId })
+  }
+
   return (
     <main className="page-shell home-shell">
-      <header className="home-hero">
-        <div className="home-brand">
-          <span className="brand-mark"><Icon name="spark" size={20} /></span>
+      <header className="home-bar">
+        <span className="home-brand">
+          <span className="brand-mark"><Icon name="spark" size={18} /></span>
           <span className="brand-name">AI Factory</span>
-          <span className="hero-badge">实验原型 · v0.1</span>
-        </div>
-        <h1>搭建自己的 AI Factory</h1>
-        <p className="hero-lead">
-          不寻找一个已经实现所有功能的项目——把优秀项目组合起来，
-          构建一个可组合、可扩展、由 Agent 驱动的生产平台。
-        </p>
-        <p className="hero-en">
-          Build your own AI Factory: compose the best tools into one unified,
-          agent-operable production platform.
-        </p>
+          <span className="home-brand-tag">Comic</span>
+        </span>
+        <nav className="home-switch" aria-label="首页功能">
+          <button
+            type="button"
+            className={`home-switch-btn${tab === 'plaza' ? ' is-active' : ''}`}
+            aria-pressed={tab === 'plaza'}
+            onClick={() => setTab('plaza')}
+          >
+            <Icon name="comic" size={18} />
+            <span>漫画广场</span>
+          </button>
+          <button
+            type="button"
+            className={`home-switch-btn${tab === 'create' ? ' is-active' : ''}`}
+            aria-pressed={tab === 'create'}
+            onClick={() => setTab('create')}
+          >
+            <Icon name="spark" size={18} />
+            <span>漫画创作</span>
+          </button>
+        </nav>
       </header>
 
-      <FactoryMap />
+      {tab === 'plaza' ? (
+        <PlazaShelf
+          comics={comics}
+          progress={progress}
+          onOpen={openComic}
+          onCreate={() => setTab('create')}
+        />
+      ) : (
+        <section className="home-create" aria-label="漫画创作">
+          <ComicCreator s1={comic} />
+        </section>
+      )}
 
-      <footer className="home-foot">
-        点击任意板块进入 · Click any module to explore
-      </footer>
+      {activeComic && (
+        <ComicReader
+          comic={activeComic}
+          startPageId={reading?.pageId}
+          onProgress={(pageId) => mark(activeComic.id, pageId)}
+          onClose={() => setReading(null)}
+        />
+      )}
     </main>
   )
 }

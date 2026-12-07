@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
+import { readJson, STORAGE_KEYS, writeJson } from './storage'
 import { decomposeTask, fakeResult, newId } from './taskEngine'
 import type { Pipeline, StepStatus, Task } from './types'
 
-const STORAGE_KEY = 'ai-factory-tasks-v1'
-
 function loadTasks(): Task[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    const parsed: unknown = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? (parsed as Task[]) : []
-  } catch {
-    return []
-  }
+  const parsed = readJson<unknown>(STORAGE_KEYS.managerTasks, [])
+  return Array.isArray(parsed) ? (parsed as Task[]) : []
 }
 
 /** Local prototype store: persisted tasks with a simulated step runner. */
@@ -19,7 +13,7 @@ export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>(loadTasks)
 
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)) } catch { /* quota */ }
+    writeJson(STORAGE_KEYS.managerTasks, tasks)
   }, [tasks])
 
   const addTask = useCallback((title: string): string => {

@@ -1,9 +1,8 @@
 import type { ArtisticStyle } from '@prompt-types'
 import { currentPageIndex, normalizeProject } from './comicPageNumbers'
+import { readJson, STORAGE_KEYS, writeJson } from './storage'
 
 export { currentPageIndex, normalizeProject }
-
-const STORAGE_KEY = 'ai-factory-comic-v1'
 
 /**
  * One pipeline run produces exactly one comic page. A page holds 3–4 panels,
@@ -68,10 +67,13 @@ export interface ComicRenderImageRef {
   type: string
 }
 
-/** One S4 output for a panel: references images still served by ComfyUI. */
+/** One S4 output for a panel (legacy) or for a whole page: images still served by ComfyUI. */
 export interface ComicRenderImage {
   id: string
+  /** Panel id for per-panel images; the page id for whole-page renders. */
   panelId: string
+  /** 'page' = one whole-page comic render; absent or 'panel' = legacy per-panel. */
+  scope?: 'panel' | 'page'
   promptId: string
   workflowName: string
   prompt: string
@@ -165,29 +167,20 @@ export function newId(): string {
 }
 
 export function loadProjects(): ComicProject[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    const parsed: unknown = raw ? JSON.parse(raw) : []
-    if (!Array.isArray(parsed)) return []
-    return (parsed as ComicProject[]).map((project) => normalizeProject({
-      ...project,
-      pages: Array.isArray(project.pages) ? project.pages : [],
-      prompts: Array.isArray(project.prompts) ? project.prompts : [],
-      images: Array.isArray(project.images) ? project.images : [],
-      composed: Array.isArray(project.composed) ? project.composed : [],
-      exports: Array.isArray(project.exports) ? project.exports : [],
-    }))
-  } catch {
-    return []
-  }
+  const parsed = readJson<unknown>(STORAGE_KEYS.projects, [])
+  if (!Array.isArray(parsed)) return []
+  return (parsed as ComicProject[]).map((project) => normalizeProject({
+    ...project,
+    pages: Array.isArray(project.pages) ? project.pages : [],
+    prompts: Array.isArray(project.prompts) ? project.prompts : [],
+    images: Array.isArray(project.images) ? project.images : [],
+    composed: Array.isArray(project.composed) ? project.composed : [],
+    exports: Array.isArray(project.exports) ? project.exports : [],
+  }))
 }
 
 export function saveProjects(projects: ComicProject[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(projects))
-  } catch {
-    /* storage unavailable or full */
-  }
+  writeJson(STORAGE_KEYS.projects, projects)
 }
 
 export function novelText(project: ComicProject): string {
@@ -210,4 +203,19 @@ export function approvedPages(project: ComicProject): ComicPage[] {
 export function prunePrompts(pages: ComicPage[], prompts: ComicPanelPrompt[]): ComicPanelPrompt[] {
   const ids = new Set(pages.flatMap((page) => page.panels.map((panel) => panel.id)))
   return prompts.filter((prompt) => ids.has(prompt.panelId))
+}
+
+/** Whole-page renders produced by S4; legacy per-panel images have no scope. */
+export function pageRenders(project: ComicProject): ComicRenderImage[] {
+  return project.images.filter((image) => image.scope === 'page')
+}
+
+/** The approved whole-page render of one page, if there is one. */
+export function approvedPageRender(
+  project: ComicProject, page: ComicPage,
+): ComicRenderImage | undefined {
+  // A page sent back to review by an S2 edit makes its old render stale.
+  if (page.status !== 'approved') return undefined
+  return project.images.find((image) => image.scope === 'page'
+    && image.panelId === page.id && image.status === 'approved' && image.images[0])
 }
