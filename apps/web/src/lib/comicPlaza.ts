@@ -29,8 +29,16 @@ export interface PlazaComic {
   updatedAt: number
 }
 
-function pageNumber(page: ComicPage, fallback: number): number {
-  return page.index > 0 ? page.index : fallback
+/**
+ * `ComicPage.index` is 1-based *inside one pipeline run*, not the number of the
+ * comic page in the series. Since S2 always emits a single page, it is 1 for
+ * every page ever made. The archive snapshot / active-page index passed in as
+ * `fallback` is the real series page number; a legacy run with several pages
+ * keeps their relative positions by adding `page.index - 1` to it.
+ */
+function pageNumber(page: ComicPage, fallback: number, position: number): number {
+  const local = page.index > 0 ? page.index : position + 1
+  return fallback + local - 1
 }
 
 /**
@@ -46,7 +54,7 @@ function collectPages(
   const result: PlazaPage[] = []
   const used = new Set<number>()
   pages.forEach((page, position) => {
-    let index = pageNumber(page, fallbackIndex + position)
+    let index = pageNumber(page, fallbackIndex, position)
     while (used.has(index)) index += 1
     used.add(index)
 

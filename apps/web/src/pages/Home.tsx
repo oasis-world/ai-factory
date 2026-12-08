@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ComicCreator } from '../components/ComicCreator'
 import { ComicReader } from '../components/ComicReader'
 import { Icon } from '../components/Icon'
-import { PlazaShelf } from '../components/PlazaShelf'
+import { PlazaShelf, type CardOrigin } from '../components/PlazaShelf'
 import { buildPlaza, type PlazaComic } from '../lib/comicPlaza'
 import { usePlazaProgress } from '../lib/plazaProgress'
 import { useComicS1 } from '../lib/useComicS1'
@@ -14,6 +14,7 @@ type Tab = 'plaza' | 'create'
 interface Reading {
   comicId: string
   pageId?: string
+  origin?: CardOrigin
 }
 
 export default function Home() {
@@ -26,8 +27,8 @@ export default function Home() {
   const comics = useMemo(() => buildPlaza(comic.projects), [comic.projects])
   const activeComic = reading ? comics.find((item) => item.id === reading.comicId) : undefined
 
-  const openComic = (target: PlazaComic, pageId?: string) => {
-    setReading({ comicId: target.id, pageId })
+  const openComic = (target: PlazaComic, pageId?: string, origin?: CardOrigin) => {
+    setReading({ comicId: target.id, pageId, origin })
   }
 
   return (
@@ -77,6 +78,7 @@ export default function Home() {
         <ComicReader
           comic={activeComic}
           startPageId={reading?.pageId}
+          origin={reading?.origin}
           onProgress={(pageId) => mark(activeComic.id, pageId)}
           onClose={() => setReading(null)}
         />

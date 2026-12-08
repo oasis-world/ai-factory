@@ -10,38 +10,6 @@
 }
 @keyframes plaza-shimmer { to { background-position: -200% 0; } }
 
-.plaza-continue {
-  display: flex; align-items: center; gap: 16px;
-  width: 100%; padding: 14px 18px;
-  text-align: left;
-  border: 1px solid #d7e6df;
-  border-radius: 20px;
-  background: linear-gradient(118deg, #eef7f3 0%, #f7f4ec 72%);
-  box-shadow: var(--shadow);
-  transition: transform 0.22s, box-shadow 0.22s;
-}
-.plaza-continue:hover { transform: translateY(-2px); box-shadow: 0 18px 40px rgba(31, 45, 42, 0.11); }
-.plaza-continue-cover {
-  flex-shrink: 0; width: 62px; height: 62px;
-  border-radius: 13px; overflow: hidden;
-  background: #fff; border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 6px 16px rgba(31, 45, 42, 0.12);
-}
-.plaza-continue-cover .comic-page-image { object-fit: cover; }
-.plaza-continue-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.plaza-continue-kicker {
-  color: var(--accent); font-size: 10px; font-weight: 750;
-  letter-spacing: 0.14em; text-transform: uppercase;
-}
-.plaza-continue-text strong { font-size: 16px; letter-spacing: -0.01em; }
-.plaza-continue-text > span:last-child { color: var(--muted); font-size: 12px; }
-.plaza-continue-go {
-  display: inline-flex; align-items: center; gap: 6px;
-  flex-shrink: 0;
-  color: var(--accent); font-size: 12px; font-weight: 700;
-}
-.plaza-continue-go svg { transform: rotate(-90deg); }
-
 .plaza-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .plaza-title { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.025em; }
 .plaza-sub { margin: 0; color: var(--muted); font-size: 13px; }
@@ -122,18 +90,14 @@
   .plaza-card-body { padding: 10px 12px 12px; gap: 4px; }
   .plaza-card-title { font-size: 13px; }
   .plaza-card-sub { font-size: 11px; -webkit-line-clamp: 1; }
-  .plaza-continue { gap: 12px; padding: 12px 14px; }
-  .plaza-continue-cover { width: 52px; height: 52px; }
-  .plaza-continue-go { display: none; }
   .plaza-empty { padding: 44px 18px; }
 }
 
 @media (hover: none), (pointer: coarse) {
   .plaza-card:hover { transform: none; border-color: var(--line); box-shadow: 0 8px 24px rgba(31, 45, 42, 0.05); }
   .plaza-card:hover .plaza-cover .comic-page-image { transform: none; }
-  .plaza-continue:hover { transform: none; box-shadow: var(--shadow); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plaza-card, .plaza-cover .comic-page-image, .plaza-continue { transition: none; }
+  .plaza-card, .plaza-cover .comic-page-image { transition: none; }
 }

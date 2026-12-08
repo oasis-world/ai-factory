@@ -1,54 +1,46 @@
 import type { PlazaComic } from '../lib/comicPlaza'
-import type { ReadingMark, ReadingProgress } from '../lib/plazaProgress'
+import type { ReadingProgress } from '../lib/plazaProgress'
 import { Icon } from './Icon'
 import { PlazaPageImage } from './PlazaPageImage'
+
+/** Screen rect of the clicked card, used to slide the reader out of it. */
+export interface CardOrigin {
+  left: number
+  top: number
+  width: number
+  height: number
+}
 
 interface Props {
   comics: PlazaComic[]
   progress: ReadingProgress
-  onOpen: (comic: PlazaComic, pageId?: string) => void
+  onOpen: (comic: PlazaComic, pageId?: string, origin?: CardOrigin) => void
   onCreate: () => void
 }
 
-function pageIndex(comic: PlazaComic, mark?: ReadingMark): number {
-  if (!mark) return -1
-  return comic.pages.findIndex((page) => page.id === mark.pageId)
+function readIndex(comic: PlazaComic, pageId?: string): number {
+  if (!pageId) return -1
+  return comic.pages.findIndex((page) => page.id === pageId)
 }
 
-function ContinueBanner({ comic, mark, onOpen }: {
+function PlazaCard({ comic, pageId, onOpen }: {
   comic: PlazaComic
-  mark: ReadingMark
-  onOpen: () => void
+  pageId?: string
+  onOpen: (comic: PlazaComic, pageId?: string, origin?: CardOrigin) => void
 }) {
-  const index = pageIndex(comic, mark)
-  const current = index < 0 ? 0 : index
-  return (
-    <button type="button" className="plaza-continue" onClick={onOpen}>
-      <span className="plaza-continue-cover">
-        <PlazaPageImage page={comic.pages[0]} size={260} alt="" loading="lazy" />
-      </span>
-      <span className="plaza-continue-text">
-        <span className="plaza-continue-kicker">继续阅读</span>
-        <strong>{comic.title}</strong>
-        <span>第 {comic.pages[current].index} 页 · 共 {comic.pages.length} 页</span>
-      </span>
-      <span className="plaza-continue-go">
-        翻到第 {comic.pages[current].index} 页
-        <Icon name="arrow" size={14} />
-      </span>
-    </button>
-  )
-}
-
-function PlazaCard({ comic, mark, onOpen }: {
-  comic: PlazaComic
-  mark?: ReadingMark
-  onOpen: () => void
-}) {
-  const index = pageIndex(comic, mark)
+  const index = readIndex(comic, pageId)
   const percent = index < 0 ? 0 : Math.round(((index + 1) / comic.pages.length) * 100)
   return (
-    <button type="button" className="plaza-card" onClick={onOpen}>
+    <button
+      type="button"
+      className="plaza-card"
+      onClick={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect()
+        onOpen(comic, pageId, {
+          left: rect.left, top: rect.top, width: rect.width, height: rect.height,
+        })
+      }}
+    >
       <span className="plaza-cover">
         <PlazaPageImage
           page={comic.pages[0]}
@@ -76,22 +68,8 @@ function PlazaCard({ comic, mark, onOpen }: {
 }
 
 export function PlazaShelf({ comics, progress, onOpen, onCreate }: Props) {
-  const continuing = comics
-    .map((comic) => ({ comic, mark: progress[comic.id] }))
-    .filter((item): item is { comic: PlazaComic; mark: ReadingMark } =>
-      !!item.mark && pageIndex(item.comic, item.mark) >= 0)
-    .sort((a, b) => b.mark.at - a.mark.at)[0]
-
   return (
     <section className="plaza" aria-label="漫画广场">
-      {continuing && (
-        <ContinueBanner
-          comic={continuing.comic}
-          mark={continuing.mark}
-          onOpen={() => onOpen(continuing.comic, continuing.mark.pageId)}
-        />
-      )}
-
       <div className="plaza-head">
         <div>
           <h2 className="plaza-title">漫画广场</h2>
@@ -108,8 +86,8 @@ export function PlazaShelf({ comics, progress, onOpen, onCreate }: Props) {
             <PlazaCard
               key={comic.id}
               comic={comic}
-              mark={progress[comic.id]}
-              onOpen={() => onOpen(comic, progress[comic.id]?.pageId)}
+              pageId={progress[comic.id]?.pageId}
+              onOpen={onOpen}
             />
           ))}
         </div>
