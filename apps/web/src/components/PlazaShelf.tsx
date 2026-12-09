@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import type { PlazaComic } from '../lib/comicPlaza'
 import type { ReadingProgress } from '../lib/plazaProgress'
+import { ExpandedComic } from './ExpandedComic'
 import { Icon } from './Icon'
 import { PlazaPageImage } from './PlazaPageImage'
 
@@ -15,6 +17,7 @@ interface Props {
   comics: PlazaComic[]
   progress: ReadingProgress
   onOpen: (comic: PlazaComic, pageId?: string, origin?: CardOrigin) => void
+  onProgress: (comicId: string, pageId: string) => void
   onCreate: () => void
 }
 
@@ -23,24 +26,15 @@ function readIndex(comic: PlazaComic, pageId?: string): number {
   return comic.pages.findIndex((page) => page.id === pageId)
 }
 
-function PlazaCard({ comic, pageId, onOpen }: {
+function PlazaCard({ comic, pageId, onExpand }: {
   comic: PlazaComic
   pageId?: string
-  onOpen: (comic: PlazaComic, pageId?: string, origin?: CardOrigin) => void
+  onExpand: () => void
 }) {
   const index = readIndex(comic, pageId)
   const percent = index < 0 ? 0 : Math.round(((index + 1) / comic.pages.length) * 100)
   return (
-    <button
-      type="button"
-      className="plaza-card"
-      onClick={(event) => {
-        const rect = event.currentTarget.getBoundingClientRect()
-        onOpen(comic, pageId, {
-          left: rect.left, top: rect.top, width: rect.width, height: rect.height,
-        })
-      }}
-    >
+    <button type="button" className="plaza-card" onClick={onExpand}>
       <span className="plaza-cover">
         <PlazaPageImage
           page={comic.pages[0]}
@@ -67,27 +61,36 @@ function PlazaCard({ comic, pageId, onOpen }: {
   )
 }
 
-export function PlazaShelf({ comics, progress, onOpen, onCreate }: Props) {
+export function PlazaShelf({ comics, progress, onOpen, onProgress, onCreate }: Props) {
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const expanded = comics.find((comic) => comic.id === expandedId)
+
   return (
     <section className="plaza" aria-label="漫画广场">
       <div className="plaza-head">
         <div>
           <h2 className="plaza-title">漫画广场</h2>
-          <p className="plaza-sub">
-            {comics.length ? `${comics.length} 部作品 · 都是你亲手画出来的` : '你的作品会一页页出现在这里'}
-          </p>
         </div>
         <button type="button" className="btn small" onClick={onCreate}>＋ 新建漫画</button>
       </div>
 
       {comics.length ? (
         <div className="plaza-grid">
-          {comics.map((comic) => (
+          {comics.map((comic) => comic.id === expandedId && expanded ? (
+            <ExpandedComic
+              key={comic.id}
+              comic={comic}
+              startPageId={progress[comic.id]?.pageId}
+              onCollapse={() => setExpandedId(null)}
+              onRead={onOpen}
+              onProgress={onProgress}
+            />
+          ) : (
             <PlazaCard
               key={comic.id}
               comic={comic}
               pageId={progress[comic.id]?.pageId}
-              onOpen={onOpen}
+              onExpand={() => setExpandedId(comic.id)}
             />
           ))}
         </div>
@@ -95,7 +98,7 @@ export function PlazaShelf({ comics, progress, onOpen, onCreate }: Props) {
         <div className="plaza-empty">
           <span className="plaza-empty-icon"><Icon name="comic" size={34} /></span>
           <h3>广场还在等第一部漫画</h3>
-          <p>在 06 卡片通过整页出图后，每一页都会自动收进这里，按页码顺序可连续阅读。</p>
+          <p>整页出图通过后，每一页都会自动收进这里，按页码顺序可连续阅读。</p>
           <button type="button" className="btn" onClick={onCreate}>去创作第一页</button>
         </div>
       )}

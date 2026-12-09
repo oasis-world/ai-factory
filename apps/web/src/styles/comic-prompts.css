@@ -20,6 +20,7 @@
 .prompts-empty { min-height: 140px; gap: 6px; }
 .prompts-empty p { margin: 0; font-size: 13px; color: var(--text); }
 .prompts-empty span { font-size: 12px; }
+.prompts-empty-btn { margin-top: 10px; }
 .prompts-summary { margin: 0; font-size: 11px; line-height: 1.6; color: var(--muted); }
 
 .prompt-list {

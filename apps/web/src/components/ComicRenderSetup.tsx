@@ -1,9 +1,19 @@
-import { RenderSection } from './RenderSection'
+import { useEffect, useState } from 'react'
+import { routerConfigured } from '../lib/comfyRouterClient'
+import type { RenderProvider } from '../lib/imageProviders'
 import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
+import { RenderSection } from './RenderSection'
 import '../styles/comic-render.css'
 
-/** S4 setup: connection plus a testing-only workflow picker. */
-export function ComicRenderSetup({ comfy }: { comfy: ComfyWorkflows }) {
+/** S4 setup: generation provider, local connection and a testing workflow picker. */
+export function ComicRenderSetup({ comfy, provider, onProviderChange }: {
+  comfy: ComfyWorkflows
+  provider: RenderProvider
+  onProviderChange: (next: RenderProvider) => void
+}) {
+  const [routerReady, setRouterReady] = useState(false)
+  useEffect(() => { void routerConfigured().then(setRouterReady) }, [])
+
   const folders = new Map<string, typeof comfy.workflows>()
   comfy.workflows.forEach((item) => {
     const list = folders.get(item.folder) ?? []
@@ -13,7 +23,36 @@ export function ComicRenderSetup({ comfy }: { comfy: ComfyWorkflows }) {
 
   return (
     <>
-      <RenderSection title="① ComfyUI 连接" hint="本机 127.0.0.1:8188">
+      <RenderSection title="① 生成方式" hint="本地工作流 / Comfy Router 云端">
+        <div className="render-provider-switch">
+          <button
+            type="button"
+            className={provider === 'local' ? 'is-active' : ''}
+            onClick={() => onProviderChange('local')}
+          >
+            本地 ComfyUI
+          </button>
+          <button
+            type="button"
+            className={provider === 'router' ? 'is-active' : ''}
+            onClick={() => onProviderChange('router')}
+          >
+            Comfy Router 云端
+          </button>
+        </div>
+        <p className="render-meta">
+          {provider === 'local'
+            ? '使用本机 ComfyUI 工作流出图。'
+            : `云端模型：Kling Image 4.0 · ${routerReady
+              ? '服务端已配置 API Key'
+              : '服务端未配置 COMFY_API_KEY，请在 .env.local 中设置后重启。'}`}
+        </p>
+      </RenderSection>
+
+      <RenderSection
+        title="② ComfyUI 连接"
+        hint={provider === 'router' ? '使用云端时可忽略' : '本机 127.0.0.1:8188'}
+      >
         <div className="render-status">
           <span className={`render-dot${comfy.status ? ' online' : ''}`} />
           <div className="render-status-info">
@@ -29,7 +68,7 @@ export function ComicRenderSetup({ comfy }: { comfy: ComfyWorkflows }) {
         {comfy.error && <p className="comic-error-inline">{comfy.error}</p>}
       </RenderSection>
 
-      <RenderSection title="② 工作流库（测试用）" hint={`已发现 ${comfy.workflows.length} 个工作流`}>
+      <RenderSection title="③ 工作流库（测试用）" hint={`已发现 ${comfy.workflows.length} 个工作流`}>
         <label className="field-label render-field">
           选择出图工作流
           <select
@@ -48,7 +87,7 @@ export function ComicRenderSetup({ comfy }: { comfy: ComfyWorkflows }) {
           </select>
         </label>
         <p className="render-meta">
-          <em>此处仅供测试：手动选择工作流后，出图会临时改用所选工作流；留空时仍按 06 卡片的画面风格自动匹配对应工作流。整页出图固定为 1024×1024。</em>
+          <em>此处仅供测试：手动选择工作流后，出图会临时改用所选工作流；留空时仍按默认风格自动匹配对应工作流。整页出图固定为 1024×1024。</em>
         </p>
       </RenderSection>
     </>

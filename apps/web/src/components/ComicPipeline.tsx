@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useCardFocus } from './CardFocus'
 import { useComicS1 } from '../lib/useComicS1'
 import { ComicStoryEditor } from './ComicStoryEditor'
-import { ComicPages } from './ComicPages'
 import { ComicProjectOverview } from './ComicProjectOverview'
 import { ComicProjectStage } from './ComicProjectStage'
 import { ComicPrompts } from './ComicPrompts'
@@ -32,8 +31,6 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
   const visible = (id: string) => visibleIds.includes(id)
   const selected = s1.selected
   const storyReady = selected?.segments.some((item) => item.status === 'approved') ?? false
-  const pageApproved = selected?.pages.filter((page) => page.status === 'approved').length ?? 0
-  const pageTotal = selected?.pages.length ?? 0
   const promptApproved = selected?.prompts.filter((prompt) => prompt.status === 'approved').length ?? 0
   const promptTotal = selected?.prompts.length ?? 0
 
@@ -71,7 +68,7 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
           cardId="story"
           step={3}
           title="本页故事"
-          hint={`${storyReady ? '已通过' : '待审核'} · 约 240 字 · 一页 3～4 格`}
+          hint={`${storyReady ? '已通过' : '待审核'} · 约 240 字 · 一页 1 格`}
           expanded={open('story')}
           onToggle={() => toggle('story')}
         >
@@ -91,47 +88,25 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
             onUpdate={s1.updateProject}
             onGenerate={(project) => void s1.generate(project)}
             onRegenerate={(project, id) => void s1.regenerateStory(project, id)}
-            onApprove={(id) => s1.approveSegment(selected.id, id)}
+            onApprove={(id) => s1.approveStory(selected.id, id)}
             onEdit={(id, text) => s1.editSegment(selected.id, id, text)}
             onRemove={(id) => s1.removeSegment(selected.id, id)}
           />
         </PipelineCard>
       )}
 
-      {visible('pages') && selected && (
-        <PipelineCard
-          cardId="pages"
-          step={4}
-          title="分页分格"
-          hint={`一页 · 选版式后生成 · 已通过 ${pageApproved}/${pageTotal} 页`}
-          expanded={open('pages')}
-          onToggle={() => toggle('pages')}
-        >
-          <ComicPages
-            project={selected}
-            busy={s1.busy}
-            error={s1.errors.pages ?? ''}
-            runId={s1.runId}
-            estimateMs={s1.estimateMs}
-            operationLabel={s1.operationLabel}
-            showProgress={s1.busy && (
-              s1.operation === 's2-paginate' || s1.operation === 's2-regenerate'
-            )}
-            onStop={s1.stop}
-            onGenerate={(project, layout) => void s1.generatePages(project, layout)}
-            onRegenerate={(project, layout) => void s1.regeneratePages(project, layout)}
-            onApprove={(id) => s1.approvePage(selected.id, id)}
-            onRemove={(id) => s1.removePage(selected.id, id)}
-            onEditPanel={(pageId, panelId, patch) => s1.editPanel(selected.id, pageId, panelId, patch)}
-          />
-        </PipelineCard>
-      )}
+      {/*
+        TEMP: card 04 "分页分格" is hidden. Every page is now one single panel,
+        and useComicS1.approveStory creates that page automatically when the
+        story is approved. To restore manual pagination, bring back <ComicPages>
+        here and re-add 'pages' to visibleIds in ComicCreator.tsx.
+      */}
 
       {visible('prompts') && selected && (
         <PipelineCard
           cardId="prompts"
-          step={5}
-          title="分镜提示词"
+          step={4}
+          title="提示词"
           hint={`已通过 ${promptApproved}/${promptTotal} 格 · 复用 Prompt Engine`}
           expanded={open('prompts')}
           onToggle={() => toggle('prompts')}

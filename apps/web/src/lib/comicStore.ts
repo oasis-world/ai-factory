@@ -5,8 +5,9 @@ import { readJson, STORAGE_KEYS, writeJson } from './storage'
 export { currentPageIndex, normalizeProject }
 
 /**
- * One pipeline run produces exactly one comic page. A page holds 3–4 panels,
- * so ~60 characters of narration/action per panel keeps the layout readable.
+ * One pipeline run produces exactly one comic page. TEMP: a page holds one
+ * panel by default (manual pagination card is hidden), so the whole page text
+ * goes into that single frame.
  */
 export const COMIC_PAGE_TARGET_CHARS = 240
 

@@ -12,6 +12,20 @@
   border-top: 1px solid var(--line);
 }
 
+.render-provider-switch {
+  display: inline-flex; gap: 6px; padding: 4px;
+  border: 1px solid var(--line); border-radius: 999px; background: #f2f5f4;
+}
+.render-provider-switch button {
+  padding: 6px 14px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--muted);
+  font-size: 12px; font-weight: 650;
+  transition: background 0.2s, color 0.2s;
+}
+.render-provider-switch button.is-active {
+  background: var(--accent); color: #fff;
+}
+
 .render-status { display: flex; align-items: center; gap: 10px; padding-top: 10px; }
 .render-dot {
   flex-shrink: 0;

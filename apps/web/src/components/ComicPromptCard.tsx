@@ -114,7 +114,6 @@ export function ComicPromptCard({
             <dl>
               <div><dt>主体</dt><dd>{prompt.subject || '—'}</dd></div>
               <div><dt>构图</dt><dd>{prompt.composition || '—'}</dd></div>
-              <div><dt>风格</dt><dd>{prompt.style || '—'}</dd></div>
               <div><dt>光线</dt><dd>{prompt.lighting || '—'}</dd></div>
               <div><dt>色调</dt><dd>{prompt.colorPalette || '—'}</dd></div>
               <div><dt>细节</dt><dd>{prompt.details.join('；') || '—'}</dd></div>

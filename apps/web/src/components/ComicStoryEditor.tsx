@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { COMIC_PAGE_TARGET_CHARS, type ComicProject } from '../lib/comicStore'
 import { useCardFocus } from './CardFocus'
 import { ComicSegmentCard } from './ComicSegmentCard'
@@ -33,6 +33,7 @@ export function ComicStoryEditor({
   const [idea, setIdea] = useState(project.pageIdea ?? '')
   const [warning, setWarning] = useState('')
   const cardFocus = useCardFocus()
+  const pendingAdvance = useRef(false)
   const segment = project.segments[0]
   const busyThis = showProgress && (!segment || segment.id === activeSegmentId)
 
@@ -41,11 +42,18 @@ export function ComicStoryEditor({
     onUpdate(project.id, { pageIdea: idea.trim() })
   }
 
-  // Approving the last review gate opens the next stage when this card is
-  // enlarged, so the flow keeps moving instead of stalling on a centred card.
+  // TEMP: the manual pagination card is hidden, so approving the story unlocks
+  // the prompts card. Wait until it is in visibleIds, then slide straight there
+  // when the story card is enlarged.
+  useEffect(() => {
+    if (!pendingAdvance.current || !cardFocus.visibleIds.includes('prompts')) return
+    pendingAdvance.current = false
+    cardFocus.advanceTo('prompts')
+  }, [cardFocus])
+
   const approve = (id: string) => {
     onApprove(id)
-    if (cardFocus.focusedId === 'story') cardFocus.advanceTo('pages')
+    pendingAdvance.current = true
   }
 
   const handleGenerate = () => {
@@ -76,7 +84,7 @@ export function ComicStoryEditor({
         />
       </div>
       <p className="deliver-note">
-        一页约 {COMIC_PAGE_TARGET_CHARS} 字 · 3～4 格 · 起承转合完整
+        一页约 {COMIC_PAGE_TARGET_CHARS} 字 · 1 格 · 起承转合完整
       </p>
 
       {segment ? (

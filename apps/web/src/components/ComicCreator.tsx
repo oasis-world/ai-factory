@@ -36,7 +36,6 @@ export function ComicCreator({ s1, standalone = false }: Props) {
     if (!selected) return ''
     return `「${selected.title}」第 ${currentPageIndex(selected)} 页`
   }, [selected])
-  const storyApproved = !!selected?.segments.some((item) => item.status === 'approved')
   const pageApproved = !!selected?.pages.some((page) => page.status === 'approved')
   const promptApproved = !!selected?.prompts.some((prompt) => prompt.status === 'approved')
 
@@ -47,11 +46,12 @@ export function ComicCreator({ s1, standalone = false }: Props) {
     ids.push('overview')
     if (!storyOpen) return ids
     ids.push('story')
-    if (storyApproved) ids.push('pages')
+    // TEMP: 'pages' (card 04) is hidden; approveStory creates the single-panel
+    // page at story approval, so prompts still unlock on pageApproved.
     if (pageApproved) ids.push('prompts')
     if (promptApproved) ids.push('images')
     return ids
-  }, [selected, storyOpen, storyApproved, pageApproved, promptApproved])
+  }, [selected, storyOpen, pageApproved, promptApproved])
 
   const { focusedId, motion, focus, advanceTo, restore, next, prev } =
     useCardFocusMode(visibleIds)

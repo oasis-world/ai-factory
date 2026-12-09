@@ -109,7 +109,7 @@ export function useComicS3(base: S3Base) {
   const generatePrompts = useCallback((project: ComicProject, style: ArtisticStyle) => {
     const pending = project.pages.filter((page) => page.status !== 'approved').map((page) => page.index)
     if (pending.length) {
-      setError(`请先审核通过第 ${pending.join('、')} 页，再生成分镜提示词。`, 'prompts')
+      setError(`请先审核通过第 ${pending.join('、')} 页，再生成提示词。`, 'prompts')
       return
     }
     const pages = approvedPages(project)
@@ -121,7 +121,7 @@ export function useComicS3(base: S3Base) {
       id: panel.id, pageIndex: page.index, panelIndex: index + 1,
       text: panel.text, note: panel.note, shape: panel.shape,
     })))
-    void run(project, panels, 's3-prompts', '正在生成分镜提示词…', style)
+    void run(project, panels, 's3-prompts', '正在生成提示词…', style)
   }, [run, setError])
 
   const regeneratePrompt = useCallback((

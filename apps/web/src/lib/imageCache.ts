@@ -30,6 +30,12 @@ export function getCachedImage(image: ComfyOutputImage): string | undefined {
   return read()[keyOf(image)]
 }
 
+/** Cache a cloud-generated image under a Comfy-style ref so the UI can show it. */
+export async function cacheRemoteImage(image: ComfyOutputImage, url: string): Promise<void> {
+  const dataUrl = await toDataUrl(url)
+  write({ ...read(), [keyOf(image)]: dataUrl })
+}
+
 /** Downscale to a JPEG data URL so dozens of images fit in localStorage. */
 async function toDataUrl(url: string): Promise<string> {
   const response = await fetch(url)

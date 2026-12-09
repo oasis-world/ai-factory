@@ -22,7 +22,7 @@ interface Props {
 }
 
 const SWIPE_MIN = 44
-const FADE_MS = 1200
+const FADE_MS = 1800
 
 /**
  * Focused comic view: the clicked book card slides to the centre, everything

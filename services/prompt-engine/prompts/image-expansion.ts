@@ -15,28 +15,23 @@ export function styleEnglish(id: ArtisticStyle): string {
 
 /** Render the structured user request into a single model prompt. */
 export function buildUserPrompt(request: PromptRequest): string {
-  const current = preset(request.style)
   const negative = request.negativePrompt.trim()
-  const workflowStyle = !!current.triggerWord
   const detail = request.detailLevel === 'detailed'
     ? 'Go deep: 8 detail phrases, specific textures and camera language.'
     : 'Balanced: 4-6 detail phrases, concise and imageable.'
 
   return [
     `User idea (Chinese): ${request.idea.trim()}`,
-    `Target style (locked): ${current.english}`,
-    ...(workflowStyle ? [
-      'The style comes from a LoRA in the image workflow. Describe ONLY the visible scene:',
-      'characters, actions, setting, composition, lighting and colors as they appear.',
-      'Do NOT name any art style, school, medium or render technique; do NOT add stylistic adjectives.',
-      'Set the "style" field and the "negativePrompt" field to empty strings.',
-    ] : [
-      `Style rules (must follow exactly): ${current.guidance}`,
-      `Conflicting styles (must exclude): ${current.avoid}`,
-    ]),
+    // TEMP: the style selector is hidden, so no style enters the prompt at all.
+    'Style: none. Set the "style" field to an empty string.',
+    'Anima prompt rules: lowercase Danbooru-style tags with spaces (except score_*);',
+    'put a character-count tag (1girl / 1boy / 1other) and basic appearance first, then general tags.',
+    'Describe ONLY the visible scene in detail: characters, actions, setting, composition, lighting and colors.',
+    'Composition must fill the whole square frame edge to edge; no empty margins, no inset panel or border.',
+    'Do NOT name any art style, school, medium, artist or render technique; do NOT add stylistic adjectives.',
     `Aspect ratio: ${request.aspectRatio}`,
     `Detail level: ${detail}`,
-    negative && !workflowStyle ? `User negative terms (translate to English): ${negative}` : '',
+    negative ? `User negative terms (translate to English): ${negative}` : '',
     '',
     'Do not add dialogue, speech balloons or any lettering of any kind.',
     'Expand the idea into the required JSON object. Output JSON only.',

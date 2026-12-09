@@ -40,6 +40,7 @@ export const STORAGE_KEYS = {
   jobs: 'ai-factory-comic-jobs-v1',
   readingProgress: 'ai-factory-comic-reading-v1',
   cloudConfig: 'ai-factory-comic-cloud-v1',
+  renderProvider: 'ai-factory-render-provider-v1',
   managerTasks: 'ai-factory-tasks-v1',
 } as const
 

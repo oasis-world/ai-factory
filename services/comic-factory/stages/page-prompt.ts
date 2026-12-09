@@ -35,6 +35,13 @@ const LAYOUTS: Record<string, LayoutSpec> = {
 
 const NO_TEXT = 'No speech bubbles, no text, no letters, no watermark, no caption boxes.'
 
+/**
+ * TEMP: one-page comics must fill the whole square render. Never ask for a
+ * framed/inset panel - earlier versions said "thick black panel border" and
+ * the model drew a large black frame around a smaller image.
+ */
+const FULL_BLEED = 'Full-bleed square illustration: the artwork fills the entire canvas edge to edge, with no margins, no black border, no empty frame, no letterboxing. Extend the characters, scenery and background to all four edges of the image.'
+
 /** S2 panel shape → a hint that keeps the drawn panels close to the layout. */
 const SHAPE_HINTS: Record<string, string> = {
   wide: 'a wide horizontal panel',
@@ -50,7 +57,8 @@ const SHAPE_HINTS: Record<string, string> = {
 export function composePagePrompt(
   prompts: ImagePrompt[], layout: string, style?: ArtisticStyle, shapes: string[] = [],
 ): string {
-  const spec = LAYOUTS[layout] ?? LAYOUTS.grid4
+  // TEMP: fallback to one panel while manual pagination is hidden.
+  const spec = LAYOUTS[layout] ?? LAYOUTS.single
   const preset = findPreset(style)
   const prefix = (preset?.promptPrefix || preset?.triggerWord || '').trim()
   const suffix = (preset?.promptSuffix || '').trim()
@@ -60,13 +68,14 @@ export function composePagePrompt(
     const shaped = layout === 'stack2' || layout === 'stack3'
     const shape = shaped ? SHAPE_HINTS[shapes[index]] ?? '' : ''
     const where = shape ? `${spec.positions[index]}, ${shape}` : spec.positions[index]
-    return `Panel ${index + 1} (${where}): ${composeScene(prompt)}.`
+    return `Panel ${index + 1} (${where}): ${composeScene(prompt)}, filling its panel to the edges.`
   })
 
   if (spec.count === 1) {
     return [
       prefix,
-      'A comic page made of one single large panel filling the page, framed by a thick black panel border.',
+      FULL_BLEED,
+      'One continuous scene covering the whole page; do not draw a panel border or leave any blank area around the artwork.',
       ...panels,
       suffix,
       NO_TEXT,
@@ -75,7 +84,7 @@ export function composePagePrompt(
 
   const header = [
     `A multi-panel comic book page divided into ${spec.description}.`,
-    `The page must contain exactly ${spec.count} distinct framed panels, separated by thick black panel borders and clean white gutters.`,
+    `The page must contain exactly ${spec.count} distinct panels filling the page edge to edge, separated only by thin clean white gutters, with no black outer border.`,
     'Each panel is its own scene with its own background and framing; the panels do not have to be '
       + 'perfectly equal squares - vary their proportions like a hand-drawn comic layout, but never '
       + 'merge them into one single illustration.',

@@ -1,7 +1,7 @@
 import { TOKEN_BUDGET, type ChatMessage, type LLMProvider, type LLMUsage } from '@llm'
 import s1Doc from '../prompts/s1.md?raw'
 
-/** One pipeline run = one page. Keep the prose to 3–4 panel-sized beats. */
+/** One pipeline run = one page. TEMP: one single panel per page for now. */
 const PAGE_TARGET_CHARS = 240
 
 export interface S1Request {

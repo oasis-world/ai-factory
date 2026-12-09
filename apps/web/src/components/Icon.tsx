@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 export type IconName =
   | 'robot' | 'game' | 'video' | 'comic' | 'engine' | 'assets'
+  | 'play' | 'clapper' | 'frames'
   | 'back' | 'spark' | 'arrow' | 'trash' | 'check' | 'copy' | 'stop'
 
 const SHAPES: Record<IconName, ReactNode> = {
@@ -29,6 +30,19 @@ const SHAPES: Record<IconName, ReactNode> = {
     <path d="M7 9h4M7 13h10M7 17h6" />
   </>,
   assets: <path d="M3 7h7l2 2.5h9V19H3V7Z" />,
+  play: <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M10 8l6 4-6 4V8Z" fill="currentColor" stroke="none" />
+  </>,
+  clapper: <>
+    <rect x="3" y="9" width="18" height="11" rx="2" />
+    <path d="M3 9l1.5-4h15L21 9M7 9l1.5-4M12 9l1.5-4M17 9l1.5-4" />
+  </>,
+  frames: <>
+    <rect x="3" y="6" width="13" height="12" rx="2" />
+    <path d="M8 4h11a2 2 0 0 1 2 2v10" />
+    <path d="M8 10l4 2-4 2V10Z" fill="currentColor" stroke="none" />
+  </>,
   back: <path d="M15 5l-7 7 7 7" />,
   spark: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />,
   arrow: <path d="M12 5v14M6 13l6 6 6-6" />,

@@ -2,8 +2,9 @@ import type { StylePreset } from '@prompt-types'
 
 /**
  * Comic Factory styles: each maps 1:1 to a saved ComfyUI workflow and its LoRA.
- * The composer wraps the pure scene description with the style block below;
- * negative prompts stay in the workflow.
+ * The whole-page composer wraps each scene with the style block below;
+ * the prompt-card composer uses the fixed Anima recipe instead. Negative
+ * prompts stay in the workflow.
  */
 export const COMIC_FACTORY_PRESETS: StylePreset[] = [
   {
@@ -22,15 +23,17 @@ professional printed manga artwork`,
   },
   {
     id: 'western-comic', label: '传统美漫', group: '漫画流派',
-    english: 'traditional western comic book',
+    english: 'anime monochrome cyberpunk illustration',
     guidance: '', avoid: '',
-    triggerWord: 'cb_comic_style', workflow: '02_western_comic.json',
-    promptPrefix: `cb_comic_style, western comic book illustration,
-American comic art, bold confident ink outlines,
-dynamic graphic shading, strong light and shadow,
-rich comic-book rendering, subtle halftone texture,`,
-    promptSuffix: `detailed environment,
-professional comic book cover illustration`,
+    // TEMP: default style is hidden; map it to the main Anima workflow.
+    triggerWord: '', workflow: 'image_anima_base_v1.json',
+    promptPrefix: `masterpiece, best quality, score_7, safe, Anime monochrome illustration,
+textured anime brushwork,
+high contrast chiaroscuro lighting,
+immersive cinematic shadows,`,
+    promptSuffix: `ultra fine details,
+8K high-def render,
+futuristic dystopian mood`,
   },
   {
     id: 'vintage-comic', label: '复古漫画', group: '漫画流派',

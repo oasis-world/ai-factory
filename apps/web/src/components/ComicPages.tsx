@@ -33,7 +33,8 @@ export function ComicPages({
   const page = project.pages[0]
   const regenerate = !!page
   // Follow the generated layout unless the user just picked a different one.
-  const layout = draft || page?.layout || 'grid4'
+  // TEMP: default one page / one panel; card 04 is hidden for now.
+  const layout = draft || page?.layout || 'single'
   const approved = page?.status === 'approved'
 
   // Approving the only page opens S3 when this card is enlarged.

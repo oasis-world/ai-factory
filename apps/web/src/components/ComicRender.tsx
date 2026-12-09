@@ -6,6 +6,7 @@ import { cacheImages } from '../lib/imageCache'
 import type { RenderProgress as ProgressState } from '../lib/useComicS4'
 import type { ExportFormat } from '../lib/useComicExport'
 import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
+import type { RenderProvider } from '../lib/imageProviders'
 import { ComicExport } from './ComicExport'
 import { ComicRenderImageCard } from './ComicRenderImageCard'
 import { ComicRenderSetup } from './ComicRenderSetup'
@@ -24,16 +25,20 @@ interface Props {
   operationLabel: string
   workingExport: boolean
   exportError: string
+  provider: RenderProvider
+  onProviderChange: (next: RenderProvider) => void
   onStop: () => void
   onRenderPage: () => void
+  onRenderPageCloud: () => void
   onApproveImage: (imageId: string) => void
   onExport: (format: ExportFormat) => void
 }
 
 /** S4 body: one whole-page comic render per run, plus the merged export. */
 export function ComicRender({
-  project, comfy, busy, error, progress, rendering, operationLabel,
-  workingExport, exportError, onStop, onRenderPage, onApproveImage, onExport,
+  project, comfy, busy, error, progress, rendering, operationLabel, provider,
+  onProviderChange, workingExport, exportError, onStop, onRenderPage,
+  onRenderPageCloud, onApproveImage, onExport,
 }: Props) {
   const needProject = <p className="pipeline-placeholder">请先在第 1 步创建或选择一个漫画项目。</p>
   // Backfill older images once ComfyUI is reachable again (they were generated
@@ -62,24 +67,28 @@ export function ComicRender({
         page.panels.map((panel) => panel.shape),
       )
     : ''
-  const canRender = busy || !comfy.status || !page || !promptsReady
+  const canRender = busy || !page || !promptsReady
+    || (provider === 'local' && !comfy.status)
 
   return (
     <div className="comic-render-body">
-      <ComicRenderSetup comfy={comfy} />
+      <ComicRenderSetup comfy={comfy} provider={provider} onProviderChange={onProviderChange} />
 
       <RenderSection
-        title="③ 整页出图"
-        hint={`${layout?.label ?? '按版式'} · ${page?.panels.length ?? 0} 格 · ${promptsReady ? '提示词已就绪' : '等待 05 卡片提示词'}`}
+        title="④ 整页出图"
+        hint={`${layout?.label ?? '按版式'} · ${page?.panels.length ?? 0} 格 · ${promptsReady ? '提示词已就绪' : '等待提示词'}`}
       >
         {!project ? needProject : (
           <>
             <div className="render-actions">
-              <button type="button" className="btn small" disabled={canRender} onClick={onRenderPage}>
+              <button
+                type="button" className="btn small" disabled={canRender}
+                onClick={provider === 'router' ? onRenderPageCloud : onRenderPage}
+              >
                 {pageRender ? '重新生成整页' : '生成整页漫画'}
               </button>
             </div>
-            {!comfy.status && (
+            {provider === 'local' && !comfy.status && (
               <p className="comic-warning">连接不到 ComfyUI：请先启动本机服务（默认 127.0.0.1:8188），再点击「刷新连接」。</p>
             )}
             {error && !busy && !rendering && <p className="comic-error-inline">{error}</p>}
@@ -113,9 +122,9 @@ export function ComicRender({
               <div className="detail-empty render-empty">
                 <p>还没有整页漫画</p>
                 <span>{!page
-                  ? '请先在 04 卡片审核通过分页分格。'
+                  ? '请先审核通过本页故事以生成分页。'
                   : !promptsReady
-                    ? '请先在 05 卡片审核通过每一格提示词。'
+                    ? '请先审核通过本页提示词。'
                     : '点「生成整页漫画」按版式一次成图。'}</span>
               </div>
             )}

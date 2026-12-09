@@ -56,7 +56,8 @@ export function parseImagePrompt(
   return {
     subject,
     composition: text(record.composition),
-    style: text(record.style),
+    // TEMP: the style selector is hidden; never carry style words into prompts.
+    style: '',
     lighting: text(record.lighting),
     colorPalette: text(record.colorPalette),
     details: phrases(record.details),

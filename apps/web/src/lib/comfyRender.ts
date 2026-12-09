@@ -27,6 +27,17 @@ export function randomizeSeeds(graph: ComfyApiGraph): void {
 }
 
 /**
+ * TEMP: image_anima_base_v1 keeps turbo mode in a PrimitiveBoolean node that
+ * drives the LoRA / steps / CFG switches. Saved copies can drift to false, so
+ * force it on for Anima workflows; other workflows are left untouched.
+ */
+export function forceAnimaTurbo(graph: ComfyApiGraph): void {
+  for (const node of Object.values(graph)) {
+    if (node.class_type === 'PrimitiveBoolean') node.inputs.value = true
+  }
+}
+
+/**
  * Whole-page render resolution. 2048 was tried for sharper multi-panel pages,
  * but MPSGraph rejects that shape ("tensor dims larger than INT_MAX") on this
  * setup, so pages stay at the model's native 1024 until a backend supports it.

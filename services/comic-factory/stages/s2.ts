@@ -150,7 +150,8 @@ export function createS2Engine(provider: LLMProvider) {
         TITLE: req.title.trim() || '（未填写）',
         OUTLINE: req.outline.trim() || '（未填写）',
         NOVEL: req.novelText.trim() || '（暂无正文）',
-        LAYOUT: req.layout || 'grid4',
+        // TEMP: default one page / one panel; manual layouts are hidden for now.
+        LAYOUT: req.layout || 'single',
       })
       const messages: ChatMessage[] = [
         { role: 'system', content: S2_SYSTEM },

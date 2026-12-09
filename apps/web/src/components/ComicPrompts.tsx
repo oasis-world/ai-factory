@@ -1,5 +1,3 @@
-import { useState } from 'react'
-import { COMIC_FACTORY_STYLES } from '@prompt-engine'
 import type { ArtisticStyle } from '@prompt-types'
 import {
   approvedPages, type ComicPanelPrompt, type ComicProject,
@@ -27,12 +25,14 @@ interface Props {
   onEdit: (promptId: string, patch: Partial<ComicPanelPrompt>) => void
 }
 
-/** S3 body: style choice, batch generation and a reviewable prompt list. */
+/** S3 body: batch generation and a reviewable prompt list. */
 export function ComicPrompts({
   project, busy, error, progress, runId, estimateMs, operationLabel, showProgress,
   onStop, onGenerate, onRegenerate, onApprove, onTranslate, onEdit,
 }: Props) {
-  const [style, setStyle] = useState<ArtisticStyle>('western-comic')
+  // TEMP: the "画面风格" selector is hidden. Keep the fixed default so S4 can
+  // still pick its matching ComfyUI workflow from project.style.
+  const style: ArtisticStyle = 'western-comic'
   const cardFocus = useCardFocus()
   const approvedPagesCount = approvedPages(project).length
   const approved = project.prompts.filter((prompt) => prompt.status === 'approved').length
@@ -47,8 +47,9 @@ export function ComicPrompts({
   const labels = new Map<string, string>()
   const order = new Map<string, number>()
   let cursor = 0
-  project.pages.forEach((page) => page.panels.forEach((panel, index) => {
-    labels.set(panel.id, `第 ${index + 1} 格`)
+  project.pages.forEach((page) => page.panels.forEach((panel) => {
+    // TEMP: one panel per page, so label it by the page, not by panel index.
+    labels.set(panel.id, '本页提示词')
     order.set(panel.id, (cursor += 1))
   }))
   // Always render by page/panel position, never by prompt creation order.
@@ -59,31 +60,19 @@ export function ComicPrompts({
 
   return (
     <div className="comic-prompts-body">
-      <div className="prompts-controls">
-        <label className="field-label">画面风格
-          <select
-            value={style}
+      {/* TEMP: 画面风格 selector hidden; fixed to 'western-comic' above. */}
+      {project.prompts.length > 0 && (
+        <div className="prompts-controls">
+          <button
+            type="button"
+            className="btn small"
             disabled={busy}
-            onChange={(event) => setStyle(event.target.value as ArtisticStyle)}
+            onClick={() => onGenerate(project, style)}
           >
-            <optgroup label="漫画风格">
-              {COMIC_FACTORY_STYLES.map((preset) => (
-                <option key={preset.id} value={preset.id}>{preset.label}</option>
-              ))}
-            </optgroup>
-          </select>
-        </label>
-        <button
-          type="button"
-          className="btn small"
-          disabled={busy}
-          onClick={() => onGenerate(project, style)}
-        >
-          {showProgress && !progress?.panelId
-            ? '生成中…'
-            : project.prompts.length ? '全部重新生成' : '生成分镜提示词'}
-        </button>
-      </div>
+            {showProgress && !progress?.panelId ? '生成中…' : '重新生成'}
+          </button>
+        </div>
+      )}
 
       {project.pages.length > approvedPagesCount && (
         <p className="comic-warning">
@@ -102,8 +91,16 @@ export function ComicPrompts({
 
       {project.prompts.length === 0 ? (
         <div className="detail-empty prompts-empty">
-          <p>还没有分镜提示词</p>
-          <span>先在 S2 审核通过分页分格，再点「生成分镜提示词」。</span>
+          <p>还没有提示词</p>
+          <span>为本页画面生成完整、准确的提示词。</span>
+          <button
+            type="button"
+            className="btn small prompts-empty-btn"
+            disabled={busy}
+            onClick={() => onGenerate(project, style)}
+          >
+            {showProgress && !progress?.panelId ? '生成中…' : '生成提示词'}
+          </button>
         </div>
       ) : (
         <ol className="prompt-list">
@@ -126,12 +123,6 @@ export function ComicPrompts({
             />
           ))}
         </ol>
-      )}
-
-      {project.prompts.length > 0 && (
-        <p className="prompts-summary">
-          已通过 {approved}/{project.prompts.length} 格提示词 · 供 S4 逐格出图使用
-        </p>
       )}
     </div>
   )

@@ -1,6 +1,6 @@
-import { composeEnglishPrompt, composeNegativePrompt, composeScene } from './composer/prompt-composer'
+import { ANIMA_NEGATIVE, composeEnglishPrompt, composeNegativePrompt, composeScene } from './composer/prompt-composer'
 import { createOllamaProvider } from './providers/ollama'
-import { STYLE_PRESETS, ASPECT_RATIOS, buildUserPrompt, styleEnglish } from './prompts/image-expansion'
+import { STYLE_PRESETS, ASPECT_RATIOS, buildUserPrompt } from './prompts/image-expansion'
 import { COMIC_FACTORY_STYLES, findPreset } from './prompts/style-presets'
 import { SYSTEM_PROMPT, TRANSLATE_SYSTEM_PROMPT } from './prompts/system'
 import { IMAGE_PROMPT_SCHEMA, parseImagePrompt } from './schemas/image-prompt'
@@ -41,7 +41,7 @@ export function createPromptEngine(provider: PromptProvider): PromptEngine {
         model,
         system: TRANSLATE_SYSTEM_PROMPT,
         prompt: [
-          `Target style (locked): ${styleEnglish(style)}`,
+          // TEMP: no art style is selected; translation stays scene-only.
           'Faithfully translate this Chinese scene description into English image fields:',
           chinesePrompt,
           '',
@@ -65,6 +65,7 @@ export function createPromptEngine(provider: PromptProvider): PromptEngine {
 
 export {
   createOllamaProvider,
+  ANIMA_NEGATIVE,
   composeEnglishPrompt,
   composeNegativePrompt,
   composeScene,

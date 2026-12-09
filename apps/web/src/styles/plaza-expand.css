@@ -1,0 +1,162 @@
+/* First-level in-place expansion: still the light plaza theme, kept compact. */
+.plaza-expanded {
+  grid-column: 1 / -1;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 16px;
+  border: 1px solid #cfe0d9;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 14px 38px rgba(31, 45, 42, 0.09);
+  animation: plaza-expand-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes plaza-expand-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+.plaza-expanded-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.plaza-expanded-intro { min-width: 0; }
+.plaza-expanded-kicker {
+  color: var(--accent); font-size: 11px; font-weight: 750;
+  letter-spacing: 0.14em; text-transform: uppercase;
+}
+.plaza-expanded-intro h3 {
+  margin: 3px 0 0; font-size: 18px; letter-spacing: -0.025em;
+}
+.plaza-expanded-desc {
+  margin: 2px 0 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--muted); font-size: 12px;
+}
+.plaza-expanded-actions { display: flex; flex-shrink: 0; gap: 6px; }
+.plaza-expanded-actions .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  line-height: 1;
+}
+
+.plaza-expanded-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+  gap: 14px; align-items: stretch;
+}
+
+/* Comic page: whole page contained, flanked by sibling arrow buttons. */
+.plaza-viewer {
+  position: relative;
+  display: grid; place-items: center;
+  min-height: 240px;
+  padding: 14px 46px 28px;
+  border-radius: 14px;
+  background: #eef1ef;
+}
+.plaza-viewer-page { display: grid; place-items: center; max-width: 100%; }
+/* Both pages share one cell so they crossfade like the immersive reader. */
+.plaza-viewer-leaf { grid-area: 1 / 1; display: flex; max-width: 100%; }
+.plaza-viewer-leaf.is-entering { animation: plaza-page-in 1.8s ease-in-out both; }
+.plaza-viewer-leaf.is-leaving {
+  pointer-events: none; animation: plaza-page-out 1.8s ease-in-out both;
+}
+@keyframes plaza-page-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes plaza-page-out { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
+.plaza-viewer-leaf[role='button'] { cursor: pointer; outline: none; }
+.plaza-viewer-leaf[role='button']:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.plaza-viewer-image.comic-page-image {
+  width: auto; height: auto;
+  max-width: 100%; max-height: min(38vh, 360px);
+  object-fit: contain;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(31, 45, 42, 0.14);
+}
+.plaza-viewer-image.is-loading.comic-page-image,
+.plaza-viewer-image.missing.comic-page-image {
+  width: min(34vh, 260px); height: auto; aspect-ratio: 1; border-radius: 6px;
+}
+.plaza-viewer-nav {
+  position: absolute; top: 46%; transform: translateY(-50%);
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92); color: var(--text);
+  box-shadow: 0 5px 14px rgba(31, 45, 42, 0.1);
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.plaza-viewer-nav:hover:not(:disabled) {
+  background: #fff; border-color: var(--accent); transform: translateY(-50%) scale(1.06);
+}
+.plaza-viewer-nav:disabled { opacity: 0.28; cursor: default; }
+.plaza-viewer-nav.prev { left: 8px; }
+.plaza-viewer-nav.next { right: 8px; }
+.plaza-viewer-nav.next svg { transform: rotate(180deg); }
+.plaza-viewer-count, .plaza-viewer-hint {
+  position: absolute; bottom: 8px; color: var(--muted); font-size: 10px;
+}
+.plaza-viewer-count { left: 12px; font-variant-numeric: tabular-nums; }
+.plaza-viewer-hint { right: 12px; }
+
+/* Extension showcase: a slim menu and a few compact, extensible cards. */
+.ext-panel {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: #f7faf9;
+}
+.ext-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ext-kicker { color: var(--muted); font-size: 12px; font-weight: 700; }
+.ext-tabs { display: flex; gap: 5px; flex-shrink: 0; }
+.ext-tab {
+  padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--muted);
+  font-size: 10px; font-weight: 650;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.ext-tab:hover { border-color: var(--accent); color: var(--accent); }
+.ext-tab.is-active { border-color: var(--accent); background: var(--accent); color: #fff; }
+.ext-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ext-card {
+  display: flex; align-items: center; gap: 9px;
+  min-height: 68px; padding: 10px;
+  text-align: left;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.2s, transform 0.2s;
+}
+.ext-card:disabled { cursor: default; }
+.ext-card:not(:disabled):hover { transform: translateY(-2px); border-color: var(--accent); }
+.ext-icon {
+  flex-shrink: 0; width: 32px; height: 32px;
+  display: grid; place-items: center; border-radius: 10px;
+}
+.ext-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ext-text strong { font-size: 12px; color: var(--text); }
+.ext-text > span {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--muted); font-size: 10px;
+}
+.ext-status { flex-shrink: 0; color: var(--muted); font-size: 9px; }
+.tone-blue .ext-icon { background: #e6f0ff; color: #2563eb; }
+.tone-violet .ext-icon { background: #f0e9ff; color: #7c3aed; }
+.tone-rose .ext-icon { background: #ffe9ee; color: #e11d48; }
+.tone-amber .ext-icon { background: #fff3df; color: #b45309; }
+
+@media (max-width: 900px) {
+  .plaza-expanded-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .plaza-expanded { padding: 12px; }
+  .plaza-expanded-head { flex-direction: column; align-items: flex-start; }
+  .ext-head { align-items: flex-start; flex-direction: column; }
+  .plaza-viewer { padding: 12px 40px 26px; min-height: 220px; }
+  .plaza-viewer-nav { width: 30px; height: 30px; }
+  .ext-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (hover: none), (pointer: coarse) {
+  .plaza-viewer-nav:hover:not(:disabled) { transform: translateY(-50%); background: rgba(255, 255, 255, 0.92); }
+  .ext-card:not(:disabled):hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaza-expanded, .plaza-viewer-leaf { animation: none; }
+  .plaza-viewer-nav, .ext-card, .ext-tab { transition: none; }
+}

@@ -10,9 +10,8 @@
 }
 @keyframes plaza-shimmer { to { background-position: -200% 0; } }
 
-.plaza-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.plaza-title { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.025em; }
-.plaza-sub { margin: 0; color: var(--muted); font-size: 13px; }
+.plaza-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.plaza-title { margin: 0; font-size: 28px; letter-spacing: -0.025em; }
 
 .plaza-grid {
   display: grid;

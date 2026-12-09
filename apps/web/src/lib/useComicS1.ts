@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { newId, type ComicProject, type ComicSegment } from './comicStore'
+import { singlePageFromStory } from './comicSinglePage'
 import { useComicJobRecovery } from './useComicJobRecovery'
 import { useComicJobResume } from './useComicJobResume'
 import { useComicPageSwitch } from './useComicPageSwitch'
@@ -14,6 +15,7 @@ import { useComicS4 } from './useComicS4'
 import { useComicExport } from './useComicExport'
 
 function toMessage(cause: unknown): string { return cause instanceof Error ? cause.message : String(cause) }
+
 
 /** S1 orchestration: one project = one comic page, with a single story to review. */
 export function useComicS1() {
@@ -144,6 +146,19 @@ export function useComicS1() {
 
   const { approveSegment, editSegment, removeSegment } = useComicSegmentActions(projects, update)
 
+  // TEMP: story approval also creates the page card 04 used to produce. Keeping
+  // both writes in one update avoids a half-approved story with no page.
+  const approveStory = useCallback((projectId: string, segmentId: string) => {
+    const project = projects.find((p) => p.id === projectId)
+    if (!project) return
+    const segments = project.segments.map((item) =>
+      item.id === segmentId ? { ...item, status: 'approved' as const } : item)
+    const pages = project.pages.length
+      ? project.pages.map((p) => p.status === 'approved' ? p : { ...p, status: 'approved' as const })
+      : [singlePageFromStory({ ...project, segments }, segmentId)]
+    update(projects.map((p) => p.id === projectId ? { ...p, segments, pages } : p))
+  }, [projects, update])
+
   const base = {
     projects, selected, setSelectedId, busy, regeneratingId, errors, providerError: pm.error,
     localModels: pm.localModels, localModel: pm.localModel, setLocalModel: pm.setLocalModel,
@@ -151,7 +166,7 @@ export function useComicS1() {
     cloud: pm.cloud, setCloud: pm.setCloud, refreshModels: pm.refreshModels,
     createProject, startNewPage, reopenPage, resumeDraft,
     updateProject, deleteProject, generate, regenerateStory,
-    approveSegment, editSegment, removeSegment,
+    approveSegment, approveStory, editSegment, removeSegment,
     logs, clearLogs, runId, estimateMs, operationLabel, operation,
     getProvider: pm.provider, setBusy, setError, addLog, beginRun, stop, model, update,
     activeJobId,

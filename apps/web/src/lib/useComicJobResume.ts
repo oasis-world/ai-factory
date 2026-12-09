@@ -39,9 +39,10 @@ export function useComicJobResume({
       case 's1-regenerate':
         void regenerateStory(project, detail.segmentId ?? project.segments[0]?.id ?? '')
         break
-      case 's2-paginate': void s2.generatePages(project, detail.layout ?? 'grid4'); break
+      // TEMP: default one page / one panel while card 04 is hidden.
+      case 's2-paginate': void s2.generatePages(project, detail.layout ?? 'single'); break
       case 's2-regenerate':
-        void s2.regeneratePages(project, detail.layout ?? project.pages[0]?.layout ?? 'grid4')
+        void s2.regeneratePages(project, detail.layout ?? project.pages[0]?.layout ?? 'single')
         break
       case 's3-prompts': void s3.generatePrompts(project, style); break
       case 's3-regenerate':
