@@ -11,7 +11,7 @@ interface Props {
   onExport: (format: ExportFormat) => void
 }
 
-/** Export section merged into card 06: whole pages → PDF / CBZ / PNG. */
+/** Export row merged into the 05 card's render flow: PDF / CBZ / PNG. */
 export function ComicExport({ project, busy, working, error, onExport }: Props) {
   const [format, setFormat] = useState<ExportFormat>('pdf')
   if (!project) return null
@@ -28,9 +28,9 @@ export function ComicExport({ project, busy, working, error, onExport }: Props) 
             disabled={busy || working}
             onChange={(event) => setFormat(event.target.value as ExportFormat)}
           >
-            <option value="pdf">PDF（适合阅读与打印）</option>
-            <option value="cbz">CBZ（适合漫画阅读器）</option>
-            <option value="png">PNG（单张高清图片）</option>
+            <option value="pdf">PDF</option>
+            <option value="cbz">CBZ</option>
+            <option value="png">PNG</option>
           </select>
         </label>
         <button
@@ -39,14 +39,14 @@ export function ComicExport({ project, busy, working, error, onExport }: Props) 
           disabled={busy || working || !exportable}
           onClick={() => onExport(format)}
         >
-          {working ? '导出中…' : '导出本页文件'}
+          {working ? '导出中…' : '导出'}
         </button>
       </div>
 
       {error && <p className="comic-error-inline">{error}</p>}
 
       {project.exports.length === 0 && (
-        <p className="deliver-note">审核通过整页漫画后即可导出；旧页面会沿用逐格合成的结果。</p>
+        <p className="deliver-note">审核通过后可导出。</p>
       )}
     </div>
   )

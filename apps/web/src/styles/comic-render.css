@@ -1,19 +1,9 @@
 .comic-render-body { display: flex; flex-direction: column; gap: 12px; }
 
-.render-section {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fcfdfd;
-  overflow: hidden;
-}
-.render-section > .item-head-row { padding: 0 12px; min-height: 44px; }
-.render-section-body {
-  padding: 2px 12px 14px;
-  border-top: 1px solid var(--line);
-}
+.render-setup { display: flex; flex-direction: column; gap: 10px; }
 
 .render-provider-switch {
-  display: inline-flex; gap: 6px; padding: 4px;
+  display: inline-flex; align-self: flex-start; gap: 6px; padding: 4px;
   border: 1px solid var(--line); border-radius: 999px; background: #f2f5f4;
 }
 .render-provider-switch button {
@@ -26,7 +16,7 @@
   background: var(--accent); color: #fff;
 }
 
-.render-status { display: flex; align-items: center; gap: 10px; padding-top: 10px; }
+.render-status { display: flex; align-items: center; gap: 10px; }
 .render-dot {
   flex-shrink: 0;
   width: 10px;
@@ -36,36 +26,36 @@
   box-shadow: 0 0 0 3px rgba(198, 203, 201, 0.2);
 }
 .render-dot.online { background: #3ba37f; box-shadow: 0 0 0 3px rgba(59, 163, 127, 0.16); }
-.render-status-info { flex: 1; min-width: 0; }
-.render-status-info strong { font-size: 13px; }
-.render-status-info p { margin: 3px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.render-status strong { font-size: 13px; }
 
-.render-field { display: block; margin: 10px 0 0; }
-.render-field select,
-.render-field input {
+/* Two-class selectors beat the global .field-label rules (margin-top: 14px
+   would otherwise win on source order and push the select down). */
+.field-label.render-field { display: block; margin: 0; }
+.field-label.render-field select,
+.field-label.render-field input {
   display: block;
   width: 100%;
-  margin-top: 5px;
+  margin-top: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 7px 10px;
   background: #fff;
   font-size: 12px;
 }
-.render-field select {
+.field-label.render-field select {
   -webkit-appearance: none;
   appearance: none;
   padding-right: 34px;
   background: #fff var(--select-arrow) no-repeat right 10px center;
 }
-.render-lora-fields { display: flex; flex-direction: column; gap: 2px; }
-.render-meta {
-  margin: 10px 0 0;
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--muted);
-}
-.render-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.render-workflow-select { flex: 0 1 auto; width: 210px; min-width: 0; }
+.render-actions { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 20px; }
+.render-actions .render-workflow-select select,
+.render-actions .btn { height: var(--card-control-height); }
+.render-actions .btn { flex: 0 0 auto; }
+.btn.small.render-refresh-btn { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; border-radius: 6px; line-height: 0; }
+.render-refresh-btn.is-loading svg { animation: render-refresh-spin 0.8s linear infinite; }
+@keyframes render-refresh-spin { to { transform: rotate(360deg); } }
 .render-empty { min-height: 130px; }
 
 .render-progress { margin-top: 12px; border: 1px solid #bcd9d0; background: #f2faf7; border-radius: 12px; padding: 10px 12px; }
@@ -88,7 +78,7 @@
 
 .render-image-list {
   list-style: none;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -101,6 +91,8 @@
   background: #fff;
   min-width: 0;
 }
+.render-image-meta { display: flex; align-items: center; gap: 8px; }
+.render-image-meta-text { font-size: 11px; color: var(--muted); }
 .render-image-frame {
   margin-top: 10px;
   border-radius: 10px;
@@ -112,15 +104,25 @@
 }
 .render-image-empty { font-size: 11px; color: var(--muted); }
 .render-image-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.render-prompt-detail { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
-.render-prompt-detail summary { cursor: pointer; font-size: 11px; color: var(--accent); }
-.render-prompt-detail pre {
-  margin: 8px 0 0;
-  font: 11px/1.6 inherit;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: #3f4845;
-}
-.render-prompt-detail p { margin: 6px 0 0; font-size: 11px; color: var(--muted); }
+
+/* Focused 05 card (centered on screen): every row is centered horizontally. */
+.pipeline-card.is-focused[data-card-id='images'] .comic-render-body { align-items: center; }
+.pipeline-card.is-focused[data-card-id='images'] .render-setup { align-items: center; }
+.pipeline-card.is-focused[data-card-id='images'] .render-provider-switch { align-self: center; }
+.pipeline-card.is-focused[data-card-id='images'] .render-image-list,
+.pipeline-card.is-focused[data-card-id='images'] .render-empty,
+.pipeline-card.is-focused[data-card-id='images'] .render-progress { width: min(420px, 100%); }
+.pipeline-card.is-focused[data-card-id='images'] .render-image-meta,
+.pipeline-card.is-focused[data-card-id='images'] .render-image-actions { justify-content: center; }
+.pipeline-card.is-focused[data-card-id='images'] .comic-error-inline,
+.pipeline-card.is-focused[data-card-id='images'] .deliver-note { text-align: center; }
+
+/* Shrunk 05 card: the workflow and export rows span the full content width,
+   matching the image card between them; the export button is wider. */
+.pipeline-card[data-card-id='images']:not(.is-focused) .render-actions,
+.pipeline-card[data-card-id='images']:not(.is-focused) .deliver-actions { width: 100%; }
+.pipeline-card[data-card-id='images']:not(.is-focused) .render-workflow-select { flex: 1 1 auto; width: auto; }
+.pipeline-card[data-card-id='images']:not(.is-focused) .deliver-actions .field-label { flex: 1 1 auto; width: auto; }
+.pipeline-card[data-card-id='images']:not(.is-focused) .deliver-actions .btn { min-width: 140px; }
 
 

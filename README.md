@@ -57,7 +57,7 @@ Comic Factory S2: lay the approved story out as exactly one page of strict-JSON 
 
 Comic Factory S3: feed each approved panel's note / prose into the hidden Prompt Engine to produce a structured image prompt. The S3 style dropdown offers only the five Comic Factory styles, each bound to a saved ComfyUI workflow and a LoRA trigger word. Panel prompts describe the scene only; the composer prepends the trigger word and leaves style wording and negative prompts to the workflow. Edit or copy each result, approve it or regenerate a single panel. Editing an S2 panel sends its prompt back to review; only approved prompts feed S4.
 
-Comic Factory S4: assemble one whole-page prompt from the S2 layout and the approved panel prompts (style trigger once, each panel's scene in reading order, explicit panel count and arrangement), render a single square comic page through the style's ComfyUI workflow, then review/approve it and export PDF / CBZ / PNG from the same card. The old S5 export is merged in; pages created before this change still fall back to the canvas composition.
+Comic Factory S4: assemble one whole-page prompt from the S2 layout and the approved panel prompts (style trigger once, each panel's scene in reading order, explicit panel count and arrangement), render a single square comic page through the style's ComfyUI workflow, then review/approve it and export PDF / CBZ / PNG from the same card. The card body is one flat block (no numbered sub-sections or collapsibles): the ComfyUI connection and workflow picker only show in local mode and are hidden when the cloud router is selected. The old S5 export is merged in; pages created before this change still fall back to the canvas composition.
 
 ## Repository layout
 
