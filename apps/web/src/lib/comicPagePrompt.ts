@@ -1,6 +1,13 @@
 import { composePagePrompt } from '@comic'
 import type { ImagePrompt } from '@prompt-types'
-import type { ComicProject } from './comicStore'
+import type { ComicPanelPrompt, ComicProject } from './comicStore'
+
+/** A prompt counts as filled when it carries any English text or structured scene fields. */
+export function hasPromptText(prompt: ComicPanelPrompt): boolean {
+  return [prompt.englishPrompt, prompt.subject, prompt.composition,
+    prompt.lighting, prompt.colorPalette, ...prompt.details]
+    .some((value) => value.trim())
+}
 import type { S4Base } from './comicRenderTypes'
 
 /** Build the whole-page prompt shared by the local and cloud render paths. */
@@ -18,8 +25,13 @@ export function pagePromptOf(base: S4Base, project: ComicProject): string {
     base.setError('请先审核通过本页提示词。', 'images')
     return ''
   }
+  // An approved-but-blank manual prompt must never render an empty scene.
+  if (panelPrompts.some((prompt) => prompt && !hasPromptText(prompt))) {
+    base.setError('已通过的提示词为空，请回提示词卡填写内容后重新通过。', 'images')
+    return ''
+  }
   return composePagePrompt(
-    panelPrompts as ImagePrompt[], page.layout, project.style,
+    panelPrompts as ImagePrompt[], page.layout,
     page.panels.map((panel) => panel.shape),
   )
 }

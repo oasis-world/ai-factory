@@ -12,8 +12,8 @@ export function useComfyWorkflows() {
   const [workflows, setWorkflows] = useState<WorkflowRef[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  // Always default to "留空：按画面风格自动匹配"; a manual pick lasts only
-  // for this session, as the S4 hint says.
+  // No workflow is auto-selected: generation uses exactly the workflow the
+  // user picks in card 05, and a manual pick lasts only for this session.
   const [selectedPath, setSelectedPath] = useState('')
   const [graph, setGraph] = useState<WorkflowGraph | null>(null)
   const [promptSlot, setPromptSlot] = useState('')
@@ -28,8 +28,8 @@ export function useComfyWorkflows() {
   }, [])
 
   const loadByPath = useCallback(async (path: string) => {
-    // "留空：按画面风格自动匹配" only clears the override. Loading an empty
-    // path would hit ComfyUI's /userdata route with "workflows/" and get a 403.
+    // An empty path only clears the selection. Loading it would hit
+    // ComfyUI's /userdata route with "workflows/" and get a 403.
     if (!path) {
       setSelectedPath('')
       setGraph(null)

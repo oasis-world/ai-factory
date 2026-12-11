@@ -49,6 +49,12 @@ export function ComicProjectOverview({
   // A page is in progress when the active one is unfinished or an unfinished
   // page was set aside (draft) while a finished page is being re-edited.
   const pageInProgress = activeCreating || !!draft
+  // While re-editing an older page, advancing returns to the latest archived
+  // page (the mainline) instead of minting a brand-new page number.
+  const latestArchivedIndex = archived.length
+    ? Math.max(...archived.map((snapshot) => snapshot.index))
+    : 0
+  const backToIndex = latestArchivedIndex > currentIndex ? latestArchivedIndex : null
   const editorOpen = cardFocus.visibleIds.includes('story')
   // The create button only appears once the current page is finished AND no
   // other page is still in progress; starting a new page while one is being
@@ -181,7 +187,7 @@ export function ComicProjectOverview({
       {showCreateButton && (
         <div className="overview-action">
           <button type="button" className="btn" onClick={startNewPage}>
-            {hasStarted ? '创建下一页' : '创建第一页'}
+            {hasStarted ? (backToIndex ? `回到第 ${backToIndex} 页` : '创建下一页') : '创建第一页'}
           </button>
         </div>
       )}

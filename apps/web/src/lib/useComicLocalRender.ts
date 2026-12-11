@@ -1,12 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
-import { ANIMA_NEGATIVE, findPreset } from '@prompt-engine'
 import {
   extractImages, findHistoryError, getHistory, loadWorkflow,
   stopPrompt, submitPrompt, watchProgress,
 } from './comfyClient'
 import { validateCheckpoint } from './comfyValidate'
-import { pickNegativeSlot, pickPositiveSlot } from './comfyWorkflowLibrary'
-import { forceAnimaTurbo, forceImageSize, randomizeSeeds, wait, PAGE_RENDER_SIZE } from './comfyRender'
+import { pickPositiveSlot } from './comfyWorkflowLibrary'
+import { wait } from './comfyRender'
 import { cacheImages } from './imageCache'
 import { patchJob } from './comicJobs'
 import type { ComfyApiGraph } from './comfyTypes'
@@ -39,31 +38,18 @@ export function useComicLocalRender(base: S4Base) {
     if (!pagePrompt) return
     const page = project.pages.find((item) => item.status === 'approved')
     if (!page) return
-    const preset = project.style ? findPreset(project.style) : undefined
-    let workflowPath = comfy.selectedPath
-    let workflowFile = workflowPath.split('/').pop() || workflowPath
+    // The workflow is exactly the one picked in card 05; no style preset
+    // ever chooses or substitutes one.
+    const workflowPath = comfy.selectedPath
     if (!workflowPath) {
-      const styleFile = preset?.workflow
-      if (!styleFile) {
-        // TEMP: style selector hidden, fixed to the default preset above.
-        base.setError('默认画面风格缺少可用的出图工作流，请在设置里指定工作流。', 'images')
-        return
-      }
-      const target = styleFile.toLowerCase()
-      const ref = comfy.workflows.find((item) => {
-        const path = item.path.toLowerCase()
-        return path === target || path.endsWith(`/${target}`)
-      })
-      if (!ref) {
-        base.setError(`找不到风格「${preset?.label}」对应的工作流 ${styleFile}，请点击刷新连接。`, 'images')
-        return
-      }
-      workflowPath = ref.path
-      workflowFile = styleFile
-    } else if (!comfy.workflows.some((item) => item.path === workflowPath)) {
+      base.setError('请先在上方选择出图工作流，再生成整页漫画。', 'images')
+      return
+    }
+    if (!comfy.workflows.some((item) => item.path === workflowPath)) {
       base.setError('所选工作流已不在列表中，请刷新连接或重新选择。', 'images')
       return
     }
+    const workflowFile = workflowPath.split('/').pop() || workflowPath
     let converted: ReturnType<typeof convertWorkflow>
     try {
       converted = convertWorkflow(await loadWorkflow(workflowPath))
@@ -72,7 +58,6 @@ export function useComicLocalRender(base: S4Base) {
       return
     }
     const positiveSlot = pickPositiveSlot(converted.slots, converted.graph)
-    const negativeSlot = pickNegativeSlot(converted.slots, positiveSlot, converted.graph)
     if (!positiveSlot) {
       base.setError('工作流里没有找到可写入的正向提示词输入。', 'images')
       return
@@ -105,14 +90,9 @@ export function useComicLocalRender(base: S4Base) {
     try {
       await validateCheckpoint(converted.graph, signal)
       const graph = structuredClone(converted.graph) as ComfyApiGraph
+      // Only the positive prompt text is written; every other workflow
+      // setting (size, seed, negative prompt, switches) stays as saved.
       graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = pagePrompt
-      // Exclude black frames / empty margins so the page fills the canvas.
-      if (negativeSlot) graph[negativeSlot.nodeId].inputs[negativeSlot.inputName] = ANIMA_NEGATIVE
-      // A whole page at panel resolution would blur each panel, so render at 2x.
-      forceImageSize(graph, PAGE_RENDER_SIZE)
-      // TEMP: keep image_anima_base_v1's turbo switch on; seed stays random.
-      randomizeSeeds(graph)
-      if (workflowFile.toLowerCase().includes('anima')) forceAnimaTurbo(graph)
       const promptId = await submitPrompt(graph, clientId.current, signal)
       activePromptId.current = promptId
       // Stop clicked while submitting: cancel it now that its id is known.
@@ -141,7 +121,7 @@ export function useComicLocalRender(base: S4Base) {
       void cacheImages(images)
       const created: ComicRenderImage = {
         id: newId(), panelId: page.id, scope: 'page', promptId,
-        workflowName: workflowFile, prompt: pagePrompt, negativePrompt: ANIMA_NEGATIVE,
+        workflowName: workflowFile, prompt: pagePrompt, negativePrompt: '',
         images, status: 'review', version: (previous?.version ?? 0) + 1,
         createdAt: Date.now(), durationMs: Date.now() - startedAt,
       }

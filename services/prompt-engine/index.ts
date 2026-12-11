@@ -11,7 +11,7 @@ export interface PromptEngine {
   listModels(): Promise<string[]>
   expand(request: PromptRequest, model: string): Promise<ExpandedPrompt>
   /** Rebuild the English prompt from an edited Chinese description. */
-  toEnglish(chinesePrompt: string, style: ArtisticStyle, model: string): Promise<ExpandedPrompt>
+  toEnglish(chinesePrompt: string, style: ArtisticStyle | undefined, model: string): Promise<ExpandedPrompt>
 }
 
 /** Provider-agnostic facade. Swap in a cloud provider without touching the UI. */

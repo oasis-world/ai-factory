@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { newId, type ComicProject, type ComicSegment } from './comicStore'
-import { singlePageFromStory } from './comicSinglePage'
+import { manualPromptScaffold, singlePageFromStory } from './comicSinglePage'
 import { useComicJobRecovery } from './useComicJobRecovery'
 import { useComicJobResume } from './useComicJobResume'
 import { useComicPageSwitch } from './useComicPageSwitch'
@@ -159,6 +159,11 @@ export function useComicS1() {
     update(projects.map((p) => p.id === projectId ? { ...p, segments, pages } : p))
   }, [projects, update])
 
+  /** Card 03 shortcut: approve the story scaffold and open card 04 for hand-typed prompts. */
+  const openManualPrompt = useCallback((projectId: string, ideaText?: string) => {
+    update(projects.map((p) => p.id === projectId ? manualPromptScaffold(p, ideaText) : p))
+  }, [projects, update])
+
   const base = {
     projects, selected, setSelectedId, busy, regeneratingId, errors, providerError: pm.error,
     localModels: pm.localModels, localModel: pm.localModel, setLocalModel: pm.setLocalModel,
@@ -166,7 +171,7 @@ export function useComicS1() {
     cloud: pm.cloud, setCloud: pm.setCloud, refreshModels: pm.refreshModels,
     createProject, startNewPage, reopenPage, resumeDraft,
     updateProject, deleteProject, generate, regenerateStory,
-    approveSegment, approveStory, editSegment, removeSegment,
+    approveSegment, approveStory, openManualPrompt, editSegment, removeSegment,
     logs, clearLogs, runId, estimateMs, operationLabel, operation,
     getProvider: pm.provider, setBusy, setError, addLog, beginRun, stop, model, update,
     activeJobId,

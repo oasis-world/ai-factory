@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { findPreset } from '@prompt-engine'
 import type { ComicProject } from '../lib/comicStore'
 import { cacheImages } from '../lib/imageCache'
 import type { RenderProgress as ProgressState } from '../lib/useComicS4'
@@ -57,8 +56,6 @@ export function ComicRender({
         prompt.panelId === panel.id && prompt.status === 'approved'))
     : []
   const promptsReady = approvedPrompts.length > 0 && approvedPrompts.every(Boolean)
-  // Empty select = auto-match the style's workflow; show its name as the default.
-  const defaultWorkflow = findPreset(project?.style)?.workflow?.replace(/\.json$/i, '')
   const folders = new Map<string, typeof comfy.workflows>()
   comfy.workflows.forEach((item) => {
     const list = folders.get(item.folder) ?? []
@@ -66,7 +63,7 @@ export function ComicRender({
     folders.set(item.folder, list)
   })
   const canRender = busy || !page || !promptsReady
-    || (provider === 'local' && !comfy.status)
+    || (provider === 'local' && (!comfy.status || !comfy.selectedPath))
 
   return (
     <div className="comic-render-body">
@@ -83,7 +80,7 @@ export function ComicRender({
                   disabled={comfy.loading}
                   onChange={(event) => void comfy.selectWorkflow(event.target.value)}
                 >
-                  <option value="">{defaultWorkflow ?? '自动匹配工作流'}</option>
+                  <option value="">请选择出图工作流</option>
                   {[...folders].map(([folder, items]) => (
                     <optgroup key={folder} label={folder}>
                       {items.map((item) => (

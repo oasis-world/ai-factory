@@ -1,7 +1,7 @@
-import type { ArtisticStyle } from '@prompt-types'
 import {
   approvedPages, type ComicPanelPrompt, type ComicProject,
 } from '../lib/comicStore'
+import { hasPromptText } from '../lib/comicPagePrompt'
 import type { PromptProgress } from '../lib/useComicS3'
 import { useCardFocus } from './CardFocus'
 import { ComicPromptCard } from './ComicPromptCard'
@@ -18,8 +18,8 @@ interface Props {
   operationLabel: string
   showProgress: boolean
   onStop: () => void
-  onGenerate: (project: ComicProject, style: ArtisticStyle) => void
-  onRegenerate: (project: ComicProject, panelId: string, style: ArtisticStyle) => void
+  onGenerate: (project: ComicProject) => void
+  onRegenerate: (project: ComicProject, panelId: string) => void
   onApprove: (promptId: string) => void
   onTranslate: (promptId: string) => void
   onEdit: (promptId: string, patch: Partial<ComicPanelPrompt>) => void
@@ -30,9 +30,8 @@ export function ComicPrompts({
   project, busy, error, progress, runId, estimateMs, operationLabel, showProgress,
   onStop, onGenerate, onRegenerate, onApprove, onTranslate, onEdit,
 }: Props) {
-  // TEMP: the "画面风格" selector is hidden. Keep the fixed default so S4 can
-  // still pick its matching ComfyUI workflow from project.style.
-  const style: ArtisticStyle = 'western-comic'
+  // No style preset is defaulted: prompts carry no style, and 05 uses the
+  // workflow the user selects there, prompted exactly as approved.
   const cardFocus = useCardFocus()
   const approvedPagesCount = approvedPages(project).length
   const approved = project.prompts.filter((prompt) => prompt.status === 'approved').length
@@ -40,7 +39,9 @@ export function ComicPrompts({
   // incoming card already has its input ready when the slide starts.
   const approve = (id: string) => {
     onApprove(id)
-    if (cardFocus.focusedId === 'prompts' && approved + 1 === project.prompts.length) {
+    const target = project.prompts.find((prompt) => prompt.id === id)
+    if (target && hasPromptText(target)
+      && cardFocus.focusedId === 'prompts' && approved + 1 === project.prompts.length) {
       cardFocus.advanceTo('images')
     }
   }
@@ -60,14 +61,14 @@ export function ComicPrompts({
 
   return (
     <div className="comic-prompts-body">
-      {/* TEMP: 画面风格 selector hidden; fixed to 'western-comic' above. */}
+      {/* No style preset is applied anywhere in this flow. */}
       {project.prompts.length > 0 && (
         <div className="prompts-controls">
           <button
             type="button"
             className="btn small"
             disabled={busy}
-            onClick={() => onGenerate(project, style)}
+            onClick={() => onGenerate(project)}
           >
             {showProgress && !progress?.panelId ? '生成中…' : '重新生成'}
           </button>
@@ -92,12 +93,12 @@ export function ComicPrompts({
       {project.prompts.length === 0 ? (
         <div className="detail-empty prompts-empty">
           <p>还没有提示词</p>
-          <span>为本页画面生成完整、准确的提示词。</span>
+          <span>点「生成提示词」自动生成，或回第 3 步点「手动输入提示词」自己填写。</span>
           <button
             type="button"
             className="btn small prompts-empty-btn"
             disabled={busy}
-            onClick={() => onGenerate(project, style)}
+            onClick={() => onGenerate(project)}
           >
             {showProgress && !progress?.panelId ? '生成中…' : '生成提示词'}
           </button>
@@ -118,7 +119,7 @@ export function ComicPrompts({
               onStop={onStop}
               onApprove={() => approve(prompt.id)}
               onTranslate={() => onTranslate(prompt.id)}
-              onRegenerate={() => onRegenerate(project, prompt.panelId, style)}
+              onRegenerate={() => onRegenerate(project, prompt.panelId)}
               onEdit={(patch) => onEdit(prompt.id, patch)}
             />
           ))}

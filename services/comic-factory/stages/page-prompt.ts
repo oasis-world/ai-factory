@@ -1,5 +1,5 @@
-import { composeScene, findPreset } from '@prompt-engine'
-import type { ArtisticStyle, ImagePrompt } from '@prompt-types'
+import { composeEnglishPrompt, composeScene } from '@prompt-engine'
+import type { ImagePrompt } from '@prompt-types'
 
 interface LayoutSpec {
   count: number
@@ -35,13 +35,6 @@ const LAYOUTS: Record<string, LayoutSpec> = {
 
 const NO_TEXT = 'No speech bubbles, no text, no letters, no watermark, no caption boxes.'
 
-/**
- * TEMP: one-page comics must fill the whole square render. Never ask for a
- * framed/inset panel - earlier versions said "thick black panel border" and
- * the model drew a large black frame around a smaller image.
- */
-const FULL_BLEED = 'Full-bleed square illustration: the artwork fills the entire canvas edge to edge, with no margins, no black border, no empty frame, no letterboxing. Extend the characters, scenery and background to all four edges of the image.'
-
 /** S2 panel shape → a hint that keeps the drawn panels close to the layout. */
 const SHAPE_HINTS: Record<string, string> = {
   wide: 'a wide horizontal panel',
@@ -51,36 +44,44 @@ const SHAPE_HINTS: Record<string, string> = {
 
 /**
  * Assemble one whole-page comic prompt from the approved per-panel prompts.
- * The style trigger appears once for the page; each panel keeps only its
- * scene description, in S2 panel order, so the layout and the art agree.
+ * No style preset is applied: each panel keeps only its own prompt text, in
+ * S2 panel order, so generation follows the approved prompts exactly.
  */
+type PagePromptInput = ImagePrompt & { englishPrompt?: string }
+
+/**
+ * Scene text for one panel. Hand-edited English (it no longer matches the
+ * structured fields it was composed from) is used verbatim, so what the user
+ * typed in card 04 is exactly what reaches the image workflow; untouched
+ * prompts keep the structured scene.
+ */
+function sceneOf(prompt: PagePromptInput): string {
+  const english = prompt.englishPrompt?.trim()
+  if (english && english !== composeEnglishPrompt(prompt)) return english
+  return composeScene(prompt)
+}
+
 export function composePagePrompt(
-  prompts: ImagePrompt[], layout: string, style?: ArtisticStyle, shapes: string[] = [],
+  prompts: PagePromptInput[], layout: string, shapes: string[] = [],
 ): string {
   // TEMP: fallback to one panel while manual pagination is hidden.
   const spec = LAYOUTS[layout] ?? LAYOUTS.single
-  const preset = findPreset(style)
-  const prefix = (preset?.promptPrefix || preset?.triggerWord || '').trim()
-  const suffix = (preset?.promptSuffix || '').trim()
+  if (spec.count === 1) {
+    // Send the approved prompt exactly as written. Any framing text added
+    // here (full-bleed/continuous-scene/no-text boilerplate, a "Panel 1"
+    // prefix) changes the conditioning versus typing the same prompt into
+    // the workflow directly, which visibly changes the result.
+    const [first] = prompts
+    return first ? sceneOf(first) : ''
+  }
   const panels = prompts.slice(0, spec.count).map((prompt, index) => {
     // Shapes only guide the full-width rows of stacked layouts; in a 2x2 grid
     // every cell is roughly square, whatever S2 said about the panel.
     const shaped = layout === 'stack2' || layout === 'stack3'
     const shape = shaped ? SHAPE_HINTS[shapes[index]] ?? '' : ''
     const where = shape ? `${spec.positions[index]}, ${shape}` : spec.positions[index]
-    return `Panel ${index + 1} (${where}): ${composeScene(prompt)}, filling its panel to the edges.`
+    return `Panel ${index + 1} (${where}): ${sceneOf(prompt)}, filling its panel to the edges.`
   })
-
-  if (spec.count === 1) {
-    return [
-      prefix,
-      FULL_BLEED,
-      'One continuous scene covering the whole page; do not draw a panel border or leave any blank area around the artwork.',
-      ...panels,
-      suffix,
-      NO_TEXT,
-    ].filter(Boolean).join('\n')
-  }
 
   const header = [
     `A multi-panel comic book page divided into ${spec.description}.`,
@@ -91,10 +92,8 @@ export function composePagePrompt(
   ].join(' ')
 
   return [
-    prefix,
     header,
     ...panels,
-    suffix,
     'Every panel shows a different moment of the story.',
     NO_TEXT,
     `Remember: one comic page with ${spec.count} separate panels, not a single illustration.`,

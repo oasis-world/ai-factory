@@ -89,6 +89,7 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
             onGenerate={(project) => void s1.generate(project)}
             onRegenerate={(project, id) => void s1.regenerateStory(project, id)}
             onApprove={(id) => s1.approveStory(selected.id, id)}
+            onManualPrompt={(idea) => s1.openManualPrompt(selected.id, idea)}
             onEdit={(id, text) => s1.editSegment(selected.id, id, text)}
             onRemove={(id) => s1.removeSegment(selected.id, id)}
           />

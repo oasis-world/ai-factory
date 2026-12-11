@@ -125,7 +125,7 @@ export interface ComicProject {
   /** Story idea of the page currently in progress, edited in card 03. */
   pageIdea?: string
   createdAt: number
-  /** S3 style choice; also selects the matching ComfyUI workflow in S4. */
+  /** Legacy S3 style choice carried on old saves; nothing defaults or applies it now. */
   style?: ArtisticStyle
   segments: ComicSegment[]
   pages: ComicPage[]

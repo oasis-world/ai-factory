@@ -16,7 +16,8 @@ export interface S3Request {
   title: string
   outline: string
   panels: S3PanelInput[]
-  style: ArtisticStyle
+  /** Carried through as styleId only; no style preset is defaulted or applied. */
+  style?: ArtisticStyle
   signal?: AbortSignal
   onProgress?: (done: number, total: number) => void
 }
@@ -77,7 +78,7 @@ export function createS3Engine(llm: LLMProvider) {
       }
     },
     /** Rebuild English fields from an edited Chinese description (one panel). */
-    async translate(chinesePrompt: string, style: ArtisticStyle, model: string, signal?: AbortSignal) {
+    async translate(chinesePrompt: string, style: ArtisticStyle | undefined, model: string, signal?: AbortSignal) {
       const started = Date.now()
       const { provider, usage } = asPromptProvider(llm, signal)
       const engine = createPromptEngine(provider)

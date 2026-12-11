@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { composeEnglishPrompt, composeNegativePrompt } from '@prompt-engine'
 import { createS3Engine, type S3PanelInput } from '@comic'
-import type { ArtisticStyle } from '@prompt-types'
 import { approvedPages, newId, type ComicPanelPrompt, type ComicProject } from './comicStore'
+import { hasPromptText } from './comicPagePrompt'
 import type { S2Base } from './useComicS2'
 import { useComicS3Translate } from './useComicS3Translate'
 
@@ -34,7 +34,6 @@ export function useComicS3(base: S3Base) {
     panels: S3PanelInput[],
     operation: 's3-prompts' | 's3-regenerate',
     label: string,
-    style: ArtisticStyle,
     panelId?: string,
   ) => {
     if (!panels.length) {
@@ -61,7 +60,7 @@ export function useComicS3(base: S3Base) {
     try {
       const result = await engine.generate({
         title: project.title, outline: project.pageIdea ?? '',
-        panels, style, signal,
+        panels, style: project.style, signal,
         onProgress: (done, total) => setProgress({ done, total, panelId }),
       }, model)
       const drafts: ComicPanelPrompt[] = result.prompts.map(({ panelId, prompt }) => {
@@ -83,7 +82,7 @@ export function useComicS3(base: S3Base) {
         const known = new Set(item.prompts.map((prompt) => prompt.panelId))
         const prompts = item.prompts.map((prompt) => byPanel.get(prompt.panelId) ?? prompt)
         prompts.push(...drafts.filter((draft) => !known.has(draft.panelId)))
-        return { ...item, style, prompts }
+        return { ...item, prompts }
       }))
       addLog({
         operation, provider: providerId, model, durationMs: result.durationMs,
@@ -106,7 +105,7 @@ export function useComicS3(base: S3Base) {
     }
   }, [projects, update, getProvider, model, providerId, beginRun, setBusy, setError, addLog])
 
-  const generatePrompts = useCallback((project: ComicProject, style: ArtisticStyle) => {
+  const generatePrompts = useCallback((project: ComicProject) => {
     const pending = project.pages.filter((page) => page.status !== 'approved').map((page) => page.index)
     if (pending.length) {
       setError(`请先审核通过第 ${pending.join('、')} 页，再生成提示词。`, 'prompts')
@@ -121,11 +120,11 @@ export function useComicS3(base: S3Base) {
       id: panel.id, pageIndex: page.index, panelIndex: index + 1,
       text: panel.text, note: panel.note, shape: panel.shape,
     })))
-    void run(project, panels, 's3-prompts', '正在生成提示词…', style)
+    void run(project, panels, 's3-prompts', '正在生成提示词…')
   }, [run, setError])
 
   const regeneratePrompt = useCallback((
-    project: ComicProject, panelId: string, style: ArtisticStyle,
+    project: ComicProject, panelId: string,
   ) => {
     for (const page of approvedPages(project)) {
       const index = page.panels.findIndex((panel) => panel.id === panelId)
@@ -134,13 +133,19 @@ export function useComicS3(base: S3Base) {
       void run(project, [{
         id: panel.id, pageIndex: page.index, panelIndex: index + 1,
         text: panel.text, note: panel.note, shape: panel.shape,
-      }], 's3-regenerate', '正在重新生成该格提示词…', style, panel.id)
+      }], 's3-regenerate', '正在重新生成该格提示词…', panel.id)
       return
     }
     setError('该分格所在的页面尚未审核通过，无法重新生成。', 'prompts')
   }, [run, setError])
 
   const approvePrompt = useCallback((projectId: string, promptId: string) => {
+    const target = projects.find((item) => item.id === projectId)
+      ?.prompts.find((prompt) => prompt.id === promptId)
+    if (target && !hasPromptText(target)) {
+      setError('提示词为空：请先输入英文提示词，或输入中文后点「根据中文重新生成英文」。', 'prompts')
+      return
+    }
     update(projects.map((project) => project.id === projectId
       ? {
           ...project,
@@ -148,7 +153,7 @@ export function useComicS3(base: S3Base) {
             prompt.id === promptId ? { ...prompt, status: 'approved' as const } : prompt),
         }
       : project))
-  }, [projects, update])
+  }, [projects, update, setError])
 
   const editPrompt = useCallback((
     projectId: string, promptId: string, patch: Partial<ComicPanelPrompt>,

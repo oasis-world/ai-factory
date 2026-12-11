@@ -50,29 +50,69 @@ function restoreSnapshot(project: ComicProject, snapshot: ComicPageSnapshot): Co
   }
 }
 
+/**
+ * “创建下一页” transition for one project. Normally it archives the finished
+ * active page and mints the next number. When the active page was entered via
+ * 再次编辑 (a later page already exists as the draft or in the archive), it must
+ * not mint a new number: it puts the re-edited page back and returns to the
+ * mainline page (draft first, otherwise the latest archived page).
+ */
+export function startNextPage(p: ComicProject): ComicProject {
+  const archived = p.archivedPages ?? []
+  const currentIndex = currentPageIndex(p)
+  const hasContent = hasPageContent(p)
+  if (p.draftPage && p.draftPage.index > currentIndex) {
+    const draft = p.draftPage
+    const nextArchived = [...archived]
+    let draftPage: ComicPageSnapshot | undefined
+    if (pageIsComplete(p)) {
+      if (hasContent) nextArchived.push(pageSnapshot(p, currentIndex))
+    } else if (hasContent || p.pageIndex != null) {
+      draftPage = pageSnapshot(p, currentIndex)
+    }
+    return restoreSnapshot({
+      ...p,
+      archivedPages: nextArchived.sort((a, b) => a.index - b.index),
+      draftPage,
+    }, draft)
+  }
+  const mainline = archived
+    .filter((item) => item.index > currentIndex)
+    .sort((a, b) => b.index - a.index)[0]
+  if (mainline) {
+    const rest = archived.filter((item) => item.index !== mainline.index)
+    let draftPage = p.draftPage
+    if (pageIsComplete(p)) {
+      if (hasContent) rest.push(pageSnapshot(p, currentIndex))
+    } else if (hasContent || p.pageIndex != null) {
+      draftPage = pageSnapshot(p, currentIndex)
+    }
+    return restoreSnapshot({
+      ...p,
+      archivedPages: rest.sort((a, b) => a.index - b.index),
+      draftPage,
+    }, mainline)
+  }
+  // An empty page has not really been made yet. Starting it again (for
+  // example after a refresh) must reuse its number instead of consuming a
+  // new one and showing "正在创建第二页".
+  const index = hasContent ? nextPageIndex(p) : currentIndex
+  return {
+    ...p,
+    // The snapshot belongs to the page being left, not to the new one.
+    archivedPages: hasContent ? [...archived, pageSnapshot(p, currentIndex)] : archived,
+    pageSeq: Math.max(p.pageSeq ?? 0, index),
+    pageIndex: index,
+    pageIdea: '',
+    segments: [], pages: [], prompts: [], images: [], composed: [],
+  }
+}
+
 /** Archive / reopen / resume one page at a time, without losing work in progress. */
 export function useComicPageSwitch(projects: ComicProject[], update: Update) {
   /** Archive the finished page intact, then start a fresh S1-S5 run. */
   const startNewPage = useCallback((projectId: string) => {
-    update(projects.map((p) => {
-      if (p.id !== projectId) return p
-      const hasContent = hasPageContent(p)
-      const currentIndex = currentPageIndex(p)
-      // An empty page has not really been made yet. Starting it again (for
-      // example after a refresh) must reuse its number instead of consuming a
-      // new one and showing "正在创建第二页".
-      const index = hasContent ? nextPageIndex(p) : currentIndex
-      const archived = p.archivedPages ?? []
-      return {
-        ...p,
-        // The snapshot belongs to the page being left, not to the new one.
-        archivedPages: hasContent ? [...archived, pageSnapshot(p, currentIndex)] : archived,
-        pageSeq: Math.max(p.pageSeq ?? 0, index),
-        pageIndex: index,
-        pageIdea: '',
-        segments: [], pages: [], prompts: [], images: [], composed: [],
-      }
-    }))
+    update(projects.map((p) => p.id === projectId ? startNextPage(p) : p))
   }, [projects, update])
 
   /**

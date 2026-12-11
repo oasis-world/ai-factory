@@ -65,7 +65,8 @@ export interface StylePreset {
 
 export interface PromptRequest {
   idea: string
-  style: ArtisticStyle
+  /** Optional preset the caller wants carried as styleId; no preset is ever defaulted. */
+  style?: ArtisticStyle
   aspectRatio: string
   detailLevel: DetailLevel
   negativePrompt: string

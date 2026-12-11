@@ -1,5 +1,4 @@
 import { useCallback } from 'react'
-import type { ArtisticStyle } from '@prompt-types'
 import type { ComicJob } from './comicJobs'
 import type { ComicProject } from './comicStore'
 
@@ -13,8 +12,8 @@ interface Props {
     regeneratePages: (project: ComicProject, layout: string) => void
   }
   s3: {
-    generatePrompts: (project: ComicProject, style: ArtisticStyle) => void
-    regeneratePrompt: (project: ComicProject, panelId: string, style: ArtisticStyle) => void
+    generatePrompts: (project: ComicProject) => void
+    regeneratePrompt: (project: ComicProject, panelId: string) => void
     regenerateEnglishFromChinese: (projectId: string, promptId: string) => void
   }
   s4: {
@@ -33,7 +32,6 @@ export function useComicJobResume({
     setSelectedId(job.projectId)
     let detail: { segmentId?: string; promptId?: string; panelId?: string; layout?: string } = {}
     try { detail = JSON.parse(job.detail ?? '{}') } catch { /* corrupt job input */ }
-    const style = (project.style ?? 'western-comic') as ArtisticStyle
     switch (job.operation) {
       case 's1-expand': void generate(project); break
       case 's1-regenerate':
@@ -44,10 +42,10 @@ export function useComicJobResume({
       case 's2-regenerate':
         void s2.regeneratePages(project, detail.layout ?? project.pages[0]?.layout ?? 'single')
         break
-      case 's3-prompts': void s3.generatePrompts(project, style); break
+      case 's3-prompts': void s3.generatePrompts(project); break
       case 's3-regenerate':
         if (detail.promptId) void s3.regenerateEnglishFromChinese(project.id, detail.promptId)
-        else void s3.regeneratePrompt(project, detail.panelId ?? '', style)
+        else void s3.regeneratePrompt(project, detail.panelId ?? '')
         break
       case 's4-render':
       case 's4-regenerate': void s4.renderPage(project); break

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { hasPromptText } from '../lib/comicPagePrompt'
 import type { ComicPanelPrompt } from '../lib/comicStore'
 import type { PromptProgress } from '../lib/useComicS3'
 import { CopyIconButton } from './CopyIconButton'
@@ -73,8 +74,11 @@ export function ComicPromptCard({
               value={value}
               rows={4}
               disabled={busy}
-              placeholder={lang === 'zh' && !chinese
-                ? '还没有中文版本，可重新生成该格提示词。' : undefined}
+              placeholder={lang === 'zh'
+                ? '在这里手动输入中文提示词，然后点「根据中文重新生成英文」。'
+                : !prompt.englishPrompt
+                  ? '在这里手动输入英文提示词，或切换到「中文」输入后翻译生成。'
+                  : undefined}
               onChange={(event) => {
                 if (lang === 'en') onEdit({ englishPrompt: event.target.value })
                 else onEdit({ chinesePrompt: event.target.value })
@@ -97,7 +101,11 @@ export function ComicPromptCard({
             <button type="button" className="btn small ghost" disabled={busy} onClick={onRegenerate}>
               重新生成
             </button>
-            <button type="button" className="btn small" disabled={busy || approved} onClick={onApprove}>
+            <button
+              type="button" className="btn small"
+              disabled={busy || approved || !hasPromptText(prompt)}
+              onClick={onApprove}
+            >
               通过
             </button>
           </div>

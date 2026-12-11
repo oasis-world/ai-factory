@@ -20,6 +20,8 @@ interface Props {
   onGenerate: (project: ComicProject) => void
   onRegenerate: (project: ComicProject, segmentId: string) => void
   onApprove: (segmentId: string) => void
+  /** Jump straight to card 04 to type the prompt by hand (no model generation). */
+  onManualPrompt: (idea: string) => void
   onEdit: (segmentId: string, text: string) => void
   onRemove: (segmentId: string) => void
 }
@@ -28,7 +30,7 @@ interface Props {
 export function ComicStoryEditor({
   project, busy, error, runId, estimateMs, operationLabel, showProgress,
   activeSegmentId, onStop, onUpdate, onGenerate, onRegenerate,
-  onApprove, onEdit, onRemove,
+  onApprove, onManualPrompt, onEdit, onRemove,
 }: Props) {
   const [idea, setIdea] = useState(project.pageIdea ?? '')
   const [warning, setWarning] = useState('')
@@ -53,6 +55,18 @@ export function ComicStoryEditor({
 
   const approve = (id: string) => {
     onApprove(id)
+    pendingAdvance.current = true
+  }
+
+  // Same advance-on-unlock as story approval, but the data layer prepares a
+  // blank prompt for hand typing instead of requiring LLM generation first.
+  const enterManualPrompt = () => {
+    if (!segment && !idea.trim()) {
+      setWarning('请先写下这一页的故事想法，再手动输入提示词。')
+      return
+    }
+    setWarning('')
+    onManualPrompt(idea.trim())
     pendingAdvance.current = true
   }
 
@@ -115,8 +129,8 @@ export function ComicStoryEditor({
         </div>
       )}
 
-      {!segment && (
-        <div className="comic-actions is-centered">
+      <div className="comic-actions is-centered">
+        {!segment && (
           <button
             type="button"
             className="btn"
@@ -125,8 +139,16 @@ export function ComicStoryEditor({
           >
             {busyThis ? '生成中…' : '创建本页故事'}
           </button>
-        </div>
-      )}
+        )}
+        <button
+          type="button"
+          className="btn small ghost"
+          disabled={busy}
+          onClick={enterManualPrompt}
+        >
+          手动输入提示词
+        </button>
+      </div>
       {warning && <p className="comic-warning">{warning}</p>}
       {error && !busyThis && <p className="comic-error-inline">{error}</p>}
       {busyThis && !segment && (
