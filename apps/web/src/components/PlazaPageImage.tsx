@@ -44,6 +44,11 @@ function LegacyPageImage({ legacy, size, alt, className }: {
  * composition built on demand from the page's approved panel images.
  */
 export function PlazaPageImage({ page, size, alt, className, loading }: Props) {
+  if (page.url) {
+    const classes = `comic-page-image${className ? ` ${className}` : ''}`
+    const src = size <= 720 && page.thumbUrl ? page.thumbUrl : page.url
+    return <img className={classes} src={src} alt={alt} loading={loading} decoding="async" draggable={false} />
+  }
   if (page.image) {
     return <ComicPageImage image={page.image} alt={alt} className={className} loading={loading} />
   }

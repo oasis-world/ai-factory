@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ComicCreator } from '../components/ComicCreator'
 import { ComicReader } from '../components/ComicReader'
 import { Icon } from '../components/Icon'
 import { PlazaShelf, type CardOrigin } from '../components/PlazaShelf'
 import { buildPlaza, type PlazaComic } from '../lib/comicPlaza'
+import { COMIC_PUBLISHED_EVENT, listPublicComics } from '../lib/cloudComic'
 import { usePlazaProgress } from '../lib/plazaProgress'
+import { isSupabaseConfigured } from '../lib/supabaseConfig'
 import { useComicS1 } from '../lib/useComicS1'
 import '../styles/home.css'
 import '../styles/plaza.css'
@@ -24,7 +26,25 @@ export default function Home() {
   const [tab, setTab] = useState<Tab>('plaza')
   const [reading, setReading] = useState<Reading | null>(null)
   const { progress, mark } = usePlazaProgress()
-  const comics = useMemo(() => buildPlaza(comic.projects), [comic.projects])
+  const [cloudComics, setCloudComics] = useState<PlazaComic[]>([])
+  const refreshCloud = useCallback(() => {
+    if (!isSupabaseConfigured()) return
+    // Tables may not exist yet on a fresh shared project: stay local-only.
+    void listPublicComics().then(setCloudComics).catch(() => setCloudComics([]))
+  }, [])
+  useEffect(refreshCloud, [refreshCloud])
+  useEffect(() => {
+    window.addEventListener(COMIC_PUBLISHED_EVENT, refreshCloud)
+    return () => window.removeEventListener(COMIC_PUBLISHED_EVENT, refreshCloud)
+  }, [refreshCloud])
+  const comics = useMemo(() => {
+    const local = buildPlaza(comic.projects)
+    if (!cloudComics.length) return local
+    const byId = new Map(local.map((item) => [item.id, item]))
+    // Cloud copy wins for the same project (it is the public, full-res one).
+    cloudComics.forEach((item) => byId.set(item.id, item))
+    return [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt)
+  }, [comic.projects, cloudComics])
   const activeComic = reading ? comics.find((item) => item.id === reading.comicId) : undefined
 
   const openComic = (target: PlazaComic, pageId?: string, origin?: CardOrigin) => {

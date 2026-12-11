@@ -15,6 +15,10 @@ export interface PlazaPage {
   createdAt: number
   /** Whole-page model render, when the page has one approved. */
   image?: ComicRenderImageRef
+  /** Cloud copy in Supabase Storage (public pages); preferred over `image`. */
+  url?: string
+  /** 720px cloud thumbnail for shelves. */
+  thumbUrl?: string
   /** Legacy finished page: compose it from its approved panel images. */
   legacy?: { page: ComicPage; images: ComicRenderImage[] }
 }

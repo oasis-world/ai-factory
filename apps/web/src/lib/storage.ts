@@ -1,10 +1,10 @@
 /**
  * One storage boundary for all comic data.
  *
- * Today every adapter writes to localStorage. When Supabase lands, implement
- * `StorageAdapter` (or an async repository with the same keys) on top of the
- * database and swap `storage` here: no UI component touches localStorage
- * directly, so nothing else has to change.
+ * Today every adapter writes to localStorage, and drafts stay local.
+ * Published comics are copied to the shared Supabase project via
+ * cloudComic.ts (see comic_projects / comic_pages in supabase/schema.sql);
+ * swapping this adapter later can promote the cloud copy to the source.
  *
  * The keys are stable and map 1:1 to future tables:
  *   projects        -> comic_projects

@@ -1,6 +1,8 @@
 -- ============================================================
 -- AI Factory — Supabase schema (reference design)
--- Run in Supabase dashboard → SQL Editor. Safe to re-run.
+-- Run in the SHARED Supabase project's SQL Editor (the same project
+-- one-hour uses: project ref taphfeomonjclepseerx). Safe to re-run;
+-- every statement is additive and idempotent.
 -- Design conventions borrowed from the one-hour project:
 -- idempotent DDL, RLS owner-scoped, Realtime publication with
 -- replica identity full, server-side SECURITY DEFINER helpers.
@@ -225,3 +227,129 @@ grant select, insert, update, delete on public.factory_tasks,
 grant select, insert, update on public.workflow_runs to authenticated;
 revoke all on public.factory_tasks, public.factory_steps,
   public.workflow_runs, public.assets, public.asset_versions from anon;
+
+-- ── Comic plaza: published comics on the SHARED Supabase project ────────────
+-- This app shares ONE Supabase project with the sibling `one-hour` repo
+-- (same auth.users pool, same `profiles` table for author faces). These
+-- tables are purely additive: no name collisions with one-hour's tables,
+-- and deliberately NO expires_at column, so one-hour's 1-hour pg_cron
+-- purge can never delete a published comic. Drafts never reach these
+-- tables; only finished plaza pages are copied here on publish.
+
+create table if not exists public.comic_projects (
+  id uuid primary key, -- reuses the client ComicProject.id (already a uuid)
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 200),
+  outline text not null default '',
+  style text,
+  visibility text not null default 'private'
+    check (visibility in ('private', 'public')),
+  published_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.comic_projects replica identity full;
+create index if not exists comic_projects_public_recent
+  on public.comic_projects (published_at desc) where visibility = 'public';
+alter table public.comic_projects enable row level security;
+
+drop policy if exists "published comics and own comics are readable"
+  on public.comic_projects;
+create policy "published comics and own comics are readable"
+  on public.comic_projects for select
+  using (auth.uid() = owner_id or visibility = 'public');
+drop policy if exists "owners may create their comics" on public.comic_projects;
+create policy "owners may create their comics"
+  on public.comic_projects for insert with check (auth.uid() = owner_id);
+drop policy if exists "owners may update their comics" on public.comic_projects;
+create policy "owners may update their comics"
+  on public.comic_projects for update using (auth.uid() = owner_id)
+  with check (auth.uid() = owner_id);
+drop policy if exists "owners may delete their comics" on public.comic_projects;
+create policy "owners may delete their comics"
+  on public.comic_projects for delete using (auth.uid() = owner_id);
+
+create table if not exists public.comic_pages (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.comic_projects (id) on delete cascade,
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  page_index int not null check (page_index > 0),
+  image_path text not null, -- comic-pages bucket object: {owner}/{project}/{index}.jpg
+  thumb_path text,
+  created_at timestamptz not null default now(),
+  unique (project_id, page_index)
+);
+alter table public.comic_pages replica identity full;
+create index if not exists comic_pages_project_order
+  on public.comic_pages (project_id, page_index);
+alter table public.comic_pages enable row level security;
+
+drop policy if exists "published pages and own pages are readable"
+  on public.comic_pages;
+create policy "published pages and own pages are readable"
+  on public.comic_pages for select using (
+    auth.uid() = owner_id
+    or exists (select 1 from public.comic_projects p
+               where p.id = project_id and p.visibility = 'public')
+  );
+drop policy if exists "owners may create their pages" on public.comic_pages;
+create policy "owners may create their pages"
+  on public.comic_pages for insert with check (auth.uid() = owner_id);
+drop policy if exists "owners may update their pages" on public.comic_pages;
+create policy "owners may update their pages"
+  on public.comic_pages for update using (auth.uid() = owner_id)
+  with check (auth.uid() = owner_id);
+drop policy if exists "owners may delete their pages" on public.comic_pages;
+create policy "owners may delete their pages"
+  on public.comic_pages for delete using (auth.uid() = owner_id);
+
+-- The public plaza is browsable before any sign-in; writes stay owner-only.
+grant select on public.comic_projects, public.comic_pages to anon;
+grant select, insert, update, delete on public.comic_projects,
+  public.comic_pages to authenticated;
+
+-- ── Comic image bucket ───────────────────────────────────────────────────────
+-- Separate from one-hour's `chat-images` bucket ON PURPOSE: its
+-- purge-chat-images Edge Function sweeps that bucket for orphaned photos
+-- and would delete comic pages. Writes land under the caller's uid folder.
+
+insert into storage.buckets (id, name, public)
+values ('comic-pages', 'comic-pages', true)
+on conflict (id) do nothing;
+
+drop policy if exists "comic pages are publicly readable" on storage.objects;
+create policy "comic pages are publicly readable"
+  on storage.objects for select using (bucket_id = 'comic-pages');
+
+drop policy if exists "comic pages are writable by their owner folder"
+  on storage.objects;
+create policy "comic pages are writable by their owner folder"
+  on storage.objects for insert with check (
+    bucket_id = 'comic-pages'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "comic pages are updatable by their owner folder"
+  on storage.objects;
+create policy "comic pages are updatable by their owner folder"
+  on storage.objects for update using (
+    bucket_id = 'comic-pages'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "comic pages are deletable by their owner folder"
+  on storage.objects;
+create policy "comic pages are deletable by their owner folder"
+  on storage.objects for delete using (
+    bucket_id = 'comic-pages'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+do $$
+begin
+  alter publication supabase_realtime add table public.comic_projects;
+exception when duplicate_object then null; end $$;
+do $$
+begin
+  alter publication supabase_realtime add table public.comic_pages;
+exception when duplicate_object then null; end $$;

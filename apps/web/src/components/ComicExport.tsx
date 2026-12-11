@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { pageExportable } from '../lib/comicDeliver'
 import type { ComicProject } from '../lib/comicStore'
+import { isSupabaseConfigured } from '../lib/supabaseConfig'
+import { useComicPublish } from '../lib/useComicPublish'
 import type { ExportFormat } from '../lib/useComicExport'
 
 interface Props {
@@ -14,6 +16,7 @@ interface Props {
 /** Export row merged into the 05 card's render flow: PDF / CBZ / PNG. */
 export function ComicExport({ project, busy, working, error, onExport }: Props) {
   const [format, setFormat] = useState<ExportFormat>('pdf')
+  const { publishing, note, publish } = useComicPublish()
   if (!project) return null
 
   const exportable = project.pages.some((page) => pageExportable(project, page))
@@ -41,9 +44,20 @@ export function ComicExport({ project, busy, working, error, onExport }: Props) 
         >
           {working ? '导出中…' : '导出'}
         </button>
+        {isSupabaseConfigured() && (
+          <button
+            type="button"
+            className="btn small"
+            disabled={busy || working || publishing || !exportable}
+            onClick={() => void publish(project)}
+          >
+            {publishing ? '发布中…' : '发布到广场'}
+          </button>
+        )}
       </div>
 
       {error && <p className="comic-error-inline">{error}</p>}
+      {note && <p className="deliver-note">{note}</p>}
 
       {project.exports.length === 0 && (
         <p className="deliver-note">审核通过后可导出。</p>
