@@ -93,6 +93,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     root: 'apps/web',
+    // .env.local lives at the repo root (see .env.local.example); without this
+    // Vite only looks under the apps/web root and VITE_* vars never load.
+    envDir: fromRoot('.'),
     plugins: [react(), comfyRouterProxy(env.COMFY_API_KEY ?? '')],
     resolve: {
       alias: {
