@@ -4,6 +4,7 @@ import { currentPageIndex, approvedPageRender, type ComicProject } from '../lib/
 import { useCardFocus } from './CardFocus'
 import { PagePreview, PendingPageThumb } from './PagePreview'
 import { ProjectOutlineEditor } from './ProjectOutlineEditor'
+import { ProjectTitleEditor } from './ProjectTitleEditor'
 
 interface Props {
   project: ComicProject
@@ -160,7 +161,10 @@ export function ComicProjectOverview({
     <div className="project-overview">
       <div className="overview-row">
         <span className="overview-key">漫画名字</span>
-        <strong className="overview-value strong">{project.title}</strong>
+        <ProjectTitleEditor
+          title={project.title}
+          onSave={(title) => onUpdateProject({ title })}
+        />
       </div>
       <div className="overview-row">
         <span className="overview-key">漫画故事 · 整个项目的世界观（与每页故事独立）</span>
