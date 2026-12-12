@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { loadProjects, newId, saveProjects, type ComicProject } from './comicStore'
 import { clearJobs } from './comicJobs'
+import { deleteCloudComicProject } from './cloudComic'
 
 /** Project list, selection and persistence shared by every Comic Factory stage. */
 export function useComicProjects() {
@@ -31,6 +32,8 @@ export function useComicProjects() {
     update(projects.filter((project) => project.id !== id))
     clearJobs(id)
     setSelectedId(null)
+    // 已发布的云端副本一并删掉（best effort：未发布/无云端会话时静默跳过）。
+    void deleteCloudComicProject(id)
   }, [projects, update])
 
   return {

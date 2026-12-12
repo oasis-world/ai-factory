@@ -98,7 +98,7 @@ export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, on
             </div>
             {confirmId === project.id && (
               <div className="project-delete-confirm">
-                <span>确认删除项目「{project.title}」？删除后不可恢复。</span>
+                <span>确认删除项目「{project.title}」？删除后不可恢复，已发布的云端副本将一并删除。</span>
                 <button type="button" className="btn small ghost" onClick={() => setConfirmId(null)}>
                   取消
                 </button>

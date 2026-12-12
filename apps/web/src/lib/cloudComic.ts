@@ -153,6 +153,37 @@ export async function uploadApprovedStory(
   if (pageError) throw pageError
 }
 
+/**
+ * Delete a published comic from the cloud entirely (row cascade removes its
+ * pages, fill-ins and votes; storage objects are removed best-effort).
+ * Session-scoped: without an existing cloud session there is nothing this
+ * browser could have published, so no identity is minted just to delete.
+ * Returns whether a row was actually deleted; never throws.
+ */
+export async function deleteCloudComicProject(projectId: string): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false
+  try {
+    const client = await getSupabaseClient()
+    const { data: sessionData } = await client.auth.getSession()
+    if (!sessionData.session?.user) return false
+    const { data: pages } = await client.from('comic_pages')
+      .select('image_path,thumb_path').eq('project_id', projectId)
+    const { data, error } = await client.from('comic_projects')
+      .delete().eq('id', projectId).select('id')
+    if (error || !data?.length) return false
+    const files = ((pages ?? []) as { image_path: string | null; thumb_path: string | null }[])
+      .flatMap((page) => [page.image_path, page.thumb_path])
+      .filter((path): path is string => Boolean(path))
+    if (files.length) {
+      try { await client.storage.from(COMIC_BUCKET).remove(files) } catch { /* orphaned files stay invisible */ }
+    }
+    window.dispatchEvent(new CustomEvent(COMIC_PUBLISHED_EVENT))
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Take a comic off the public plaza (files stay, rows stop being listed). */
 export async function unpublishComicProject(projectId: string): Promise<void> {
   const client = await getSupabaseClient()
