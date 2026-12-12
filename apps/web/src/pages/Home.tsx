@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ComicCreator } from '../components/ComicCreator'
 import { ComicReader } from '../components/ComicReader'
+import { NovelReader } from '../components/NovelReader'
 import { Icon } from '../components/Icon'
 import { PlazaShelf, type CardOrigin } from '../components/PlazaShelf'
 import { buildPlaza, type PlazaComic } from '../lib/comicPlaza'
 import { COMIC_PUBLISHED_EVENT, listPublicComics } from '../lib/cloudComic'
 import { usePlazaProgress } from '../lib/plazaProgress'
+import type { FillinAi } from '../lib/novelFillinAi'
 import { isSupabaseConfigured } from '../lib/supabaseConfig'
 import { useComicS1 } from '../lib/useComicS1'
 import '../styles/home.css'
@@ -25,6 +27,7 @@ export default function Home() {
   const comic = useComicS1()
   const [tab, setTab] = useState<Tab>('plaza')
   const [reading, setReading] = useState<Reading | null>(null)
+  const [novelComicId, setNovelComicId] = useState<string | null>(null)
   const { progress, mark } = usePlazaProgress()
   const [cloudComics, setCloudComics] = useState<PlazaComic[]>([])
   const refreshCloud = useCallback(() => {
@@ -46,6 +49,18 @@ export default function Home() {
     return [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt)
   }, [comic.projects, cloudComics])
   const activeComic = reading ? comics.find((item) => item.id === reading.comicId) : undefined
+  const novelComic = novelComicId ? comics.find((item) => item.id === novelComicId) : undefined
+  // 补写生成/初审共用创作台当前选择的模型（本地 Ollama 或云端 Gemma）。
+  const getProvider = comic.getProvider
+  const aiModel = comic.model
+  const fillinAi: FillinAi | null = useMemo(() => {
+    try {
+      const provider = getProvider()
+      return aiModel ? { provider, model: aiModel } : null
+    } catch {
+      return null
+    }
+  }, [getProvider, aiModel])
 
   const openComic = (target: PlazaComic, pageId?: string, origin?: CardOrigin) => {
     setReading({ comicId: target.id, pageId, origin })
@@ -86,6 +101,7 @@ export default function Home() {
           comics={comics}
           progress={progress}
           onOpen={openComic}
+          onOpenNovel={(target) => setNovelComicId(target.id)}
           onProgress={mark}
           onCreate={() => setTab('create')}
         />
@@ -93,6 +109,10 @@ export default function Home() {
         <section className="home-create" aria-label="漫画创作">
           <ComicCreator s1={comic} />
         </section>
+      )}
+
+      {novelComic && (
+        <NovelReader comic={novelComic} ai={fillinAi} onClose={() => setNovelComicId(null)} />
       )}
 
       {activeComic && (

@@ -274,11 +274,24 @@ create table if not exists public.comic_pages (
   project_id uuid not null references public.comic_projects (id) on delete cascade,
   owner_id uuid not null references auth.users (id) on delete cascade,
   page_index int not null check (page_index > 0),
-  image_path text not null, -- comic-pages bucket object: {owner}/{project}/{index}.jpg
+  -- Null until the finished image is published: an approved story is uploaded
+  -- the moment it passes review, often before any image exists for the page.
+  image_path text, -- comic-pages bucket object: {owner}/{project}/{index}.jpg
   thumb_path text,
+  -- Approved 本页故事 for this page; absent when the author skipped the story.
+  -- The plaza's 小说 section stitches story_text across pages into one novel.
+  story_text text check (story_text is null or char_length(story_text) <= 20000),
+  story_source text check (story_source is null
+    or story_source in ('author', 'community')),
   created_at timestamptz not null default now(),
   unique (project_id, page_index)
 );
+-- Existing deployments: add the novel column / relax the image column in place.
+alter table public.comic_pages add column if not exists story_text text
+  check (story_text is null or char_length(story_text) <= 20000);
+alter table public.comic_pages add column if not exists story_source text
+  check (story_source is null or story_source in ('author', 'community'));
+alter table public.comic_pages alter column image_path drop not null;
 alter table public.comic_pages replica identity full;
 create index if not exists comic_pages_project_order
   on public.comic_pages (project_id, page_index);
@@ -307,6 +320,127 @@ create policy "owners may delete their pages"
 grant select on public.comic_projects, public.comic_pages to anon;
 grant select, insert, update, delete on public.comic_projects,
   public.comic_pages to authenticated;
+
+-- ── Community补写 (fill-ins for pages whose author skipped the story) ──────
+-- A reader submits a story for a blank page; other readers vote (one vote per
+-- user). At FILLIN_ADOPT_THRESHOLD votes try_adopt_fillin() promotes the text
+-- into comic_pages.story_text ('community') and closes the other submissions.
+create table if not exists public.comic_page_fillins (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.comic_projects (id) on delete cascade,
+  page_index int not null check (page_index > 0),
+  author_id uuid not null references auth.users (id) on delete cascade,
+  author_name text check (author_name is null or char_length(author_name) <= 40),
+  text text not null check (char_length(text) between 1 and 20000),
+  status text not null default 'pending'
+    check (status in ('pending', 'adopted', 'closed')),
+  created_at timestamptz not null default now(),
+  adopted_at timestamptz
+);
+create index if not exists comic_page_fillins_page_order
+  on public.comic_page_fillins (project_id, page_index, created_at);
+alter table public.comic_page_fillins replica identity full;
+alter table public.comic_page_fillins enable row level security;
+
+drop policy if exists "fill-ins readable on public comics and own" on public.comic_page_fillins;
+create policy "fill-ins readable on public comics and own"
+  on public.comic_page_fillins for select using (
+    auth.uid() = author_id
+    or exists (select 1 from public.comic_projects p
+               where p.id = project_id and p.visibility = 'public')
+  );
+drop policy if exists "signed-in users may fill in public comics" on public.comic_page_fillins;
+create policy "signed-in users may fill in public comics"
+  on public.comic_page_fillins for insert with check (
+    auth.uid() = author_id
+    and exists (select 1 from public.comic_projects p
+                where p.id = project_id and p.visibility = 'public')
+  );
+drop policy if exists "authors may edit own fill-ins" on public.comic_page_fillins;
+create policy "authors may edit own fill-ins"
+  on public.comic_page_fillins for update using (auth.uid() = author_id)
+  with check (auth.uid() = author_id);
+drop policy if exists "authors may delete own fill-ins" on public.comic_page_fillins;
+create policy "authors may delete own fill-ins"
+  on public.comic_page_fillins for delete using (auth.uid() = author_id);
+
+create table if not exists public.comic_fillin_votes (
+  fillin_id uuid not null references public.comic_page_fillins (id) on delete cascade,
+  voter_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (fillin_id, voter_id)
+);
+alter table public.comic_fillin_votes replica identity full;
+alter table public.comic_fillin_votes enable row level security;
+
+drop policy if exists "votes readable on public comics and own" on public.comic_fillin_votes;
+create policy "votes readable on public comics and own"
+  on public.comic_fillin_votes for select using (
+    auth.uid() = voter_id
+    or exists (select 1 from public.comic_page_fillins f
+               join public.comic_projects p on p.id = f.project_id
+               where f.id = fillin_id and p.visibility = 'public')
+  );
+drop policy if exists "one pending vote per user, never on own fill-in" on public.comic_fillin_votes;
+create policy "one pending vote per user, never on own fill-in"
+  on public.comic_fillin_votes for insert with check (
+    auth.uid() = voter_id
+    and exists (select 1 from public.comic_page_fillins f
+                join public.comic_projects p on p.id = f.project_id
+                where f.id = fillin_id and f.status = 'pending'
+                  and f.author_id <> auth.uid() and p.visibility = 'public')
+  );
+drop policy if exists "voters may withdraw pending votes" on public.comic_fillin_votes;
+create policy "voters may withdraw pending votes"
+  on public.comic_fillin_votes for delete using (
+    auth.uid() = voter_id
+    and exists (select 1 from public.comic_page_fillins f
+                where f.id = fillin_id and f.status = 'pending')
+  );
+
+grant select on public.comic_page_fillins, public.comic_fillin_votes to anon;
+grant select, insert, update, delete on public.comic_page_fillins to authenticated;
+grant select, insert, delete on public.comic_fillin_votes to authenticated;
+
+-- Promote a fill-in into the page's official story once it reaches the vote
+-- threshold (keep in sync with FILLIN_ADOPT_THRESHOLD in lib/comicFillins.ts).
+-- SECURITY DEFINER because voters are not the comic owner: only this function
+-- may write a community story into comic_pages.
+create or replace function public.try_adopt_fillin(p_fillin_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_fillin public.comic_page_fillins%rowtype;
+  v_votes int;
+  v_threshold constant int := 3;
+begin
+  select * into v_fillin from public.comic_page_fillins where id = p_fillin_id;
+  if not found or v_fillin.status <> 'pending' then return false; end if;
+  select count(*) into v_votes from public.comic_fillin_votes
+    where fillin_id = p_fillin_id;
+  if v_votes < v_threshold then return false; end if;
+  update public.comic_pages
+    set story_text = v_fillin.text, story_source = 'community'
+    where project_id = v_fillin.project_id and page_index = v_fillin.page_index
+      and (story_text is null or story_text = '');
+  if found then
+    update public.comic_page_fillins
+      set status = 'adopted', adopted_at = now() where id = v_fillin.id;
+    update public.comic_page_fillins
+      set status = 'closed'
+      where project_id = v_fillin.project_id and page_index = v_fillin.page_index
+        and status = 'pending';
+    return true;
+  end if;
+  -- The page already has an official story (author or another winner).
+  update public.comic_page_fillins set status = 'closed' where id = v_fillin.id;
+  return false;
+end $$;
+revoke all on function public.try_adopt_fillin(uuid) from public;
+grant execute on function public.try_adopt_fillin(uuid) to authenticated;
 
 -- ── Comic image bucket ───────────────────────────────────────────────────────
 -- Separate from one-hour's `chat-images` bucket ON PURPOSE: its

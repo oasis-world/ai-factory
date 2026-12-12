@@ -49,13 +49,30 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleOptions)
     },
 
     async chat(messages: ChatMessage[], opts: LLMOptions): Promise<LLMResult> {
+      // Vision models take the last user turn as text + image_url parts.
+      const wireMessages = opts.images?.length
+        ? messages.map((message, index) => (
+            index === messages.length - 1 && message.role === 'user'
+              ? {
+                  role: message.role,
+                  content: [
+                    { type: 'text', text: message.content },
+                    ...opts.images!.map((image) => ({
+                      type: 'image_url',
+                      image_url: { url: `data:image/jpeg;base64,${image}` },
+                    })),
+                  ],
+                }
+              : message
+          ))
+        : messages
       const response = await fetch(`${base}/chat/completions`, {
         method: 'POST',
         headers: headers(),
         signal: opts.signal,
         body: JSON.stringify({
           model: opts.model,
-          messages,
+          messages: wireMessages,
           temperature: opts.temperature ?? 0.85,
           max_tokens: opts.maxTokens ?? TOKEN_BUDGET.default,
           stream: false,

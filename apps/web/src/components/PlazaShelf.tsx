@@ -17,8 +17,38 @@ interface Props {
   comics: PlazaComic[]
   progress: ReadingProgress
   onOpen: (comic: PlazaComic, pageId?: string, origin?: CardOrigin) => void
+  onOpenNovel: (comic: PlazaComic) => void
   onProgress: (comicId: string, pageId: string) => void
   onCreate: () => void
+}
+
+const PLAY_STEPS = [
+  { title: '画漫画', text: '在创作台里一页一页生成整页漫画' },
+  { title: '读小说', text: '每页通过的故事自动拼成整本小说，点开任意漫画的「小说」连贯读' },
+  { title: '留白共创', text: '跳过故事的页面会空出一章，等你来补写属于你的版本' },
+] as const
+
+/** 玩法介绍：让第一次逛广场的人一眼看懂「看漫画 → 读小说 → 留白补写」。 */
+function PlazaPlayBanner() {
+  return (
+    <section className="plaza-play" aria-label="漫画广场的创作玩法">
+      <div className="plaza-play-head">
+        <h3>漫画还能这样玩</h3>
+        <p>一页漫画不止看图：故事会拼成小说，留白的一页等社区玩家来续。</p>
+      </div>
+      <ol className="plaza-play-steps">
+        {PLAY_STEPS.map((step, index) => (
+          <li key={step.title} className="plaza-play-step">
+            <span className="plaza-play-step-no">{index + 1}</span>
+            <span className="plaza-play-step-text">
+              <strong>{step.title}</strong>
+              <span>{step.text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
 }
 
 function readIndex(comic: PlazaComic, pageId?: string): number {
@@ -33,11 +63,13 @@ function PlazaCard({ comic, pageId, onExpand }: {
 }) {
   const index = readIndex(comic, pageId)
   const percent = index < 0 ? 0 : Math.round(((index + 1) / comic.pages.length) * 100)
+  // A story-only cloud page can precede the first image; cover the first drawn page.
+  const cover = comic.pages.find((page) => page.url || page.image) ?? comic.pages[0]
   return (
     <button type="button" className="plaza-card" onClick={onExpand}>
       <span className="plaza-cover">
         <PlazaPageImage
-          page={comic.pages[0]}
+          page={cover}
           size={520}
           alt={`《${comic.title}》封面`}
           loading="lazy"
@@ -61,7 +93,7 @@ function PlazaCard({ comic, pageId, onExpand }: {
   )
 }
 
-export function PlazaShelf({ comics, progress, onOpen, onProgress, onCreate }: Props) {
+export function PlazaShelf({ comics, progress, onOpen, onOpenNovel, onProgress, onCreate }: Props) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const expanded = comics.find((comic) => comic.id === expandedId)
 
@@ -74,6 +106,8 @@ export function PlazaShelf({ comics, progress, onOpen, onProgress, onCreate }: P
         <button type="button" className="btn small" onClick={onCreate}>＋ 新建漫画</button>
       </div>
 
+      <PlazaPlayBanner />
+
       {comics.length ? (
         <div className="plaza-grid">
           {comics.map((comic) => comic.id === expandedId && expanded ? (
@@ -83,6 +117,7 @@ export function PlazaShelf({ comics, progress, onOpen, onProgress, onCreate }: P
               startPageId={progress[comic.id]?.pageId}
               onCollapse={() => setExpandedId(null)}
               onRead={onOpen}
+              onOpenNovel={onOpenNovel}
               onProgress={onProgress}
             />
           ) : (

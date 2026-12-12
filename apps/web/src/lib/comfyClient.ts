@@ -166,6 +166,9 @@ export function findHistoryError(entry: HistoryEntry | null): string | null {
 }
 
 export function imageUrl(image: ComfyOutputImage): string {
+  // A locally uploaded replacement carries its own data URL; every caller
+  // (preview, export, plaza publish) then uses it exactly like a render.
+  if (image.dataUrl) return image.dataUrl
   const query = new URLSearchParams({
     filename: image.filename,
     subfolder: image.subfolder ?? '',

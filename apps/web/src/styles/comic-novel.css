@@ -1,0 +1,152 @@
+/* 小说视图：纸面阅读感，每页已通过的故事拼成一章，留白章节醒目空出。 */
+.novel-overlay {
+  position: fixed; inset: 0; z-index: 210;
+  display: grid; place-items: center;
+  padding: 24px 16px;
+  overflow: hidden;
+  background: rgba(24, 20, 12, 0.55);
+  outline: none;
+}
+.novel-card {
+  display: flex; flex-direction: column;
+  width: min(1080px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fdfaf2;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.4);
+}
+.novel-bar {
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 14px;
+  min-height: 54px; padding: 10px 16px;
+  border-bottom: 1px solid #ece2c8;
+}
+.novel-back {
+  border: 1px solid #e3d5ae; border-radius: 999px;
+  padding: 6px 12px; background: #fff;
+  color: #6b4e12; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.novel-title { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.novel-title strong { font-size: 15px; color: #3a2d10; }
+.novel-title span { font-size: 11px; color: #9a8552; }
+.novel-scroll {
+  overflow-y: auto;
+  padding: 22px 32px 36px;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.novel-intro {
+  margin: 0 0 26px; padding: 12px 14px;
+  border-radius: 12px; background: #f7efda;
+  font-size: 12px; line-height: 1.8; color: #8a6d2f;
+}
+.novel-chapter { margin-bottom: 34px; }
+.novel-chapter-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
+.novel-chapter-head h3 { margin: 0; font-size: 15px; color: #3a2d10; }
+.novel-badge {
+  padding: 2px 9px; border-radius: 999px;
+  background: #eef4ef; color: #33604d;
+  font-size: 10px; font-weight: 700;
+}
+.novel-badge.is-draft { background: #fff0d6; color: #92580a; }
+.novel-badge.is-gap { background: #ffe9e4; color: #b4443c; }
+/* Per chapter: page image on the left, its story on the right. */
+.novel-chapter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 26px;
+  align-items: start;
+}
+.novel-chapter-media { position: sticky; top: 0; min-width: 0; }
+.novel-chapter-main { min-width: 0; }
+.novel-thumb {
+  width: 100%; aspect-ratio: 1;
+  border-radius: 12px; overflow: hidden;
+  border: 1px solid #ece2c8; background: #fff;
+  box-shadow: 0 10px 28px rgba(58, 45, 16, 0.12);
+}
+.novel-thumb .comic-page-image { object-fit: cover; }
+.novel-thumb.is-empty {
+  display: grid; place-items: center;
+  border-style: dashed; background: #f6efdb;
+  color: #9a8552; font-size: 12px;
+}
+.novel-body {
+  font-family: Georgia, 'Songti SC', 'STSong', serif;
+  font-size: 15px; line-height: 2; color: #33302a;
+}
+.novel-body p { margin: 0 0 1em; text-indent: 2em; }
+.novel-gap {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  margin-top: 20px;
+  padding: 16px;
+  border: 2px dashed #e0a49c; border-radius: 14px;
+  background: #fff6f1;
+}
+.novel-gap strong { font-size: 14px; color: #a33e37; }
+.novel-gap p { margin: 0; font-size: 13px; line-height: 1.8; color: #8a5a52; }
+.novel-draft-actions, .novel-editor-actions { display: flex; gap: 8px; margin-top: 10px; }
+.novel-editor { display: flex; flex-direction: column; gap: 8px; }
+.novel-editor-label { font-size: 13px; font-weight: 700; color: #6b4e12; }
+.novel-editor textarea {
+  width: 100%; padding: 10px 12px;
+  min-height: 132px; max-height: 280px; overflow-y: auto;
+  border: 1px solid #e3d5ae; border-radius: 10px;
+  background: #fff; color: #33302a;
+  font-size: 14px; line-height: 1.8; resize: vertical;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.novel-editor textarea:focus { outline: none; border-color: #b45309; }
+.novel-editor-note { margin: 0; font-size: 11px; color: #9a8552; }
+.novel-editor-error {
+  margin: 0; padding: 9px 11px;
+  border: 1px solid #e6b5b1; border-radius: 10px;
+  background: #fff8f7; color: #a33e37;
+  font-size: 12px; line-height: 1.6;
+}
+.novel-gap-error { color: #a33e37 !important; font-size: 12px !important; }
+
+/* Community fill-ins under a blank chapter:投稿列表 + 点赞入选进度。 */
+.novel-fillins { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+.novel-fillins h4 { margin: 0; font-size: 13px; color: #6b4e12; }
+.novel-fillin {
+  padding: 13px 14px;
+  border: 1px solid #ece2c8; border-radius: 14px;
+  background: #fffdf6;
+}
+.novel-fillin.is-adopted { border-color: #bcd9c9; background: #f2f8f3; }
+.novel-fillin.is-closed { opacity: 0.72; }
+.novel-fillin-text { font-size: 14px; }
+.novel-fillin-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-bottom: 10px; font-size: 11px; color: #9a8552;
+}
+.novel-badge.is-pending { background: #fff0d6; color: #92580a; }
+.novel-badge.is-adopted { background: #eef4ef; color: #33604d; }
+.novel-badge.is-closed { background: #f0ece2; color: #8a8578; }
+.novel-fill-progress {
+  height: 6px; margin-top: 10px;
+  border-radius: 999px; background: #f1e7cd; overflow: hidden;
+}
+.novel-fill-progress > span { display: block; height: 100%; background: #b45309; }
+.novel-fillin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.novel-fillin-hint { font-size: 11px; color: #9a8552; }
+.novel-fillin-error { margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: #a33e37; }
+
+@media (max-width: 760px) {
+  .novel-chapter-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .novel-chapter-media { position: static; }
+  .novel-thumb { width: min(320px, 100%); margin: 0 auto; }
+}
+
+@media (max-width: 560px) {
+  .novel-overlay { padding: 12px 8px; }
+  .novel-card { width: calc(100vw - 16px); }
+  .novel-scroll { padding: 18px 18px 28px; }
+}
+@media (hover: none), (pointer: coarse) {
+  .novel-back:hover { background: #fff; }
+}

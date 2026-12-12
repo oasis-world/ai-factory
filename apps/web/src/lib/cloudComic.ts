@@ -44,7 +44,7 @@ async function pageImageOf(entry: PlazaPage) {
 }
 
 /** Existing session, or a fresh anonymous identity (one-hour pattern). */
-async function ensureCloudUserId(): Promise<string> {
+export async function ensureCloudUserId(): Promise<string> {
   const client = await getSupabaseClient()
   const { data } = await client.auth.getSession()
   if (data.session?.user) return data.session.user.id
@@ -55,8 +55,12 @@ async function ensureCloudUserId(): Promise<string> {
 }
 
 function toUserMessage(cause: unknown): string {
-  const message = cause instanceof Error ? cause.message : String(cause)
-  if (/comic_projects|comic_pages|schema cache|PGRST205|Could not find the table/i.test(message)) {
+  // Supabase errors are plain objects, not Error instances.
+  const message = cause instanceof Error ? cause.message
+    : cause && typeof cause === 'object' && 'message' in cause
+      ? String((cause as { message: unknown }).message)
+      : String(cause)
+  if (/comic_projects|comic_pages|comic_page_fillins|comic_fillin_votes|story_text|story_source|try_adopt_fillin|schema cache|PGRST205|Could not find the table/i.test(message)) {
     return '云端漫画表还没创建：请在共享 Supabase 项目的 SQL Editor 运行本仓库 supabase/schema.sql 后重试。'
   }
   if (/anonymous/i.test(message)) {
@@ -73,7 +77,10 @@ export async function publishComicProject(project: ComicProject): Promise<number
   const client = await getSupabaseClient()
   const ownerId = await ensureCloudUserId()
   const now = new Date().toISOString()
-  const rows: { page_index: number; image_path: string; thumb_path: string }[] = []
+  const rows: {
+    page_index: number; image_path: string; thumb_path: string
+    story_text?: string; story_source?: string
+  }[] = []
 
   for (const entry of finished) {
     const rendered = await pageImageOf(entry)
@@ -88,7 +95,16 @@ export async function publishComicProject(project: ComicProject): Promise<number
       })
       if (error) throw error
     }
-    rows.push({ page_index: entry.index, image_path: imagePath, thumb_path: thumbPath })
+    rows.push({
+      page_index: entry.index, image_path: imagePath, thumb_path: thumbPath,
+      // Story fields only ride along when the local page has an approved story:
+      // republishing a still-blank local page must not erase a community
+      // story already adopted into the cloud row (omitted columns stay put).
+      ...(entry.story ? {
+        story_text: entry.story,
+        story_source: entry.storySource ?? 'author',
+      } : {}),
+    })
   }
   if (!rows.length) throw new Error('没有可发布的页面：先生成整页并审核通过。')
 
@@ -106,6 +122,37 @@ export async function publishComicProject(project: ComicProject): Promise<number
   return rows.length
 }
 
+/**
+ * Upload one approved page story the moment it passes review, before its
+ * image exists. The project row starts private and only becomes public when
+ * finished pages are published; republishing rewrites story_text from the
+ * local copy, so this is a best-effort early upload, never the only copy.
+ */
+export async function uploadApprovedStory(
+  project: ComicProject, pageIndex: number, storyText: string,
+): Promise<void> {
+  if (!isSupabaseConfigured() || !storyText.trim()) return
+  const client = await getSupabaseClient()
+  const ownerId = await ensureCloudUserId()
+  const now = new Date().toISOString()
+  // Preserve visibility: an already-published comic must not go private again.
+  const { data: existing } = await client.from('comic_projects')
+    .select('visibility').eq('id', project.id).maybeSingle()
+  const { error: projectError } = await client.from('comic_projects').upsert({
+    id: project.id, owner_id: ownerId, title: project.title, outline: project.outline,
+    style: project.style ?? null,
+    visibility: (existing?.visibility as string | undefined) ?? 'private',
+    updated_at: now,
+  }, { onConflict: 'id' })
+  if (projectError) throw projectError
+  // Only story_text is written, so an already-published image stays untouched.
+  const { error: pageError } = await client.from('comic_pages').upsert({
+    project_id: project.id, owner_id: ownerId, page_index: pageIndex,
+    story_text: storyText.trim(), story_source: 'author',
+  }, { onConflict: 'project_id,page_index' })
+  if (pageError) throw pageError
+}
+
 /** Take a comic off the public plaza (files stay, rows stop being listed). */
 export async function unpublishComicProject(projectId: string): Promise<void> {
   const client = await getSupabaseClient()
@@ -117,8 +164,10 @@ export async function unpublishComicProject(projectId: string): Promise<void> {
 
 interface CloudPageRow {
   page_index: number
-  image_path: string
+  image_path: string | null
   thumb_path: string | null
+  story_text?: string | null
+  story_source?: string | null
   created_at: string
   project: {
     id: string
@@ -132,12 +181,23 @@ interface CloudPageRow {
 export async function listPublicComics(): Promise<PlazaComic[]> {
   if (!isSupabaseConfigured()) return []
   const client = await getSupabaseClient()
-  const { data, error } = await client
+  const runQuery = (columns: string) => client
     .from('comic_pages')
-    .select('page_index,image_path,thumb_path,created_at,project:comic_projects!inner(id,title,outline,style,visibility)')
+    .select(columns)
     .eq('project.visibility', 'public')
     .order('page_index', { ascending: true })
     .limit(1000)
+  // story columns arrive with the novel schema; until it is applied on an
+  // existing deployment, fall back to the pre-novel select instead of
+  // breaking the whole plaza.
+  let { data, error } = await runQuery(
+    'page_index,image_path,thumb_path,story_text,story_source,created_at,project:comic_projects!inner(id,title,outline,style,visibility)',
+  )
+  if (error && /story_text|story_source/i.test(error.message)) {
+    ({ data, error } = await runQuery(
+      'page_index,image_path,thumb_path,created_at,project:comic_projects!inner(id,title,outline,style,visibility)',
+    ))
+  }
   if (error) throw error
   const rows = (data ?? []) as unknown as CloudPageRow[]
   const byProject = new Map<string, PlazaComic>()
@@ -157,8 +217,14 @@ export async function listPublicComics(): Promise<PlazaComic[]> {
       projectId: row.project.id,
       index: row.page_index,
       createdAt,
-      url: client.storage.from(COMIC_BUCKET).getPublicUrl(row.image_path).data.publicUrl,
-      thumbUrl: row.thumb_path
+      story: row.story_text?.trim() || undefined,
+      storySource: row.story_text?.trim()
+        ? (row.story_source === 'community' ? 'community' as const : 'author' as const)
+        : undefined,
+      url: row.image_path
+        ? client.storage.from(COMIC_BUCKET).getPublicUrl(row.image_path).data.publicUrl
+        : undefined,
+      thumbUrl: row.image_path && row.thumb_path
         ? client.storage.from(COMIC_BUCKET).getPublicUrl(row.thumb_path).data.publicUrl
         : undefined,
     })

@@ -15,10 +15,10 @@ interface Extension {
 
 /** Registry-driven so new production lines only need one entry here. */
 const EXTENSIONS: Extension[] = [
+  { id: 'novel', title: '小说', desc: '把每页故事拼成小说', icon: 'comic', tone: 'amber', group: 'text' },
   { id: 'video', title: '衍生视频', desc: '剪辑与动态漫', icon: 'play', tone: 'blue', group: 'visual' },
   { id: 'animation', title: '动画片', desc: '分镜动画化', icon: 'frames', tone: 'violet', group: 'visual' },
   { id: 'film', title: '影视剧', desc: '剧本与预告片', icon: 'clapper', tone: 'rose', group: 'visual' },
-  { id: 'novel', title: '小说改编', desc: '扩展世界观', icon: 'comic', tone: 'amber', group: 'text' },
 ]
 
 const FILTERS: { id: Group; label: string }[] = [
@@ -27,8 +27,13 @@ const FILTERS: { id: Group; label: string }[] = [
   { id: 'text', label: '文字' },
 ]
 
-/** Future community-built works around one comic, shown as compact cards. */
-export function ComicExtensions({ comic }: { comic: PlazaComic }) {
+interface Props {
+  comic: PlazaComic
+  onOpenNovel: (comic: PlazaComic) => void
+}
+
+/** Community-built works around one comic; 小说 is live, the rest are planned. */
+export function ComicExtensions({ comic, onOpenNovel }: Props) {
   const [filter, setFilter] = useState<Group>('all')
   const items = EXTENSIONS.filter((item) => filter === 'all' || item.group === filter)
 
@@ -51,21 +56,25 @@ export function ComicExtensions({ comic }: { comic: PlazaComic }) {
       </header>
 
       <div className="ext-grid">
-        {items.map((item) => (
-          <button
-            key={item.id} type="button" disabled
-            className={`ext-card tone-${item.tone}`}
-            aria-label={`${item.title}，规划中`}
-            title="规划中，敬请期待"
-          >
-            <span className="ext-icon"><Icon name={item.icon} size={19} /></span>
-            <span className="ext-text">
-              <strong>{item.title}</strong>
-              <span>{item.desc}</span>
-            </span>
-            <span className="ext-status">规划中</span>
-          </button>
-        ))}
+        {items.map((item) => {
+          const isNovel = item.id === 'novel'
+          return (
+            <button
+              key={item.id} type="button" disabled={!isNovel}
+              className={`ext-card tone-${item.tone}`}
+              aria-label={isNovel ? `打开《${comic.title}》的小说` : `${item.title}，规划中`}
+              title={isNovel ? '把每页通过的故事拼成整本小说' : '规划中，敬请期待'}
+              onClick={isNovel ? () => onOpenNovel(comic) : undefined}
+            >
+              <span className="ext-icon"><Icon name={item.icon} size={19} /></span>
+              <span className="ext-text">
+                <strong>{item.title}</strong>
+                <span>{item.desc}</span>
+              </span>
+              <span className="ext-status">{isNovel ? '去读' : '规划中'}</span>
+            </button>
+          )
+        })}
       </div>
     </section>
   )

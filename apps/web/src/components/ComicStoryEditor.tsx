@@ -5,6 +5,7 @@ import { ComicSegmentCard } from './ComicSegmentCard'
 import { CopyIconButton } from './CopyIconButton'
 import { GenerationProgress } from './GenerationProgress'
 import { Icon } from './Icon'
+import '../styles/comic-story-skip.css'
 
 interface Props {
   project: ComicProject
@@ -60,11 +61,9 @@ export function ComicStoryEditor({
 
   // Same advance-on-unlock as story approval, but the data layer prepares a
   // blank prompt for hand typing instead of requiring LLM generation first.
+  // The idea/story may stay completely empty: skipping the story is the
+  // community玩法 — the published page leaves its story blank in the novel.
   const enterManualPrompt = () => {
-    if (!segment && !idea.trim()) {
-      setWarning('请先写下这一页的故事想法，再手动输入提示词。')
-      return
-    }
     setWarning('')
     onManualPrompt(idea.trim())
     pendingAdvance.current = true
@@ -125,7 +124,7 @@ export function ComicStoryEditor({
         <div className="detail-empty">
           <span className="empty-icon"><Icon name="comic" size={30} /></span>
           <p>还没有本页故事</p>
-          <span>填好上面的想法，点「创建本页故事」。</span>
+          <span>填好上面的想法点「创建本页故事」生成故事；也可以完全留空，跳过故事直接自己写提示词。</span>
         </div>
       )}
 
@@ -140,14 +139,21 @@ export function ComicStoryEditor({
             {busyThis ? '生成中…' : '创建本页故事'}
           </button>
         )}
+      </div>
+      <div className="story-skip-row">
         <button
           type="button"
           className="btn small ghost"
           disabled={busy}
           onClick={enterManualPrompt}
         >
-          手动输入提示词
+          跳过故事 · 自己写提示词
         </button>
+        <p className="story-skip-hint">
+          {segment
+            ? '已生成的故事会随这一页保存，提示词由你自己写。'
+            : '不写故事也能直接出图：这一页发出后，在广场「小说」里会空出一章，等社区玩家来补写。'}
+        </p>
       </div>
       {warning && <p className="comic-warning">{warning}</p>}
       {error && !busyThis && <p className="comic-error-inline">{error}</p>}

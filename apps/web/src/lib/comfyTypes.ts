@@ -37,6 +37,8 @@ export interface ComfyOutputImage {
   filename: string
   subfolder: string
   type: string
+  /** Locally uploaded page image carried inline; wins over the ComfyUI file. */
+  dataUrl?: string
 }
 
 export interface ComfyRunEvent {

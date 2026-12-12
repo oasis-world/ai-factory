@@ -8,6 +8,7 @@ import type { RenderProvider } from '../lib/imageProviders'
 import { ComicExport } from './ComicExport'
 import { ComicRenderImageCard } from './ComicRenderImageCard'
 import { ComicRenderSetup } from './ComicRenderSetup'
+import { LocalImageUploadButton } from './LocalImageUploadButton'
 import { RenderProgress } from './RenderProgress'
 import '../styles/comic-render.css'
 import '../styles/comic-deliver.css'
@@ -28,6 +29,8 @@ interface Props {
   onRenderPage: () => void
   onRenderPageCloud: () => void
   onApproveImage: (imageId: string) => void
+  onUploadLocal: (file: File) => void
+  uploadingLocal: boolean
   onExport: (format: ExportFormat) => void
 }
 
@@ -35,7 +38,7 @@ interface Props {
 export function ComicRender({
   project, comfy, busy, error, progress, rendering, operationLabel, provider,
   onProviderChange, workingExport, exportError, onStop, onRenderPage,
-  onRenderPageCloud, onApproveImage, onExport,
+  onRenderPageCloud, onApproveImage, onUploadLocal, uploadingLocal, onExport,
 }: Props) {
   const needProject = <p className="pipeline-placeholder">请先在第 1 步创建或选择一个漫画项目。</p>
   // Backfill older images once ComfyUI is reachable again (they were generated
@@ -117,6 +120,8 @@ export function ComicRender({
                 onStop={onStop}
                 onApprove={() => onApproveImage(pageRender.id)}
                 onRegenerate={onRenderPage}
+                onUploadLocal={onUploadLocal}
+                uploading={uploadingLocal}
               />
             </ol>
           ) : (
@@ -125,8 +130,15 @@ export function ComicRender({
               <span>{!page
                 ? '请先审核通过本页故事。'
                 : !promptsReady
-                  ? '请先审核通过提示词。'
-                  : '点「生成整页漫画」一次成图。'}</span>
+                  ? '请先审核通过提示词，或直接上传本地图片。'
+                  : '点「生成整页漫画」一次成图，或上传本地图片。'}</span>
+              <LocalImageUploadButton
+                label={uploadingLocal ? '处理中…' : '上传本地图片'}
+                ghost
+                disabled={!page || busy || uploadingLocal}
+                title={!page ? '请先审核通过本页故事' : undefined}
+                onFile={onUploadLocal}
+              />
             </div>
           )}
           <ComicExport

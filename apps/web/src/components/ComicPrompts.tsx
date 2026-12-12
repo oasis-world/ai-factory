@@ -93,7 +93,7 @@ export function ComicPrompts({
       {project.prompts.length === 0 ? (
         <div className="detail-empty prompts-empty">
           <p>还没有提示词</p>
-          <span>点「生成提示词」自动生成，或回第 3 步点「手动输入提示词」自己填写。</span>
+          <span>点「生成提示词」自动生成，或回第 3 步点「跳过故事 · 自己写提示词」自己填写。</span>
           <button
             type="button"
             className="btn small prompts-empty-btn"

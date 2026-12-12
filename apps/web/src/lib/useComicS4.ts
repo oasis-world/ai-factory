@@ -1,6 +1,7 @@
 import { useRenderProvider } from './imageProviders'
 import { pagePromptOf } from './comicPagePrompt'
 import { useComicLocalRender } from './useComicLocalRender'
+import { useComicLocalUpload } from './useComicLocalUpload'
 import { useComicRouterRender } from './useComicRouterRender'
 import type { ComicProject } from './comicStore'
 import type { S4Base } from './comicRenderTypes'
@@ -12,12 +13,16 @@ export function useComicS4(base: S4Base) {
   const { provider, select: selectProvider } = useRenderProvider()
   const local = useComicLocalRender(base)
   const cloud = useComicRouterRender(base)
+  const localUpload = useComicLocalUpload(base)
 
   return {
     comfy: local.comfy,
     provider,
     selectProvider,
     approveImage: local.approveImage,
+    uploadingLocal: localUpload.uploading,
+    uploadLocalImage: (project: ComicProject, file: File) =>
+      void localUpload.uploadLocalImage(project, file),
     renderProgress: local.progress ?? cloud.routerProgress,
     rendering: local.rendering || cloud.routerRendering,
     stopRender: () => { local.stopRender(); cloud.stopRouter() },

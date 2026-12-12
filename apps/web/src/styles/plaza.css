@@ -13,6 +13,34 @@
 .plaza-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .plaza-title { margin: 0; font-size: 28px; letter-spacing: -0.025em; }
 
+/* 玩法介绍：广场顶部的一行三步说明，讲清「看漫画 → 读小说 → 留白补写」。 */
+.plaza-play {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid #eadfbe; border-radius: 20px;
+  background: linear-gradient(120deg, #fff8e6 0%, #fdf3d8 55%, #f6ecd2 100%);
+}
+.plaza-play-head h3 { margin: 0; font-size: 16px; color: #6b4e12; }
+.plaza-play-head p { margin: 4px 0 0; font-size: 12px; line-height: 1.7; color: #8a6d2f; }
+.plaza-play-steps {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  margin: 0; padding: 0; list-style: none;
+}
+.plaza-play-step {
+  display: flex; align-items: flex-start; gap: 9px;
+  padding: 10px 12px;
+  border-radius: 14px; background: rgba(255, 255, 255, 0.72);
+}
+.plaza-play-step-no {
+  flex-shrink: 0; display: grid; place-items: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #b45309; color: #fff;
+  font-size: 11px; font-weight: 800;
+}
+.plaza-play-step-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.plaza-play-step-text strong { font-size: 12px; color: #6b4e12; }
+.plaza-play-step-text span { font-size: 11px; line-height: 1.6; color: #8a6d2f; }
+
 .plaza-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
@@ -80,6 +108,10 @@
 }
 .plaza-empty h3 { margin: 6px 0 0; font-size: 22px; letter-spacing: -0.02em; }
 .plaza-empty p { max-width: 460px; margin: 0 0 8px; color: var(--muted); line-height: 1.8; }
+
+@media (max-width: 720px) {
+  .plaza-play-steps { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (max-width: 560px) {
   .plaza { gap: 16px; }

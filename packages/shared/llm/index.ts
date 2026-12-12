@@ -15,6 +15,8 @@ export interface LLMOptions {
   jsonSchema?: object
   /** Allows the UI to cancel an in-flight model call. */
   signal?: AbortSignal
+  /** Optional base64 images (no data: prefix) for vision-capable models. */
+  images?: string[]
 }
 
 /**

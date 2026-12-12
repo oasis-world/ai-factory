@@ -57,6 +57,9 @@ export async function cacheImages(images: ComfyOutputImage[]): Promise<void> {
   if (!images.length) return
   const cache = { ...read() }
   for (const image of images) {
+    // Uploaded images already live in the project as data URLs; caching a
+    // downscaled copy would only double their localStorage footprint.
+    if (image.dataUrl) continue
     try { cache[keyOf(image)] = await toDataUrl(imageUrl(image)) } catch { /* skip this image */ }
   }
   const keys = Object.keys(cache)

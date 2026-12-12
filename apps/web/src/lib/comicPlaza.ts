@@ -3,6 +3,7 @@ import { isComposedFresh, pageReadiness } from './comicDeliver'
 import {
   approvedPageRender, currentPageIndex,
   type ComicPage, type ComicProject, type ComicRenderImage, type ComicRenderImageRef,
+  type ComicSegment,
 } from './comicStore'
 
 /** One finished page shown in the plaza reader. */
@@ -21,6 +22,23 @@ export interface PlazaPage {
   thumbUrl?: string
   /** Legacy finished page: compose it from its approved panel images. */
   legacy?: { page: ComicPage; images: ComicRenderImage[] }
+  /** Approved 本页故事 for this page, assembled into the novel in page order.
+   *  Absent when the author skipped the story (manual prompts): the novel
+   *  leaves that chapter blank for the community to补写. */
+  story?: string
+  /** Who wrote the official story: the author, or a community fill-in that
+   *  reached the vote threshold and was adopted. */
+  storySource?: 'author' | 'community'
+}
+
+/** Approved story text of one page set; only approved正文 counts as小说全文. */
+function approvedStoryOf(segments: ComicSegment[]): string | undefined {
+  const text = segments
+    .filter((segment) => segment.status === 'approved')
+    .map((segment) => segment.text.trim())
+    .filter(Boolean)
+    .join('\n\n')
+  return text || undefined
 }
 
 /** A comic series in the plaza: one project and all of its finished pages. */
@@ -52,9 +70,10 @@ function pageNumber(page: ComicPage, fallback: number, position: number): number
  */
 function collectPages(
   project: ComicProject, fallbackIndex: number,
-  pages: ComicPage[], images: ComicRenderImage[],
+  pages: ComicPage[], images: ComicRenderImage[], segments: ComicSegment[],
 ): PlazaPage[] {
-  const view: ComicProject = { ...project, pages, images }
+  const view: ComicProject = { ...project, pages, images, segments }
+  const story = approvedStoryOf(segments)
   const result: PlazaPage[] = []
   const used = new Set<number>()
   pages.forEach((page, position) => {
@@ -67,7 +86,8 @@ function collectPages(
     if (image) {
       result.push({
         id: `${project.id}:${index}`, projectId: project.id, index,
-        createdAt: render.createdAt, image,
+        createdAt: render.createdAt, image, story,
+        storySource: story ? 'author' as const : undefined,
       })
       return
     }
@@ -78,7 +98,8 @@ function collectPages(
     result.push({
       id: `${project.id}:${index}`, projectId: project.id, index,
       createdAt: composed?.createdAt ?? page.createdAt,
-      legacy: { page, images },
+      legacy: { page, images }, story,
+      storySource: story ? 'author' as const : undefined,
     })
   })
   return result
@@ -92,13 +113,13 @@ export function plazaPages(project: ComicProject): PlazaPage[] {
     if (!existing || existing.createdAt <= page.createdAt) byIndex.set(page.index, page)
   }
   for (const snapshot of project.archivedPages ?? []) {
-    collectPages(project, snapshot.index, snapshot.pages, snapshot.images).forEach(keep)
+    collectPages(project, snapshot.index, snapshot.pages, snapshot.images, snapshot.segments).forEach(keep)
   }
   if (project.draftPage) {
     const draft = project.draftPage
-    collectPages(project, draft.index, draft.pages, draft.images).forEach(keep)
+    collectPages(project, draft.index, draft.pages, draft.images, draft.segments).forEach(keep)
   }
-  collectPages(project, currentPageIndex(project), project.pages, project.images).forEach(keep)
+  collectPages(project, currentPageIndex(project), project.pages, project.images, project.segments).forEach(keep)
   return [...byIndex.values()].sort((a, b) => a.index - b.index)
 }
 

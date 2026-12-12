@@ -39,6 +39,8 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle }: Props) {
         onRenderPage={() => { if (selected) s1.renderPage(selected) }}
         onRenderPageCloud={() => { if (selected) s1.renderPageCloud(selected) }}
         onApproveImage={(imageId) => { if (selected) s1.approveImage(selected.id, imageId) }}
+        onUploadLocal={(file) => { if (selected) s1.uploadLocalImage(selected, file) }}
+        uploadingLocal={s1.uploadingLocal}
         onExport={(format) => { if (selected) void s1.exportBook(selected, format) }}
       />
     </PipelineCard>

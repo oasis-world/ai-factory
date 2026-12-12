@@ -66,6 +66,10 @@ export interface ComicRenderImageRef {
   filename: string
   subfolder: string
   type: string
+  /** Locally uploaded replacement page: the image itself as a data URL.
+   *  When present it takes the place of the ComfyUI file everywhere
+   *  (preview, export, plaza publish) — see imageUrl() in comfyClient. */
+  dataUrl?: string
 }
 
 /** One S4 output for a panel (legacy) or for a whole page: images still served by ComfyUI. */

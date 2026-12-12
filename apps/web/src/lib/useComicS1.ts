@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import { newId, type ComicProject, type ComicSegment } from './comicStore'
+import { currentPageIndex, newId, type ComicProject, type ComicSegment } from './comicStore'
+import { uploadApprovedStory } from './cloudComic'
 import { manualPromptScaffold, singlePageFromStory } from './comicSinglePage'
 import { useComicJobRecovery } from './useComicJobRecovery'
 import { useComicJobResume } from './useComicJobResume'
@@ -148,6 +149,12 @@ export function useComicS1() {
 
   // TEMP: story approval also creates the page card 04 used to produce. Keeping
   // both writes in one update avoids a half-approved story with no page.
+  /** 小说玩法：故事一通过就上传云端（best effort，发布时还会以本地为准重写）。 */
+  const uploadStory = useCallback((project: ComicProject, storyText: string) => {
+    void uploadApprovedStory(project, currentPageIndex(project), storyText)
+      .catch(() => { /* 云端未配置/未建表时不打断创作，发布时会再次同步 */ })
+  }, [])
+
   const approveStory = useCallback((projectId: string, segmentId: string) => {
     const project = projects.find((p) => p.id === projectId)
     if (!project) return
@@ -156,13 +163,24 @@ export function useComicS1() {
     const pages = project.pages.length
       ? project.pages.map((p) => p.status === 'approved' ? p : { ...p, status: 'approved' as const })
       : [singlePageFromStory({ ...project, segments }, segmentId)]
-    update(projects.map((p) => p.id === projectId ? { ...p, segments, pages } : p))
-  }, [projects, update])
+    const next = projects.map((p) => p.id === projectId ? { ...p, segments, pages } : p)
+    update(next)
+    const updated = next.find((p) => p.id === projectId)
+    const approved = updated?.segments.find((item) => item.id === segmentId)
+    if (updated && approved) uploadStory(updated, approved.text)
+  }, [projects, update, uploadStory])
 
   /** Card 03 shortcut: approve the story scaffold and open card 04 for hand-typed prompts. */
   const openManualPrompt = useCallback((projectId: string, ideaText?: string) => {
-    update(projects.map((p) => p.id === projectId ? manualPromptScaffold(p, ideaText) : p))
-  }, [projects, update])
+    const project = projects.find((p) => p.id === projectId)
+    if (!project) return
+    const scaffolded = manualPromptScaffold(project, ideaText)
+    update(projects.map((p) => p.id === projectId ? scaffolded : p))
+    // The scaffold approves an existing story silently; upload it like a normal approval.
+    const approved = scaffolded.segments.find((item) =>
+      item.status === 'approved' && item.text.trim())
+    if (approved) uploadStory(scaffolded, approved.text)
+  }, [projects, update, uploadStory])
 
   const base = {
     projects, selected, setSelectedId, busy, regeneratingId, errors, providerError: pm.error,
