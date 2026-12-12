@@ -111,14 +111,14 @@ export async function deleteFillin(fillinId: string): Promise<void> {
  * threshold is reached. Adoption rewrites the cloud page story, so the plaza
  * is told to refresh (COMIC_PUBLISHED_EVENT) when it happens.
  */
-export async function setFillinVote(fillin: CommunityFillin, voted: boolean): Promise<void> {
+export async function setFillinVote(fillin: CommunityFillin, voted: boolean): Promise<boolean> {
   const client = await getSupabaseClient()
   const voterId = await ensureCloudUserId()
   if (voted) {
     const { error } = await client.from('comic_fillin_votes')
       .delete().eq('fillin_id', fillin.id).eq('voter_id', voterId)
     if (error) throw error
-    return
+    return false
   }
   const { error } = await client.from('comic_fillin_votes')
     .insert({ fillin_id: fillin.id, voter_id: voterId })
@@ -129,4 +129,5 @@ export async function setFillinVote(fillin: CommunityFillin, voted: boolean): Pr
   if (adopted === true) {
     window.dispatchEvent(new CustomEvent(COMIC_PUBLISHED_EVENT))
   }
+  return adopted === true
 }

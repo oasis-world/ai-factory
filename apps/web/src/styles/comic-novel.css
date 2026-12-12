@@ -109,29 +109,63 @@
 }
 .novel-gap-error { color: #a33e37 !important; font-size: 12px !important; }
 
-/* Community fill-ins under a blank chapter:投稿列表 + 点赞入选进度。 */
-.novel-fillins { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+/* Community fill-ins: quiet resting cards (author + status + a few lines);
+   date, vote progress and actions reveal on hover / keyboard focus. */
+.novel-fillins { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
 .novel-fillins h4 { margin: 0; font-size: 13px; color: #6b4e12; }
 .novel-fillin {
-  padding: 13px 14px;
-  border: 1px solid #ece2c8; border-radius: 14px;
-  background: #fffdf6;
+  padding: 14px 16px;
+  border: 1px solid #eadfc2; border-radius: 16px;
+  background: linear-gradient(180deg, #fffdf6, #fdf8ec);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.novel-fillin.is-adopted { border-color: #bcd9c9; background: #f2f8f3; }
+.novel-fillin.is-adopted { border-color: #bcd9c9; background: linear-gradient(180deg, #f4faf5, #edf6ef); }
 .novel-fillin.is-closed { opacity: 0.72; }
-.novel-fillin-text { font-size: 14px; }
-.novel-fillin-meta {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  margin-bottom: 10px; font-size: 11px; color: #9a8552;
+.novel-fillin:hover, .novel-fillin:focus-within {
+  border-color: #d9bd7a;
+  box-shadow: 0 10px 26px rgba(58, 45, 16, 0.10);
+}
+.novel-fillin-head {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 9px;
+}
+.novel-fillin-head .novel-badge { margin-left: auto; }
+/* Resting card: just a few lines of the post, in a book serif. */
+.novel-fillin-text {
+  font-family: Georgia, 'Songti SC', 'STSong', serif;
+  font-size: 14px; line-height: 1.95; letter-spacing: 0.02em; color: #3d372c;
+}
+.novel-fillin-text.is-collapsed {
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent);
+  mask-image: linear-gradient(180deg, #000 72%, transparent);
+}
+.novel-fillin-reveal {
+  max-height: 0; opacity: 0; overflow: hidden;
+  transition: max-height 0.28s ease, opacity 0.22s ease, margin-top 0.28s ease;
+}
+/* Mouse hover: linger 1.5s before the slow reveal; leaving cancels it and
+   hides again without delay (the delay lives only on the hover rule). */
+.novel-fillin:hover .novel-fillin-reveal {
+  max-height: 180px; opacity: 1; margin-top: 12px;
+  transition: max-height 0.45s ease 1.5s, opacity 0.45s ease 1.5s, margin-top 0.45s ease 1.5s;
+}
+/* Keyboard focus reveals immediately (also cancels the hover delay). */
+.novel-fillin:focus-within .novel-fillin-reveal {
+  max-height: 180px; opacity: 1; margin-top: 12px;
+  transition-delay: 0s;
 }
 .novel-badge.is-pending { background: #fff0d6; color: #92580a; }
 .novel-badge.is-adopted { background: #eef4ef; color: #33604d; }
 .novel-badge.is-closed { background: #f0ece2; color: #8a8578; }
 .novel-fill-progress {
-  height: 6px; margin-top: 10px;
+  height: 5px;
   border-radius: 999px; background: #f1e7cd; overflow: hidden;
 }
-.novel-fill-progress > span { display: block; height: 100%; background: #b45309; }
+.novel-fill-progress > span {
+  display: block; height: 100%;
+  background: linear-gradient(90deg, #d97706, #b45309);
+}
+.novel-fillin.is-adopted .novel-fill-progress > span { background: #5b8a72; }
 .novel-fillin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .novel-fillin-hint { font-size: 11px; color: #9a8552; }
 .novel-fillin-error { margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: #a33e37; }
@@ -149,4 +183,7 @@
 }
 @media (hover: none), (pointer: coarse) {
   .novel-back:hover { background: #fff; }
+  /* Touch has no hover: keep the fill-in controls visible. */
+  .novel-fillin-reveal { max-height: none; opacity: 1; margin-top: 12px; overflow: visible; }
+  .novel-fillin:hover { box-shadow: none; }
 }

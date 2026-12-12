@@ -7,15 +7,12 @@ import {
   type CommunityFillin,
 } from '../lib/comicFillins'
 import type { PlazaComic, PlazaPage } from '../lib/comicPlaza'
-import {
-  fillinCharCount, generateFillinStory, MIN_FILLIN_CHARS, reviewFillin,
-  type FillinAi,
-} from '../lib/novelFillinAi'
+import type { FillinAi } from '../lib/novelFillinAi'
 import {
   loadNovelDrafts, novelDraftKey, saveNovelDraft, type NovelDrafts,
 } from '../lib/novelDrafts'
-import { NovelFillinList, Paragraphs } from './NovelFillinList'
-import { PlazaPageImage } from './PlazaPageImage'
+import { NovelCelebration, type Celebration } from './NovelCelebration'
+import { NovelChapter } from './NovelChapter'
 import { UserAvatar } from './UserAvatar'
 import '../styles/comic-novel.css'
 
@@ -23,213 +20,6 @@ interface Props {
   comic: PlazaComic
   ai: FillinAi | null
   onClose: () => void
-}
-
-interface ChapterProps {
-  comic: PlazaComic
-  page: PlazaPage
-  draft?: string
-  fillins: CommunityFillin[]
-  fillinsError: string
-  published: boolean
-  ai: FillinAi | null
-  identity: AnonymousIdentity | null
-  previousStory?: string
-  editing: boolean
-  onStartEdit: () => void
-  onCancelEdit: () => void
-  onSave: (text: string) => Promise<string | null>
-  onVote: (fillin: CommunityFillin) => Promise<string | null>
-  onDelete: (fillin: CommunityFillin) => Promise<string | null>
-  onClearDraft: () => void
-}
-
-/** One novel chapter = one comic page: official story, community fill-ins, or a blank. */
-function NovelChapter({
-  comic, page, draft, fillins, fillinsError, published, ai, identity, previousStory, editing,
-  onStartEdit, onCancelEdit, onSave, onVote, onDelete, onClearDraft,
-}: ChapterProps) {
-  const [text, setText] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [reviewing, setReviewing] = useState(false)
-  const [generating, setGenerating] = useState(false)
-  const [error, setError] = useState('')
-  const key = novelDraftKey(comic.id, page.index)
-  const hasThumb = Boolean(page.url || page.image || page.legacy)
-  const chars = fillinCharCount(text)
-  const aiContext = {
-    title: comic.title, outline: comic.outline,
-    pageIndex: page.index, previousStory,
-  }
-  const startEdit = () => { setText(draft ?? ''); setError(''); onStartEdit() }
-
-  const generate = async () => {
-    if (!ai) {
-      setError('还没有可用的模型：请先在「漫画创作」里选好本地或云端模型。')
-      return
-    }
-    setGenerating(true)
-    setError('')
-    try {
-      setText(await generateFillinStory(ai, aiContext, page))
-    } catch (cause) {
-      setError(`AI 生成失败：${cause instanceof Error ? cause.message : String(cause)}。也可以自己写，或换一个模型再试。`)
-    } finally {
-      setGenerating(false)
-    }
-  }
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault()
-    const trimmed = text.trim()
-    setError('')
-    // 第一道关（硬性）：太短的稿子不进入模型审核，直接提示补齐。
-    if (published && chars < MIN_FILLIN_CHARS) {
-      setError(`补写太短了：至少写满 ${MIN_FILLIN_CHARS} 字再投稿（当前 ${chars} 字）。先按画面把这一页讲完整，或点「AI 帮我写」。`)
-      return
-    }
-    setSubmitting(true)
-    try {
-      // 第二道关：模型初审相关性与通顺度；模型暂时不可用时放行，投票仍是第二层。
-      if (published && ai) {
-        setReviewing(true)
-        try {
-          const review = await reviewFillin(ai, aiContext, page, trimmed)
-          if (!review.ok) {
-            setError(`AI 初审未通过：${review.reason || '内容与这一页的画面或上下文不够相关'}。请修改后再提交，或点「AI 帮我写」按画面重写。`)
-            return
-          }
-        } catch { /* 审核调用失败不拦截投稿 */ } finally {
-          setReviewing(false)
-        }
-      }
-      const message = await onSave(text)
-      if (message) setError(message)
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  return (
-    <section className="novel-chapter" aria-label={`第 ${page.index} 页`}>
-      <header className="novel-chapter-head">
-        <h3>第 {page.index} 页</h3>
-        {page.story ? (
-          <span className={`novel-badge${page.storySource === 'community' ? ' is-draft' : ''}`}>
-            {page.storySource === 'community' ? '社区补写已入选' : '本页故事'}
-          </span>
-        ) : draft ? (
-          <span className="novel-badge is-draft">社区补写 · 本地草稿</span>
-        ) : fillins.some((fillin) => fillin.status === 'pending') ? (
-          <span className="novel-badge is-draft">社区征集中</span>
-        ) : (
-          <span className="novel-badge is-gap">故事留白</span>
-        )}
-      </header>
-
-      <div className="novel-chapter-grid">
-        <div className="novel-chapter-media">
-          <div className={`novel-thumb${hasThumb ? '' : ' is-empty'}`}>
-            {hasThumb ? (
-              <PlazaPageImage
-                page={page} size={720}
-                alt={`《${comic.title}》第 ${page.index} 页`} loading="lazy"
-              />
-            ) : (
-              <span>本页暂无图片</span>
-            )}
-          </div>
-        </div>
-
-        <div className="novel-chapter-main">
-      {page.story && (
-        <div className="novel-body"><Paragraphs text={page.story} /></div>
-      )}
-
-      {!page.story && draft && !editing && (
-        <>
-          <div className="novel-body"><Paragraphs text={draft} /></div>
-          <div className="novel-draft-actions">
-            <button type="button" className="btn small ghost" onClick={startEdit}>编辑补写</button>
-            <button type="button" className="btn small ghost" onClick={onClearDraft}>清除草稿</button>
-          </div>
-        </>
-      )}
-
-      {fillins.length > 0 && (
-        <NovelFillinList
-          fillins={fillins}
-          pageSettled={Boolean(page.story)}
-          onVote={onVote}
-          onDelete={onDelete}
-        />
-      )}
-
-      {!page.story && !draft && !editing && (
-        <div className="novel-gap">
-          <strong>
-            {fillins.length
-              ? '这一页还没有正式故事，正在征集社区补写。'
-              : '这一页没有故事，章节先留白。'}
-          </strong>
-          <p>
-            {fillins.length
-              ? `已有 ${fillins.length} 篇投稿，最先得到 ${FILLIN_ADOPT_THRESHOLD} 个点赞的将成为本页正式故事。你也可以写下自己的版本。`
-              : `作者跳过了本页故事，只留下了这一页的画面。来补写这一页的故事，得到 ${FILLIN_ADOPT_THRESHOLD} 个点赞即可入选为正式故事。`}
-          </p>
-          {fillinsError && published && (
-            <p className="novel-gap-error">社区投稿暂时无法加载：{fillinsError}</p>
-          )}
-          <button type="button" className="btn small" onClick={startEdit}>
-            {fillins.length ? '我来投稿' : '补写这一页'}
-          </button>
-        </div>
-      )}
-
-      {editing && (
-        <form className="novel-editor" onSubmit={(event) => void submit(event)}>
-          <label className="novel-editor-label" htmlFor={`novel-draft-${key}`}>
-            补写第 {page.index} 页的故事
-          </label>
-          <textarea
-            id={`novel-draft-${key}`}
-            rows={6}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder="看画面猜故事：谁、在哪里、遇到什么、结果如何…"
-            autoFocus
-          />
-          <p className="novel-editor-note">
-            {published ? (
-              <>
-                以 <UserAvatar uid={identity?.uid ?? ''} nickname={identity?.nickname ?? '匿名玩家'} size={16} />{' '}
-                {identity?.nickname ?? '匿名玩家'} 投稿，提交后所有玩家可见，并由模型先做第一层审核；
-                得到 {FILLIN_ADOPT_THRESHOLD} 个点赞即正式入选为本页故事。
-              </>
-            ) : '本地草稿：只保存在这台设备；该漫画发布到云端广场后即可提交社区补写。'}
-            {' '}当前 {chars} 字{published && chars < MIN_FILLIN_CHARS ? `（至少 ${MIN_FILLIN_CHARS} 字）` : ''}。
-          </p>
-          {error && <p className="novel-editor-error">{error}</p>}
-          <div className="novel-editor-actions">
-            <button
-              type="button" className="btn small ghost"
-              disabled={!ai || generating || submitting}
-              title={ai ? `使用 ${ai.model} 看着画面生成` : '请先在漫画创作里选择模型'}
-              onClick={() => void generate()}
-            >
-              {generating ? '生成中…' : 'AI 帮我写'}
-            </button>
-            <button type="submit" className="btn small" disabled={!text.trim() || submitting || generating}>
-              {reviewing ? 'AI 审核中…' : submitting ? '提交中…' : published ? '提交到社区' : '保存草稿'}
-            </button>
-            <button type="button" className="btn small ghost" onClick={onCancelEdit}>取消</button>
-          </div>
-        </form>
-      )}
-        </div>
-      </div>
-    </section>
-  )
 }
 
 /**
@@ -244,6 +34,7 @@ export function NovelReader({ comic, ai, onClose }: Props) {
   const [editingKey, setEditingKey] = useState<string | null>(null)
   const [fillins, setFillins] = useState<CommunityFillin[]>([])
   const [fillinsError, setFillinsError] = useState('')
+  const [celebration, setCelebration] = useState<Celebration | null>(null)
   const [identity, setIdentity] = useState<AnonymousIdentity | null>(null)
   // A cloud copy exists once any page carries a public URL; only then can
   // submissions be posted to the community tables.
@@ -299,12 +90,13 @@ export function NovelReader({ comic, ai, onClose }: Props) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (editingKey) setEditingKey(null)
+      if (celebration) setCelebration(null)
+      else if (editingKey) setEditingKey(null)
       else onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [editingKey, onClose])
+  }, [editingKey, celebration, onClose])
 
   const persistDraft = useCallback((page: PlazaPage, text: string) => {
     saveNovelDraft(novelDraftKey(comic.id, page.index), text)
@@ -332,8 +124,13 @@ export function NovelReader({ comic, ai, onClose }: Props) {
 
   const voteFillin = useCallback(async (fillin: CommunityFillin): Promise<string | null> => {
     try {
-      await setFillinVote(fillin, fillin.votedByMe)
+      const adopted = await setFillinVote(fillin, fillin.votedByMe)
       await refreshFillins()
+      if (adopted) {
+        setCelebration({
+          pageIndex: fillin.pageIndex, authorName: fillin.authorName, text: fillin.text,
+        })
+      }
       return null
     } catch (cause) {
       return cloudComicErrorMessage(cause)
@@ -406,6 +203,13 @@ export function NovelReader({ comic, ai, onClose }: Props) {
           ))}
         </div>
       </div>
+      {celebration && (
+        <NovelCelebration
+          comicTitle={comic.title}
+          celebration={celebration}
+          onClose={() => setCelebration(null)}
+        />
+      )}
     </div>,
     document.body,
   )
