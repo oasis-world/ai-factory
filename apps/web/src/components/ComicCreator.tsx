@@ -6,20 +6,28 @@ import { ComicPipeline } from './ComicPipeline'
 import { ModelPickerProvider } from './ModelPicker'
 import { RouteLink } from './RouteLink'
 import { useCardFocusMode } from '../lib/useCardFocusMode'
+import { PAGE_SUBMISSION_ADOPT_THRESHOLD } from '../lib/comicPageSubmissions'
 import type { useComicS1 } from '../lib/useComicS1'
 import { currentPageIndex } from '../lib/comicStore'
 import '../styles/comic.css'
+import '../styles/comic-contribution.css'
 
 interface Props {
   s1: ReturnType<typeof useComicS1>
   /** Full page with its own header/back link; otherwise embedded in the home tab. */
   standalone?: boolean
+  /** Jump-in request from the plaza: open this project's editor once. */
+  focusProjectId?: string | null
+  focusNonce?: number
+  /** Leave the contribution workspace back to the plaza shelf. */
+  onBackToPlaza?: () => void
 }
 
 /** The six-card Comic Factory flow, shared by /comic and the home page. */
-export function ComicCreator({ s1, standalone = false }: Props) {
+export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonce, onBackToPlaza }: Props) {
   const selected = s1.selected
   const [showLogs, setShowLogs] = useState(false)
+  const [handledFocusNonce, setHandledFocusNonce] = useState(0)
   // Which project is in edit mode. Only that project reveals the later cards;
   // selecting another project resets back to the overview-only view.
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null)
@@ -30,6 +38,13 @@ export function ComicCreator({ s1, standalone = false }: Props) {
   if (selected?.id !== seenSelectedId) {
     setSeenSelectedId(selected?.id)
     setEditingProjectId(null)
+  }
+  // Plaza jump-in: land straight in the story editor. Adjusted during render
+  // (once per nonce), right after the project-switch reset above.
+  if (focusProjectId && focusNonce && focusNonce !== handledFocusNonce
+    && selected?.id === focusProjectId) {
+    setHandledFocusNonce(focusNonce)
+    setEditingProjectId(focusProjectId)
   }
   const storyOpen = !!selected && editingProjectId === selected.id
   const pageLabel = useMemo(() => {
@@ -92,6 +107,23 @@ export function ComicCreator({ s1, standalone = false }: Props) {
             <div className="comic-embedded-head">
               <span className="page-kicker">Comic Factory · 一次只做一页</span>
               {logButton}
+            </div>
+          )}
+
+          {selected?.contributionFor && (
+            <div className="contribution-banner" role="note">
+              <div className="contribution-banner-text">
+                <strong>正在为《{selected.title}》续写新一页（社区投稿）</strong>
+                <span>
+                  这不是你自己的漫画：成图后点「投稿到社区」，获得 {PAGE_SUBMISSION_ADOPT_THRESHOLD} 票并通过原作者确认，
+                  这一页才会正式加入原作。
+                </span>
+              </div>
+              {onBackToPlaza && (
+                <button type="button" className="btn small ghost" onClick={onBackToPlaza}>
+                  返回漫画广场
+                </button>
+              )}
             </div>
           )}
 

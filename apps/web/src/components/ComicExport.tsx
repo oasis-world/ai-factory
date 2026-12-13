@@ -20,6 +20,8 @@ export function ComicExport({ project, busy, working, error, onExport }: Props) 
   if (!project) return null
 
   const exportable = project.pages.some((page) => pageExportable(project, page))
+  // 续写投稿项目：同一位置改成投稿，不直接发布成另一本同名漫画。
+  const isContribution = Boolean(project.contributionFor)
 
   return (
     <div className="deliver-body">
@@ -51,7 +53,9 @@ export function ComicExport({ project, busy, working, error, onExport }: Props) 
             disabled={busy || working || publishing || !exportable}
             onClick={() => void publish(project)}
           >
-            {publishing ? '发布中…' : '发布到广场'}
+            {publishing
+              ? (isContribution ? '投稿中…' : '发布中…')
+              : (isContribution ? '投稿到社区' : '发布到广场')}
           </button>
         )}
       </div>

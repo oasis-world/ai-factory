@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import type { AnonymousIdentity } from '../lib/anonymousIdentity'
 import type { PlazaComic } from '../lib/comicPlaza'
 import type { ReadingProgress } from '../lib/plazaProgress'
 import { ExpandedComic } from './ExpandedComic'
 import { Icon } from './Icon'
 import { PlazaPageImage } from './PlazaPageImage'
+import { UserAvatar } from './UserAvatar'
 
 /** Screen rect of the clicked card, used to slide the reader out of it. */
 export interface CardOrigin {
@@ -16,8 +18,11 @@ export interface CardOrigin {
 interface Props {
   comics: PlazaComic[]
   progress: ReadingProgress
+  /** Current visitor's identity, credited on local-only comics (no cloud owner). */
+  currentAuthor: AnonymousIdentity | null
   onOpen: (comic: PlazaComic, pageId?: string, origin?: CardOrigin) => void
   onOpenNovel: (comic: PlazaComic) => void
+  onCreatePage: (comic: PlazaComic) => void
   onProgress: (comicId: string, pageId: string) => void
   onCreate: () => void
 }
@@ -56,15 +61,20 @@ function readIndex(comic: PlazaComic, pageId?: string): number {
   return comic.pages.findIndex((page) => page.id === pageId)
 }
 
-function PlazaCard({ comic, pageId, onExpand }: {
+function PlazaCard({ comic, pageId, currentAuthor, onExpand }: {
   comic: PlazaComic
   pageId?: string
+  currentAuthor: AnonymousIdentity | null
   onExpand: () => void
 }) {
   const index = readIndex(comic, pageId)
   const percent = index < 0 ? 0 : Math.round(((index + 1) / comic.pages.length) * 100)
   // A story-only cloud page can precede the first image; cover the first drawn page.
   const cover = comic.pages.find((page) => page.url || page.image) ?? comic.pages[0]
+  // Creator byline (bottom-left of the card): the cloud owner when known,
+  // else the current visitor's own local work, else a neutral placeholder.
+  const authorUid = comic.author?.uid ?? currentAuthor?.uid ?? ''
+  const authorName = comic.author?.nickname ?? currentAuthor?.nickname ?? '匿名作者'
   return (
     <button type="button" className="plaza-card" onClick={onExpand}>
       <span className="plaza-cover">
@@ -88,12 +98,16 @@ function PlazaCard({ comic, pageId, onExpand }: {
             <span style={{ width: `${percent}%` }} />
           </span>
         )}
+        <span className="plaza-card-author" title={`作者：${authorName}`}>
+          <UserAvatar uid={authorUid} nickname={authorName} size={20} />
+          <span className="plaza-card-author-name">{authorName}</span>
+        </span>
       </span>
     </button>
   )
 }
 
-export function PlazaShelf({ comics, progress, onOpen, onOpenNovel, onProgress, onCreate }: Props) {
+export function PlazaShelf({ comics, progress, currentAuthor, onOpen, onOpenNovel, onCreatePage, onProgress, onCreate }: Props) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const expanded = comics.find((comic) => comic.id === expandedId)
 
@@ -115,9 +129,11 @@ export function PlazaShelf({ comics, progress, onOpen, onOpenNovel, onProgress, 
               key={comic.id}
               comic={comic}
               startPageId={progress[comic.id]?.pageId}
+              currentAuthor={currentAuthor}
               onCollapse={() => setExpandedId(null)}
               onRead={onOpen}
               onOpenNovel={onOpenNovel}
+              onCreatePage={onCreatePage}
               onProgress={onProgress}
             />
           ) : (
@@ -125,6 +141,7 @@ export function PlazaShelf({ comics, progress, onOpen, onOpenNovel, onProgress, 
               key={comic.id}
               comic={comic}
               pageId={progress[comic.id]?.pageId}
+              currentAuthor={currentAuthor}
               onExpand={() => setExpandedId(comic.id)}
             />
           ))}

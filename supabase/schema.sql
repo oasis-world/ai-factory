@@ -283,6 +283,12 @@ create table if not exists public.comic_pages (
   story_text text check (story_text is null or char_length(story_text) <= 20000),
   story_source text check (story_source is null
     or story_source in ('author', 'community')),
+  -- Generation provenance shown in the plaza reader: the exact prompts and
+  -- workflow (model) that produced this page's image. Null on pages
+  -- published before these columns existed, or adopted community pages.
+  prompt_text text check (prompt_text is null or char_length(prompt_text) <= 8000),
+  negative_prompt text check (negative_prompt is null or char_length(negative_prompt) <= 4000),
+  workflow_name text check (workflow_name is null or char_length(workflow_name) <= 200),
   created_at timestamptz not null default now(),
   unique (project_id, page_index)
 );
@@ -291,6 +297,12 @@ alter table public.comic_pages add column if not exists story_text text
   check (story_text is null or char_length(story_text) <= 20000);
 alter table public.comic_pages add column if not exists story_source text
   check (story_source is null or story_source in ('author', 'community'));
+alter table public.comic_pages add column if not exists prompt_text text
+  check (prompt_text is null or char_length(prompt_text) <= 8000);
+alter table public.comic_pages add column if not exists negative_prompt text
+  check (negative_prompt is null or char_length(negative_prompt) <= 4000);
+alter table public.comic_pages add column if not exists workflow_name text
+  check (workflow_name is null or char_length(workflow_name) <= 200);
 alter table public.comic_pages alter column image_path drop not null;
 alter table public.comic_pages replica identity full;
 create index if not exists comic_pages_project_order
@@ -441,6 +453,175 @@ begin
 end $$;
 revoke all on function public.try_adopt_fillin(uuid) from public;
 grant execute on function public.try_adopt_fillin(uuid) to authenticated;
+
+-- ── Community page submissions （续写新页） ───────────────────────────────────
+-- A reader creates a new page for someone else's comic in the creator flow and
+-- submits it here instead of publishing. It joins the comic only once BOTH
+-- conditions hold (either order): PAGE_SUBMISSION_ADOPT_THRESHOLD votes and
+-- the original author's approval. Adoption appends the page as the next
+-- page_index; other pending submissions stay in the queue for later pages.
+create table if not exists public.comic_page_submissions (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.comic_projects (id) on delete cascade,
+  author_id uuid not null references auth.users (id) on delete cascade,
+  author_name text check (author_name is null or char_length(author_name) <= 40),
+  image_path text not null, -- comic-pages bucket: {author}/contributions/{project}/{id}.jpg
+  thumb_path text,
+  story_text text check (story_text is null or char_length(story_text) <= 20000),
+  status text not null default 'pending'
+    check (status in ('pending', 'adopted', 'rejected')),
+  author_approved_at timestamptz,
+  adopted_page_index int,
+  created_at timestamptz not null default now()
+);
+create index if not exists comic_page_submissions_project_order
+  on public.comic_page_submissions (project_id, created_at);
+alter table public.comic_page_submissions replica identity full;
+alter table public.comic_page_submissions enable row level security;
+
+drop policy if exists "page submissions readable on public comics and own" on public.comic_page_submissions;
+create policy "page submissions readable on public comics and own"
+  on public.comic_page_submissions for select using (
+    auth.uid() = author_id
+    or exists (select 1 from public.comic_projects p
+               where p.id = project_id and p.visibility = 'public')
+  );
+drop policy if exists "signed-in users may contribute pages to public comics" on public.comic_page_submissions;
+create policy "signed-in users may contribute pages to public comics"
+  on public.comic_page_submissions for insert with check (
+    auth.uid() = author_id
+    and exists (select 1 from public.comic_projects p
+                where p.id = project_id and p.visibility = 'public'
+                  and p.owner_id <> auth.uid())
+  );
+drop policy if exists "authors may withdraw own pending page submissions" on public.comic_page_submissions;
+create policy "authors may withdraw own pending page submissions"
+  on public.comic_page_submissions for delete using (
+    auth.uid() = author_id and status = 'pending'
+  );
+-- No direct UPDATE policy: approval / rejection / adoption go through the
+-- SECURITY DEFINER RPCs below, so clients cannot forge the author's approval.
+
+create table if not exists public.comic_page_submission_votes (
+  submission_id uuid not null references public.comic_page_submissions (id) on delete cascade,
+  voter_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (submission_id, voter_id)
+);
+alter table public.comic_page_submission_votes replica identity full;
+alter table public.comic_page_submission_votes enable row level security;
+
+drop policy if exists "page submission votes readable on public comics and own" on public.comic_page_submission_votes;
+create policy "page submission votes readable on public comics and own"
+  on public.comic_page_submission_votes for select using (
+    auth.uid() = voter_id
+    or exists (select 1 from public.comic_page_submissions s
+               join public.comic_projects p on p.id = s.project_id
+               where s.id = submission_id and p.visibility = 'public')
+  );
+drop policy if exists "one pending vote per user, never on own submission" on public.comic_page_submission_votes;
+create policy "one pending vote per user, never on own submission"
+  on public.comic_page_submission_votes for insert with check (
+    auth.uid() = voter_id
+    and exists (select 1 from public.comic_page_submissions s
+                join public.comic_projects p on p.id = s.project_id
+                where s.id = submission_id and s.status = 'pending'
+                  and s.author_id <> auth.uid() and p.visibility = 'public')
+  );
+drop policy if exists "voters may withdraw pending page votes" on public.comic_page_submission_votes;
+create policy "voters may withdraw pending page votes"
+  on public.comic_page_submission_votes for delete using (
+    auth.uid() = voter_id
+    and exists (select 1 from public.comic_page_submissions s
+                where s.id = submission_id and s.status = 'pending')
+  );
+
+grant select on public.comic_page_submissions, public.comic_page_submission_votes to anon;
+grant select, insert, delete on public.comic_page_submissions to authenticated;
+grant select, insert, delete on public.comic_page_submission_votes to authenticated;
+
+-- Append the submission as the comic's next page once votes + approval hold.
+-- SECURITY DEFINER because voters/contributors are not the comic owner: only
+-- this function may write a community page into comic_pages.
+create or replace function public.try_adopt_page_submission(p_submission_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_sub public.comic_page_submissions%rowtype;
+  v_votes int;
+  v_threshold constant int := 3; -- keep in sync with PAGE_SUBMISSION_ADOPT_THRESHOLD in lib/comicPageSubmissions.ts
+  v_next int;
+begin
+  select * into v_sub from public.comic_page_submissions where id = p_submission_id;
+  if not found or v_sub.status <> 'pending' or v_sub.author_approved_at is null then
+    return false;
+  end if;
+  -- Serialize adoptions per comic so two pages landing together never
+  -- compute the same next page_index.
+  perform 1 from public.comic_projects where id = v_sub.project_id for update;
+  select count(*) into v_votes from public.comic_page_submission_votes
+    where submission_id = p_submission_id;
+  if v_votes < v_threshold then return false; end if;
+  select coalesce(max(page_index), 0) + 1 into v_next
+    from public.comic_pages where project_id = v_sub.project_id;
+  insert into public.comic_pages
+    (project_id, owner_id, page_index, image_path, thumb_path, story_text, story_source)
+  values
+    (v_sub.project_id, v_sub.author_id, v_next, v_sub.image_path, v_sub.thumb_path,
+     v_sub.story_text,
+     case when v_sub.story_text is null or v_sub.story_text = '' then null
+          else 'community' end);
+  update public.comic_page_submissions
+    set status = 'adopted', adopted_page_index = v_next
+    where id = p_submission_id;
+  return true;
+end; $$;
+revoke all on function public.try_adopt_page_submission(uuid) from public;
+grant execute on function public.try_adopt_page_submission(uuid) to authenticated;
+
+-- The original author approves; adoption follows immediately if votes already
+-- reached the threshold (otherwise the vote that reaches it adopts later).
+create or replace function public.approve_page_submission(p_submission_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_project_id uuid;
+begin
+  select s.project_id into v_project_id
+    from public.comic_page_submissions s
+    join public.comic_projects p on p.id = s.project_id
+    where s.id = p_submission_id and p.owner_id = auth.uid() and s.status = 'pending';
+  if not found then return false; end if;
+  update public.comic_page_submissions
+    set author_approved_at = coalesce(author_approved_at, now())
+    where id = p_submission_id;
+  return public.try_adopt_page_submission(p_submission_id);
+end; $$;
+revoke all on function public.approve_page_submission(uuid) from public;
+grant execute on function public.approve_page_submission(uuid) to authenticated;
+
+create or replace function public.reject_page_submission(p_submission_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.comic_page_submissions s
+    set status = 'rejected'
+    from public.comic_projects p
+    where s.id = p_submission_id and p.id = s.project_id
+      and p.owner_id = auth.uid() and s.status = 'pending';
+  return found;
+end; $$;
+revoke all on function public.reject_page_submission(uuid) from public;
+grant execute on function public.reject_page_submission(uuid) to authenticated;
 
 -- ── Comic image bucket ───────────────────────────────────────────────────────
 -- Separate from one-hour's `chat-images` bucket ON PURPOSE: its

@@ -149,8 +149,10 @@ export function useComicS1() {
 
   // TEMP: story approval also creates the page card 04 used to produce. Keeping
   // both writes in one update avoids a half-approved story with no page.
-  /** 小说玩法：故事一通过就上传云端（best effort，发布时还会以本地为准重写）。 */
+  /** 小说玩法：故事一通过就上传云端（best effort，发布时还会以本地为准重写）。
+   *  续写投稿项目不走这条：它不拥有目标漫画，通过审核也绝不能改原作的故事行。 */
   const uploadStory = useCallback((project: ComicProject, storyText: string) => {
+    if (project.contributionFor) return
     void uploadApprovedStory(project, currentPageIndex(project), storyText)
       .catch(() => { /* 云端未配置/未建表时不打断创作，发布时会再次同步 */ })
   }, [])

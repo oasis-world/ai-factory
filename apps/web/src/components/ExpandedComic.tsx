@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import type { AnonymousIdentity } from '../lib/anonymousIdentity'
 import type { PlazaComic, PlazaPage } from '../lib/comicPlaza'
 import type { CardOrigin } from './PlazaShelf'
 import { ComicExtensions } from './ComicExtensions'
@@ -9,9 +10,11 @@ import '../styles/plaza-expand.css'
 interface Props {
   comic: PlazaComic
   startPageId?: string
+  currentAuthor: AnonymousIdentity | null
   onCollapse: () => void
   onRead: (comic: PlazaComic, pageId: string, origin: CardOrigin) => void
   onOpenNovel: (comic: PlazaComic) => void
+  onCreatePage: (comic: PlazaComic) => void
   onProgress: (comicId: string, pageId: string) => void
 }
 
@@ -26,7 +29,7 @@ function rectOf(element: HTMLElement): CardOrigin {
  * The first-level view: the book opens where it sits, still in the light plaza
  * theme. Flip pages with the side arrows; click the page for the dark reader.
  */
-export function ExpandedComic({ comic, startPageId, onCollapse, onRead, onOpenNovel, onProgress }: Props) {
+export function ExpandedComic({ comic, startPageId, currentAuthor, onCollapse, onRead, onOpenNovel, onCreatePage, onProgress }: Props) {
   const [index, setIndex] = useState(() => {
     const found = comic.pages.findIndex((page) => page.id === startPageId)
     return found < 0 ? 0 : found
@@ -116,7 +119,12 @@ export function ExpandedComic({ comic, startPageId, onCollapse, onRead, onOpenNo
           <span className="plaza-viewer-hint">点击画面进入全屏</span>
         </div>
 
-        <ComicExtensions comic={comic} onOpenNovel={onOpenNovel} />
+        <ComicExtensions
+          comic={comic}
+          currentAuthor={currentAuthor}
+          onOpenNovel={onOpenNovel}
+          onCreatePage={onCreatePage}
+        />
       </div>
     </article>
   )

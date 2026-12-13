@@ -82,7 +82,18 @@
   font-size: 10px; font-weight: 700; letter-spacing: 0.02em;
   backdrop-filter: blur(6px);
 }
-.plaza-card-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
+.plaza-card-body { display: flex; flex-direction: column; flex: 1; gap: 6px; padding: 14px 16px 5px; }
+/* Creator byline pinned to the card's bottom-left corner: margin-top auto
+   pushes it to the body bottom when a grid row stretches the card. */
+.plaza-card-author {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: auto; padding-top: 10px; min-width: 0;
+  color: #24302c;
+  font-size: 12px; font-weight: 700; line-height: 1;
+}
+.plaza-card-author-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .plaza-card-title { font-size: 15px; letter-spacing: -0.01em; }
 .plaza-card-sub {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
@@ -118,7 +129,7 @@
   .plaza-head { align-items: flex-start; }
   .plaza-title { font-size: 23px; }
   .plaza-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .plaza-card-body { padding: 10px 12px 12px; gap: 4px; }
+  .plaza-card-body { padding: 10px 12px 5px; gap: 4px; }
   .plaza-card-title { font-size: 13px; }
   .plaza-card-sub { font-size: 11px; -webkit-line-clamp: 1; }
   .plaza-empty { padding: 44px 18px; }

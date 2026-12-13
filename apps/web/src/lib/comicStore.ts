@@ -145,6 +145,10 @@ export interface ComicProject {
   pageIndex?: number
   /** Highest page number ever started; never decreases when pages are reopened. */
   pageSeq?: number
+  /** Community-contribution workspace: the target comic's project id when this
+   *  local project exists only to create one new page for someone else's comic.
+   *  The 05 card submits to the community instead of publishing directly. */
+  contributionFor?: string
 }
 
 export interface S2Layout {

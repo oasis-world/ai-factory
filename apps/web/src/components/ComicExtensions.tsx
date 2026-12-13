@@ -1,5 +1,9 @@
 import { useState } from 'react'
+import type { AnonymousIdentity } from '../lib/anonymousIdentity'
+import { PAGE_SUBMISSION_ADOPT_THRESHOLD } from '../lib/comicPageSubmissions'
 import type { PlazaComic } from '../lib/comicPlaza'
+import { isSupabaseConfigured } from '../lib/supabaseConfig'
+import { ComicPageSubmissions } from './ComicPageSubmissions'
 import { Icon, type IconName } from './Icon'
 
 type Group = 'all' | 'visual' | 'text'
@@ -29,13 +33,24 @@ const FILTERS: { id: Group; label: string }[] = [
 
 interface Props {
   comic: PlazaComic
+  currentAuthor: AnonymousIdentity | null
   onOpenNovel: (comic: PlazaComic) => void
+  /** Jump into the creator flow to make a new page: directly for my own
+   *  comic, or as a community contribution for someone else's. */
+  onCreatePage: (comic: PlazaComic) => void
 }
 
-/** Community-built works around one comic; 小说 is live, the rest are planned. */
-export function ComicExtensions({ comic, onOpenNovel }: Props) {
+/** Community-built works around one comic; 小说 and page contributions are
+ *  live, the rest are planned. */
+export function ComicExtensions({ comic, currentAuthor, onOpenNovel, onCreatePage }: Props) {
   const [filter, setFilter] = useState<Group>('all')
   const items = EXTENSIONS.filter((item) => filter === 'all' || item.group === filter)
+  // Local-only comics are always mine on this device; cloud comics compare
+  // the derived author uid with the current visitor's identity.
+  const mine = !comic.author
+    || Boolean(currentAuthor && comic.author.uid === currentAuthor.uid)
+  const published = comic.pages.some((page) => Boolean(page.url))
+  const canCreate = mine || isSupabaseConfigured()
 
   return (
     <section className="ext-panel" aria-label="衍生创作">
@@ -54,6 +69,25 @@ export function ComicExtensions({ comic, onOpenNovel }: Props) {
           ))}
         </div>
       </header>
+
+      <button
+        type="button"
+        className="ext-card ext-new-page tone-green"
+        disabled={!canCreate}
+        title={canCreate
+          ? (mine ? '跳到创作台，为这部漫画画下一页' : '跳到创作台，续写一页投稿到社区')
+          : '未配置云端，暂不可投稿'}
+        onClick={() => onCreatePage(comic)}
+      >
+        <span className="ext-icon"><Icon name="spark" size={19} /></span>
+        <span className="ext-text">
+          <strong>{mine ? '创作新一页' : '投稿新一页'}</strong>
+          <span>{mine
+            ? `直接为《${comic.title}》画下一页`
+            : `续写一页到社区 · 满 ${PAGE_SUBMISSION_ADOPT_THRESHOLD} 票 + 作者通过后入册`}</span>
+        </span>
+        <span className="ext-status">{mine ? '去创作' : '去投稿'}</span>
+      </button>
 
       <div className="ext-grid">
         {items.map((item) => {
@@ -76,6 +110,8 @@ export function ComicExtensions({ comic, onOpenNovel }: Props) {
           )
         })}
       </div>
+
+      {published && <ComicPageSubmissions comic={comic} currentAuthor={currentAuthor} />}
     </section>
   )
 }

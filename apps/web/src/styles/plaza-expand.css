@@ -136,6 +136,8 @@
   color: var(--muted); font-size: 10px;
 }
 .ext-status { flex-shrink: 0; color: var(--muted); font-size: 9px; }
+.ext-new-page { width: 100%; }
+.tone-green .ext-icon { background: #e2f4e7; color: #15803d; }
 .tone-blue .ext-icon { background: #e6f0ff; color: #2563eb; }
 .tone-violet .ext-icon { background: #f0e9ff; color: #7c3aed; }
 .tone-rose .ext-icon { background: #ffe9ee; color: #e11d48; }

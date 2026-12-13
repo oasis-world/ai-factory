@@ -65,7 +65,7 @@ export function useComicLocalUpload(base: Pick<S4Base, 'projects' | 'update' | '
       const created: ComicRenderImage = {
         id: newId(), panelId: page.id, scope: 'page',
         promptId: previous?.promptId ?? 'local-upload',
-        workflowName: '本地上传', prompt: previous?.prompt ?? '',
+        workflowName: previous?.workflowName || '本地上传', prompt: previous?.prompt ?? '',
         negativePrompt: previous?.negativePrompt ?? '',
         images: [ref], status: 'review', version: (previous?.version ?? 0) + 1,
         createdAt: Date.now(), durationMs: 0,

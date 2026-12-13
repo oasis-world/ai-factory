@@ -4,12 +4,15 @@ import { ComicReader } from '../components/ComicReader'
 import { NovelReader } from '../components/NovelReader'
 import { Icon } from '../components/Icon'
 import { PlazaShelf, type CardOrigin } from '../components/PlazaShelf'
+import { identityFor, type AnonymousIdentity } from '../lib/anonymousIdentity'
 import { buildPlaza, type PlazaComic } from '../lib/comicPlaza'
-import { COMIC_PUBLISHED_EVENT, listPublicComics } from '../lib/cloudComic'
+import { COMIC_PUBLISHED_EVENT, ensureCloudUserId } from '../lib/cloudComic'
+import { getExistingCloudUserId, listPublicComics } from '../lib/cloudPlazaList'
 import { usePlazaProgress } from '../lib/plazaProgress'
 import type { FillinAi } from '../lib/novelFillinAi'
 import { isSupabaseConfigured } from '../lib/supabaseConfig'
 import { useComicS1 } from '../lib/useComicS1'
+import { usePlazaNewPage } from '../lib/usePlazaNewPage'
 import '../styles/home.css'
 import '../styles/plaza.css'
 
@@ -48,6 +51,37 @@ export default function Home() {
     cloudComics.forEach((item) => byId.set(item.id, item))
     return [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt)
   }, [comic.projects, cloudComics])
+  // Local-only comics carry no cloud owner; credit them to the current
+  // visitor. Resolved only when some comic actually lacks an author, so a
+  // pure browsing visit to an all-cloud shelf mints no anonymous session.
+  // The minted uid is the one a later publish reuses, so the avatar matches.
+  const [currentAuthor, setCurrentAuthor] = useState<AnonymousIdentity | null>(null)
+  const needsLocalAuthor = comics.some((item) => !item.author)
+  useEffect(() => {
+    if (!needsLocalAuthor || !isSupabaseConfigured() || currentAuthor) return
+    let cancelled = false
+    void ensureCloudUserId()
+      .then((uid) => { if (!cancelled) setCurrentAuthor(identityFor(uid)) })
+      .catch(() => { /* 身份解析失败时书架回退到「匿名作者」 */ })
+    return () => { cancelled = true }
+  }, [needsLocalAuthor, currentAuthor])
+  // Existing session only (no mint): knowing whether a cloud comic is mine
+  // drives the extensions card (direct creation vs community contribution).
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return
+    let cancelled = false
+    void getExistingCloudUserId()
+      .then((uid) => { if (!cancelled && uid) setCurrentAuthor(identityFor(uid)) })
+      .catch(() => { /* 投稿/投票时仍会再解析身份 */ })
+    return () => { cancelled = true }
+  }, [])
+  // Own comic → its project continues; someone else's → contribution workspace.
+  const { focusRequest, startPageFor: jumpToNewPage } =
+    usePlazaNewPage(comic, currentAuthor, setCurrentAuthor)
+  const startPageFor = useCallback(async (target: PlazaComic) => {
+    await jumpToNewPage(target)
+    setTab('create')
+  }, [jumpToNewPage])
   const activeComic = reading ? comics.find((item) => item.id === reading.comicId) : undefined
   const novelComic = novelComicId ? comics.find((item) => item.id === novelComicId) : undefined
   // 补写生成/初审共用创作台当前选择的模型（本地 Ollama 或云端 Gemma）。
@@ -100,14 +134,21 @@ export default function Home() {
         <PlazaShelf
           comics={comics}
           progress={progress}
+          currentAuthor={currentAuthor}
           onOpen={openComic}
           onOpenNovel={(target) => setNovelComicId(target.id)}
+          onCreatePage={(target) => { void startPageFor(target) }}
           onProgress={mark}
           onCreate={() => setTab('create')}
         />
       ) : (
         <section className="home-create" aria-label="漫画创作">
-          <ComicCreator s1={comic} />
+          <ComicCreator
+            s1={comic}
+            focusProjectId={focusRequest?.projectId ?? null}
+            focusNonce={focusRequest?.nonce}
+            onBackToPlaza={() => setTab('plaza')}
+          />
         </section>
       )}
 

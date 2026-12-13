@@ -1,4 +1,5 @@
 import type { ArtisticStyle } from '@prompt-types'
+import type { AnonymousIdentity } from './anonymousIdentity'
 import { isComposedFresh, pageReadiness } from './comicDeliver'
 import {
   approvedPageRender, currentPageIndex,
@@ -29,6 +30,12 @@ export interface PlazaPage {
   /** Who wrote the official story: the author, or a community fill-in that
    *  reached the vote threshold and was adopted. */
   storySource?: 'author' | 'community'
+  /** Generation provenance of this page's image, shown in the plaza reader.
+   *  Local renders carry these from ComicRenderImage; cloud pages from
+   *  comic_pages.prompt_text / negative_prompt / workflow_name. */
+  prompt?: string
+  negativePrompt?: string
+  workflowName?: string
 }
 
 /** Approved story text of one page set; only approved正文 counts as小说全文. */
@@ -49,6 +56,10 @@ export interface PlazaComic {
   style?: ArtisticStyle
   pages: PlazaPage[]
   updatedAt: number
+  /** Creator identity derived from the cloud owner uid (see anonymousIdentity).
+   *  Absent for local-only comics, whose author the shelf resolves from the
+   *  current visitor instead. */
+  author?: AnonymousIdentity
 }
 
 /**
@@ -88,6 +99,9 @@ function collectPages(
         id: `${project.id}:${index}`, projectId: project.id, index,
         createdAt: render.createdAt, image, story,
         storySource: story ? 'author' as const : undefined,
+        prompt: render.prompt || undefined,
+        negativePrompt: render.negativePrompt || undefined,
+        workflowName: render.workflowName || undefined,
       })
       return
     }
@@ -100,6 +114,9 @@ function collectPages(
       createdAt: composed?.createdAt ?? page.createdAt,
       legacy: { page, images }, story,
       storySource: story ? 'author' as const : undefined,
+      prompt: images.find((entry) => entry.prompt)?.prompt,
+      negativePrompt: images.find((entry) => entry.negativePrompt)?.negativePrompt,
+      workflowName: images.find((entry) => entry.workflowName)?.workflowName,
     })
   })
   return result
