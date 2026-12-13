@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { createS3Engine } from '@comic'
 import type { S3Base } from './useComicS3'
+import { withSeriesNegative, withSeriesStyle } from './seriesStyle'
 
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -53,8 +54,8 @@ export function useComicS3Translate(base: S3Base) {
             colorPalette: prompt.colorPalette,
             details: prompt.details,
             chinesePrompt: prompt.chinesePrompt,
-            negativePrompt: prompt.negativePrompt,
-            englishPrompt: prompt.englishPrompt,
+            negativePrompt: withSeriesNegative(prompt.negativePrompt, project.title),
+            englishPrompt: withSeriesStyle(prompt.englishPrompt, project.title),
             status: 'review' as const,
             version: entry.version + 1,
             model: prompt.model,

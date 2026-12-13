@@ -27,8 +27,15 @@
 }
 .plaza-expanded-desc {
   margin: 2px 0 0;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--muted); font-size: 12px;
+  color: var(--muted); font-size: 12px; line-height: 1.7;
+}
+.plaza-expanded-desc.is-collapsed {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.plaza-expanded-toggle {
+  padding: 0; border: none; background: none;
+  color: var(--accent); font-size: 11px; font-weight: 700; cursor: pointer;
 }
 .plaza-expanded-actions { display: flex; flex-shrink: 0; gap: 6px; }
 .plaza-expanded-actions .btn {

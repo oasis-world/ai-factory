@@ -11,6 +11,10 @@ export { currentPageIndex, normalizeProject }
  */
 export const COMIC_PAGE_TARGET_CHARS = 240
 
+/** Hard cap for the card-03 page-idea input ("本页故事大纲"): generous for a
+ *  one-page outline, and pasted overflow is truncated at entry. */
+export const COMIC_PAGE_IDEA_MAX_CHARS = 500
+
 export interface ComicSegment {
   id: string
   text: string

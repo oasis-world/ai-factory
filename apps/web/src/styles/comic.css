@@ -78,6 +78,7 @@
   align-items: center;
   justify-content: space-between;
   margin-top: 12px;
+  margin-bottom: 10px;
 }
 .field-label-text { font-size: 13px; font-weight: 650; color: #3e4744; }
 .comic-outline-body .textarea-wrap textarea {
@@ -154,9 +155,15 @@
   box-shadow: 0 0 0 3px rgba(47, 110, 100, 0.1);
 }
 .segment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
-/* Copy + delete icons pin to the right end of the actions row. */
-.segment-actions-right { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
-.segment-delete-confirm,
+/* Inline regenerate confirmation shown under the actions row (cards 03/04). */
+.regen-confirm {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-top: 10px; border: 1px solid #e6b5b1; background: #fff8f7;
+  border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #a33e37;
+}
+.regen-confirm span { flex: 1 1 100%; }
+/* Regenerate and Next share the row equally. */
+.segment-action-equal { flex: 1 1 0; min-width: 0; }
 .project-delete-confirm {
   display: flex;
   flex-wrap: wrap;
@@ -170,7 +177,6 @@
   font-size: 12px;
   color: #a33e37;
 }
-.segment-delete-confirm span,
 .project-delete-confirm span { flex: 1; min-width: 160px; }
 .btn.danger { background: #b4443c; color: #fff; }
 
@@ -198,19 +204,6 @@
 }
 .comic-empty h2 { font-size: 18px; margin: 6px 0 0; color: var(--text); }
 .comic-empty p { margin: 0; font-size: 13px; }
-
-.copy-btn {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  padding: 4px 6px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-}
-.copy-btn:hover { color: var(--accent); background: var(--accent-soft); }
 
 @media (hover: none), (pointer: coarse) {
   .kind-switch button:hover { color: var(--muted); }

@@ -38,7 +38,6 @@
   transition: width 0.2s ease-out;
 }
 @keyframes gen { to { background-position: -200% 0; } }
-.gen-progress-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
 
 @media (hover: none), (pointer: coarse) {
   .gen-stop:hover { background: #000; border-color: #000; color: #fff; }

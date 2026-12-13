@@ -85,16 +85,13 @@
   gap: 12px;
 }
 .render-image-item {
-  border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 12px;
+  padding: 8px 4px;
   background: #fff;
   min-width: 0;
 }
-.render-image-meta { display: flex; align-items: center; gap: 8px; }
-.render-image-meta-text { font-size: 11px; color: var(--muted); }
 .render-image-frame {
-  margin-top: 10px;
+  position: relative;
   border-radius: 10px;
   background: #f3f6f5;
   min-height: 140px;
@@ -102,27 +99,30 @@
   place-items: center;
   overflow: hidden;
 }
+.render-image-duration {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+  pointer-events: none;
+}
 .render-image-empty { font-size: 11px; color: var(--muted); }
 .render-image-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+/* Replace-with-local and Next split the actions row equally. */
+.render-image-actions .btn { flex: 1 1 0; min-width: 0; }
+.render-action-equal { flex: 1 1 0; min-width: 0; }
 
-/* Focused 05 card (centered on screen): every row is centered horizontally. */
-.pipeline-card.is-focused[data-card-id='images'] .comic-render-body { align-items: center; }
-.pipeline-card.is-focused[data-card-id='images'] .render-setup { align-items: center; }
-.pipeline-card.is-focused[data-card-id='images'] .render-provider-switch { align-self: center; }
-.pipeline-card.is-focused[data-card-id='images'] .render-image-list,
-.pipeline-card.is-focused[data-card-id='images'] .render-empty,
-.pipeline-card.is-focused[data-card-id='images'] .render-progress { width: min(420px, 100%); }
-.pipeline-card.is-focused[data-card-id='images'] .render-image-meta,
-.pipeline-card.is-focused[data-card-id='images'] .render-image-actions { justify-content: center; }
-.pipeline-card.is-focused[data-card-id='images'] .comic-error-inline,
-.pipeline-card.is-focused[data-card-id='images'] .deliver-note { text-align: center; }
-
-/* Shrunk 05 card: the workflow and export rows span the full content width,
-   matching the image card between them; the export button is wider. */
-.pipeline-card[data-card-id='images']:not(.is-focused) .render-actions,
-.pipeline-card[data-card-id='images']:not(.is-focused) .deliver-actions { width: 100%; }
-.pipeline-card[data-card-id='images']:not(.is-focused) .render-workflow-select { flex: 1 1 auto; width: auto; }
-.pipeline-card[data-card-id='images']:not(.is-focused) .deliver-actions .field-label { flex: 1 1 auto; width: auto; }
-.pipeline-card[data-card-id='images']:not(.is-focused) .deliver-actions .btn { min-width: 140px; }
+/* 05 card: workflow and export rows span the full content width in both
+   states — the enlarged card keeps the shrunk card's width and layout,
+   only centered on screen by the focus transform. */
+.pipeline-card[data-card-id='images'] .render-actions,
+.pipeline-card[data-card-id='images'] .deliver-actions { width: 100%; }
+.pipeline-card[data-card-id='images'] .render-workflow-select { flex: 1 1 auto; width: auto; }
+.pipeline-card[data-card-id='images'] .deliver-actions .field-label { flex: 1 0 0; min-width: 72px; width: auto; }
+.pipeline-card[data-card-id='images'] .deliver-actions .btn { flex: 1 0 0; min-width: 0; }
 
 

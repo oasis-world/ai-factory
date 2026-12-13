@@ -98,7 +98,7 @@ export function ComicRender({
               type="button" className="btn small" disabled={canRender}
               onClick={provider === 'router' ? onRenderPageCloud : onRenderPage}
             >
-              {pageRender ? '重新生成整页' : '生成整页漫画'}
+              {pageRender ? '重新生成图片' : '生成图片'}
             </button>
           </div>
           {error && !busy && !rendering && <p className="comic-error-inline">{error}</p>}
@@ -119,19 +119,17 @@ export function ComicRender({
                 operationLabel={operationLabel}
                 onStop={onStop}
                 onApprove={() => onApproveImage(pageRender.id)}
-                onRegenerate={onRenderPage}
                 onUploadLocal={onUploadLocal}
                 uploading={uploadingLocal}
               />
             </ol>
           ) : (
             <div className="detail-empty render-empty">
-              <p>还没有整页漫画</p>
               <span>{!page
                 ? '请先审核通过本页故事。'
                 : !promptsReady
                   ? '请先审核通过提示词，或直接上传本地图片。'
-                  : '点「生成整页漫画」一次成图，或上传本地图片。'}</span>
+                  : '点「生成图片」，或上传本地图片。'}</span>
               <LocalImageUploadButton
                 label={uploadingLocal ? '处理中…' : '上传本地图片'}
                 ghost

@@ -29,6 +29,8 @@
 
 .project-overview { display: flex; flex-direction: column; gap: 14px; }
 .overview-row { display: flex; flex-direction: column; gap: 6px; }
+/* Extra breathing room under the story-outline label before its content. */
+.overview-row-outline { gap: 12px; }
 .overview-key { font-size: 11px; color: var(--muted); }
 .overview-value { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text); }
 .overview-value.strong { font-size: 15px; font-weight: 700; }
@@ -37,8 +39,6 @@
   color: var(--accent); font-size: 11px; font-weight: 650;
 }
 .overview-outline-form { display: flex; flex-direction: column; gap: 8px; }
-/* A textarea's clear button sits at the top-right, not the vertical middle. */
-.overview-outline-clear { top: 12px; }
 .overview-outline-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .overview-action { display: flex; justify-content: center; margin-top: 4px; }
 .overview-page-preview {

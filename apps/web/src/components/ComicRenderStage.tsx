@@ -18,7 +18,7 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle }: Props) {
     <PipelineCard
       cardId={cardId}
       step={5}
-      title="整页出图与导出"
+      title="出图与导出"
       hint={`已通过 ${approved}/${pageImages.length} 页 · 固定正方形 · PDF / CBZ / PNG`}
       expanded={expanded}
       onToggle={onToggle}

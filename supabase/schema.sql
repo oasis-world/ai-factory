@@ -540,6 +540,11 @@ grant select on public.comic_page_submissions, public.comic_page_submission_vote
 grant select, insert, delete on public.comic_page_submissions to authenticated;
 grant select, insert, delete on public.comic_page_submission_votes to authenticated;
 
+-- 素材包任务 (page reference-pack posters) was prototyped and then removed:
+-- drop the table on any deployment that already created it, along with its
+-- policies, indexes and grants. Safe to re-run on fresh databases.
+drop table if exists public.comic_page_tasks cascade;
+
 -- Append the submission as the comic's next page once votes + approval hold.
 -- SECURITY DEFINER because voters/contributors are not the comic owner: only
 -- this function may write a community page into comic_pages.

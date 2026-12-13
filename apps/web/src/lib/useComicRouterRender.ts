@@ -19,7 +19,7 @@ export function useComicRouterRender(base: S4Base) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const requestRef = useRef<{ model: string; id: string }>({ model: '', id: '' })
 
-  const render = useCallback(async (project: ComicProject, prompt: string) => {
+  const render = useCallback(async (project: ComicProject, prompt: string, negativePrompt = '') => {
     const page = project.pages.find((item) => item.status === 'approved')
     if (!page) {
       base.setError('请先审核通过本页故事以生成分页。', 'images')
@@ -28,7 +28,7 @@ export function useComicRouterRender(base: S4Base) {
     const model = DEFAULT_ROUTER_IMAGE_MODEL
     let failure = ''
     const started = Date.now()
-    const signal = base.beginRun('s4-render', 'comfy-router', '正在云端生成整页漫画…', 'images', {
+    const signal = base.beginRun('s4-render', 'comfy-router', '生成中…', 'images', {
       projectId: project.id, kind: 'router', imageScope: 'page',
       detail: JSON.stringify({ pageId: page.id, model }),
     })
@@ -62,7 +62,9 @@ export function useComicRouterRender(base: S4Base) {
           const created: ComicRenderImage = {
             id: newId(), panelId: page.id, scope: 'page',
             promptId: submitted.request_id, workflowName: model, prompt,
-            negativePrompt: '', images: [ref], status: 'review',
+            // The router body has no negative field yet; keep the intended
+            // negative on the record so provenance stays complete.
+            negativePrompt, images: [ref], status: 'review',
             version: (previous?.version ?? 0) + 1,
             createdAt: Date.now(), durationMs: Date.now() - started,
           }

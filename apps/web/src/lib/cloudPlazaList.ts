@@ -29,6 +29,7 @@ interface CloudPageRow {
     outline: string
     style: string | null
     owner_id?: string | null
+    published_at?: string | null
   } | null
 }
 
@@ -46,7 +47,7 @@ export async function listPublicComics(): Promise<PlazaComic[]> {
   // existing deployment, fall back to the pre-novel select instead of
   // breaking the whole plaza. owner_id (the creator, for the shelf byline)
   // degrades the same way.
-  const projectCols = 'id,title,outline,style,visibility'
+  const projectCols = 'id,title,outline,style,visibility,published_at'
   let { data, error } = await runQuery(
     `page_index,image_path,thumb_path,story_text,story_source,prompt_text,negative_prompt,workflow_name,created_at,project:comic_projects!inner(${projectCols},owner_id)`,
   )
@@ -84,6 +85,13 @@ export async function listPublicComics(): Promise<PlazaComic[]> {
       author: row.project.owner_id ? identityFor(row.project.owner_id) : undefined,
     }
     const createdAt = Date.parse(row.created_at) || 0
+    // Republishing overwrites the same storage path, so the bare public URL
+    // never changes and already-mounted <img> elements keep showing the old
+    // bitmap. Suffixing the publish timestamp changes the URL on every
+    // publish, forcing a refetch of replaced pages.
+    const version = row.project.published_at
+      ? `?v=${encodeURIComponent(row.project.published_at)}`
+      : ''
     comic.pages.push({
       id: `${row.project.id}:${row.page_index}`,
       projectId: row.project.id,
@@ -97,10 +105,10 @@ export async function listPublicComics(): Promise<PlazaComic[]> {
       negativePrompt: row.negative_prompt?.trim() || undefined,
       workflowName: row.workflow_name?.trim() || undefined,
       url: row.image_path
-        ? client.storage.from(COMIC_BUCKET).getPublicUrl(row.image_path).data.publicUrl
+        ? `${client.storage.from(COMIC_BUCKET).getPublicUrl(row.image_path).data.publicUrl}${version}`
         : undefined,
       thumbUrl: row.image_path && row.thumb_path
-        ? client.storage.from(COMIC_BUCKET).getPublicUrl(row.thumb_path).data.publicUrl
+        ? `${client.storage.from(COMIC_BUCKET).getPublicUrl(row.thumb_path).data.publicUrl}${version}`
         : undefined,
     })
     comic.updatedAt = Math.max(comic.updatedAt, createdAt)

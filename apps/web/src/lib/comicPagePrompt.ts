@@ -1,5 +1,7 @@
 import { composePagePrompt } from '@comic'
+import { ANIMA_NEGATIVE } from '@prompt-engine'
 import type { ImagePrompt } from '@prompt-types'
+import { withSeriesNegative, withSeriesStyle } from './seriesStyle'
 import type { ComicPanelPrompt, ComicProject } from './comicStore'
 
 /** A prompt counts as filled when it carries any English text or structured scene fields. */
@@ -30,8 +32,25 @@ export function pagePromptOf(base: S4Base, project: ComicProject): string {
     base.setError('已通过的提示词为空，请回提示词卡填写内容后重新通过。', 'images')
     return ''
   }
-  return composePagePrompt(
+  return withSeriesStyle(composePagePrompt(
     panelPrompts as ImagePrompt[], page.layout,
     page.panels.map((panel) => panel.shape),
-  )
+  ), project.title)
+}
+
+/**
+ * The negative prompt that must reach the image workflow for this page:
+ * the approved panel's stored negative (already series-polished at S3
+ * time), re-checked here so hand-written prompts also carry the series
+ * negative core. Falls back to the shared Anima negative when the stored
+ * field is empty.
+ */
+export function pageNegativeOf(project: ComicProject): string {
+  const page = project.pages.find((item) => item.status === 'approved')
+  const panel = page?.panels[0]
+  const stored = panel
+    ? project.prompts.find((prompt) =>
+        prompt.panelId === panel.id && prompt.status === 'approved')?.negativePrompt?.trim()
+    : ''
+  return withSeriesNegative(stored || ANIMA_NEGATIVE, project.title)
 }

@@ -106,7 +106,7 @@ export function ComicPages({
                     disabled={busy || approved}
                     onClick={() => approve(page.id)}
                   >
-                    通过
+                    下一步
                   </button>
                   <button
                     type="button"

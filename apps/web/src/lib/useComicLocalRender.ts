@@ -4,7 +4,7 @@ import {
   stopPrompt, submitPrompt, watchProgress,
 } from './comfyClient'
 import { validateCheckpoint } from './comfyValidate'
-import { pickPositiveSlot } from './comfyWorkflowLibrary'
+import { pickNegativeSlot, pickPositiveSlot } from './comfyWorkflowLibrary'
 import { wait } from './comfyRender'
 import { cacheImages } from './imageCache'
 import { patchJob } from './comicJobs'
@@ -15,7 +15,7 @@ import {
 import type { ComicLogEntry } from './useComicLog'
 import { useComfyWorkflows } from './useComfyWorkflows'
 import { convertWorkflow } from './workflowConvert'
-import { pagePromptOf } from './comicPagePrompt'
+import { pageNegativeOf, pagePromptOf } from './comicPagePrompt'
 import type { RenderProgress, S4Base } from './comicRenderTypes'
 
 /** Local ComfyUI render path for the 05 card. */
@@ -36,6 +36,7 @@ export function useComicLocalRender(base: S4Base) {
     }
     const pagePrompt = pagePromptOf(base, project)
     if (!pagePrompt) return
+    const pageNegative = pageNegativeOf(project)
     const page = project.pages.find((item) => item.status === 'approved')
     if (!page) return
     // The workflow is exactly the one picked in card 05; no style preset
@@ -70,7 +71,7 @@ export function useComicLocalRender(base: S4Base) {
     }
     const signal = base.beginRun(
       operation, 'comfyui',
-      previous ? '正在重新生成整页漫画…' : '正在生成整页漫画…', 'images',
+      '生成中…', 'images',
       {
         projectId: project.id, kind: 'comfy', imageScope: 'page',
         detail: JSON.stringify({ pageId: page.id }),
@@ -90,9 +91,13 @@ export function useComicLocalRender(base: S4Base) {
     try {
       await validateCheckpoint(converted.graph, signal)
       const graph = structuredClone(converted.graph) as ComfyApiGraph
-      // Only the positive prompt text is written; every other workflow
-      // setting (size, seed, negative prompt, switches) stays as saved.
+      // Positive and negative prompt texts are written into their slots;
+      // every other workflow setting (size, seed, switches) stays as saved.
       graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = pagePrompt
+      const negativeSlot = pickNegativeSlot(converted.slots, positiveSlot, converted.graph)
+      if (negativeSlot && pageNegative) {
+        graph[negativeSlot.nodeId].inputs[negativeSlot.inputName] = pageNegative
+      }
       const promptId = await submitPrompt(graph, clientId.current, signal)
       activePromptId.current = promptId
       // Stop clicked while submitting: cancel it now that its id is known.
@@ -121,7 +126,8 @@ export function useComicLocalRender(base: S4Base) {
       void cacheImages(images)
       const created: ComicRenderImage = {
         id: newId(), panelId: page.id, scope: 'page', promptId,
-        workflowName: workflowFile, prompt: pagePrompt, negativePrompt: '',
+        workflowName: workflowFile, prompt: pagePrompt,
+        negativePrompt: negativeSlot ? pageNegative : '',
         images, status: 'review', version: (previous?.version ?? 0) + 1,
         createdAt: Date.now(), durationMs: Date.now() - startedAt,
       }

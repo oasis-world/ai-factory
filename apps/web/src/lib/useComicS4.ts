@@ -1,5 +1,5 @@
 import { useRenderProvider } from './imageProviders'
-import { pagePromptOf } from './comicPagePrompt'
+import { pageNegativeOf, pagePromptOf } from './comicPagePrompt'
 import { useComicLocalRender } from './useComicLocalRender'
 import { useComicLocalUpload } from './useComicLocalUpload'
 import { useComicRouterRender } from './useComicRouterRender'
@@ -29,7 +29,7 @@ export function useComicS4(base: S4Base) {
     renderPage: (project: ComicProject) => void local.render(project),
     renderPageCloud: (project: ComicProject) => {
       const prompt = pagePromptOf(base, project)
-      if (prompt) void cloud.renderPageCloud(project, prompt)
+      if (prompt) void cloud.renderPageCloud(project, prompt, pageNegativeOf(project))
     },
   }
 }

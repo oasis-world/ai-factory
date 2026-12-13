@@ -3,6 +3,7 @@ import { composeEnglishPrompt, composeNegativePrompt } from '@prompt-engine'
 import { createS3Engine, type S3PanelInput } from '@comic'
 import { approvedPages, newId, type ComicPanelPrompt, type ComicProject } from './comicStore'
 import { hasPromptText } from './comicPagePrompt'
+import { withSeriesNegative, withSeriesStyle } from './seriesStyle'
 import type { S2Base } from './useComicS2'
 import { useComicS3Translate } from './useComicS3Translate'
 
@@ -69,8 +70,8 @@ export function useComicS3(base: S3Base) {
           subject: prompt.subject, composition: prompt.composition, style: prompt.style,
           lighting: prompt.lighting, colorPalette: prompt.colorPalette,
           details: prompt.details, styleId: prompt.styleId,
-          negativePrompt: composeNegativePrompt(prompt),
-          englishPrompt: composeEnglishPrompt(prompt),
+          negativePrompt: withSeriesNegative(composeNegativePrompt(prompt), project.title),
+          englishPrompt: withSeriesStyle(composeEnglishPrompt(prompt), project.title),
           chinesePrompt: prompt.chinesePrompt,
           status: 'review', version: (versions.get(panelId) ?? 0) + 1,
           createdAt: Date.now(), model: result.model, provider: result.provider,
@@ -82,7 +83,12 @@ export function useComicS3(base: S3Base) {
         const known = new Set(item.prompts.map((prompt) => prompt.panelId))
         const prompts = item.prompts.map((prompt) => byPanel.get(prompt.panelId) ?? prompt)
         prompts.push(...drafts.filter((draft) => !known.has(draft.panelId)))
-        return { ...item, prompts }
+        // A regenerated prompt invalidates renders made from the old one;
+        // keep the clearing done at click time instead of resurrecting them
+        // from this closure's snapshot.
+        return operation === 's3-regenerate'
+          ? { ...item, prompts, images: [], composed: [] }
+          : { ...item, prompts }
       }))
       addLog({
         operation, provider: providerId, model, durationMs: result.durationMs,
@@ -130,14 +136,27 @@ export function useComicS3(base: S3Base) {
       const index = page.panels.findIndex((panel) => panel.id === panelId)
       if (index < 0) continue
       const panel = page.panels[index]
+      // Renders in card 05 were made from the old prompt: clear them now so
+      // they cannot resurface after the new prompt is approved. Returning
+      // the prompt to review also hides card 05 (it unlocks on an approved
+      // prompt) for as long as regeneration takes.
+      update(projects.map((item) => item.id === project.id
+        ? {
+            ...item,
+            images: [], composed: [],
+            prompts: item.prompts.map((prompt) => prompt.panelId === panelId
+              ? { ...prompt, status: 'review' as const }
+              : prompt),
+          }
+        : item))
       void run(project, [{
         id: panel.id, pageIndex: page.index, panelIndex: index + 1,
         text: panel.text, note: panel.note, shape: panel.shape,
-      }], 's3-regenerate', '正在重新生成该格提示词…', panel.id)
+      }], 's3-regenerate', '正在重新生成提示词…', panel.id)
       return
     }
     setError('该分格所在的页面尚未审核通过，无法重新生成。', 'prompts')
-  }, [run, setError])
+  }, [run, setError, projects, update])
 
   const approvePrompt = useCallback((projectId: string, promptId: string) => {
     const target = projects.find((item) => item.id === projectId)

@@ -35,6 +35,7 @@ export function ComicProjectOverview({
   // An unfinished page kept aside while a finished page is being re-edited.
   const draft = project.draftPage
   const currentIndex = currentPageIndex(project)
+  const isContribution = Boolean(project.contributionFor)
   const hasActiveContent = project.segments.length > 0 || pages > 0
     || project.prompts.length > 0 || project.images.length > 0 || project.composed.length > 0
   // pageSeq is persisted as soon as a page is created and survives a reload,
@@ -86,6 +87,10 @@ export function ComicProjectOverview({
     if (cardFocus.focusedId === 'overview') cardFocus.advanceTo('story')
     else cardFocus.focus('story')
   }
+  // Contribution workspaces never say 创建第一页/下一页: their one action is 投稿.
+  const createLabel = isContribution
+    ? (hasStarted ? (backToIndex ? `回到第 ${backToIndex} 页` : '投稿下一页') : '投稿')
+    : (hasStarted ? (backToIndex ? `回到第 ${backToIndex} 页` : '创建下一页') : '创建第一页')
 
   // Every thumbnail is one tile in page order. Reopening a finished page makes
   // it the active one, but it must not jump behind the other pages.
@@ -103,6 +108,14 @@ export function ComicProjectOverview({
       images: snapshot.images,
       composed: snapshot.composed,
     }
+    // A snapshot with pagination but no finished image is leftover
+    // in-progress work, not a finished page: skip its thumbnail instead of
+    // showing a stray "尚未生成预览" placeholder next to the creating page.
+    const composedEntry = snapshot.composed.find((item) => item.pageId === page.id)
+    const finished = Boolean(approvedPageRender(snapshotProject, page))
+      || Boolean(composedEntry && composedEntry.status === 'approved'
+        && isComposedFresh(snapshotProject, composedEntry))
+    if (!finished) continue
     thumbs.push({
       index: snapshot.index,
       node: (
@@ -110,7 +123,7 @@ export function ComicProjectOverview({
           key={`page-${snapshot.index}`}
           project={snapshotProject}
           page={page}
-          composed={snapshot.composed.find((item) => item.pageId === page.id)}
+          composed={composedEntry}
           pageBadge={snapshot.index}
           onEdit={() => reopenEditing(snapshot.index)}
           completed
@@ -165,6 +178,7 @@ export function ComicProjectOverview({
 
   return (
     <div className="project-overview">
+      {isContribution && <p className="contribution-project-badge">投稿临时项目</p>}
       <div className="overview-row">
         <span className="overview-key">漫画名字</span>
         <ProjectTitleEditor
@@ -172,7 +186,7 @@ export function ComicProjectOverview({
           onSave={(title) => onUpdateProject({ title })}
         />
       </div>
-      <div className="overview-row">
+      <div className="overview-row overview-row-outline">
         <span className="overview-key">漫画故事 · 整个项目的世界观（与每页故事独立）</span>
         <ProjectOutlineEditor
           outline={project.outline}
@@ -187,7 +201,7 @@ export function ComicProjectOverview({
       {showCreateButton && (
         <div className="overview-action">
           <button type="button" className="btn" onClick={startNewPage}>
-            {hasStarted ? (backToIndex ? `回到第 ${backToIndex} 页` : '创建下一页') : '创建第一页'}
+            {createLabel}
           </button>
         </div>
       )}

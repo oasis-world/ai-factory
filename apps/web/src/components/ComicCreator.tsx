@@ -49,6 +49,9 @@ export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonc
   const storyOpen = !!selected && editingProjectId === selected.id
   const pageLabel = useMemo(() => {
     if (!selected) return ''
+    // Contribution workspaces are temporary by definition: later cards say
+    // 投稿 instead of borrowing the target comic's title/page number.
+    if (selected.contributionFor) return '投稿'
     return `「${selected.title}」第 ${currentPageIndex(selected)} 页`
   }, [selected])
   const pageApproved = !!selected?.pages.some((page) => page.status === 'approved')

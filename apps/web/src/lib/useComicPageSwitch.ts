@@ -93,6 +93,12 @@ export function startNextPage(p: ComicProject): ComicProject {
       draftPage,
     }, mainline)
   }
+  // Minting a new number must never archive an unfinished page as if it
+  // were done: that stranded the in-progress page as a thumbnail-less
+  // snapshot and made the next empty page read as N+1. An unfinished page
+  // with content stays active (the create button is hidden in this state,
+  // so this is only a defensive guard).
+  if (hasContent && !pageIsComplete(p)) return p
   // An empty page has not really been made yet. Starting it again (for
   // example after a refresh) must reuse its number instead of consuming a
   // new one and showing "正在创建第二页".

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 export type IconName =
   | 'robot' | 'game' | 'video' | 'comic' | 'engine' | 'assets'
   | 'play' | 'clapper' | 'frames'
-  | 'back' | 'spark' | 'arrow' | 'trash' | 'check' | 'copy' | 'stop' | 'refresh'
+  | 'back' | 'spark' | 'arrow' | 'trash' | 'check' | 'copy' | 'stop' | 'refresh' | 'info'
 
 const SHAPES: Record<IconName, ReactNode> = {
   robot: <>
@@ -56,6 +56,10 @@ const SHAPES: Record<IconName, ReactNode> = {
   refresh: <>
     <path d="M23 4v6h-6M1 20v-6h6" />
     <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+  </>,
+  info: <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
   </>,
 }
 

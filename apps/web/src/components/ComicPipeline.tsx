@@ -48,7 +48,7 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
           cardId="overview"
           step={2}
           title="漫画项目与故事"
-          hint="确认故事 · 从创建第一页开始"
+          hint={selected.contributionFor ? '确认故事 · 从投稿开始' : '确认故事 · 从创建第一页开始'}
           expanded={open('overview')}
           onToggle={() => toggle('overview')}
         >
@@ -88,10 +88,7 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
             onUpdate={s1.updateProject}
             onGenerate={(project) => void s1.generate(project)}
             onRegenerate={(project, id) => void s1.regenerateStory(project, id)}
-            onApprove={(id) => s1.approveStory(selected.id, id)}
-            onManualPrompt={(idea) => s1.openManualPrompt(selected.id, idea)}
-            onEdit={(id, text) => s1.editSegment(selected.id, id, text)}
-            onRemove={(id) => s1.removeSegment(selected.id, id)}
+            onApprove={(id, text) => s1.approveStory(selected.id, id, text)}
           />
         </PipelineCard>
       )}

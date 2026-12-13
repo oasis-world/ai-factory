@@ -18,15 +18,14 @@ interface Props {
   operationLabel: string
   onStop: () => void
   onApprove: () => void
-  onRegenerate: () => void
   onUploadLocal: (file: File) => void
   uploading: boolean
 }
 
-/** One generated page image: flat, reviewable and regenerable. */
+/** One generated page image: flat and reviewable, duration stamped on it. */
 export function ComicRenderImageCard({
   image, label, busy, error, rendering, online, progress, operationLabel,
-  onStop, onApprove, onRegenerate, onUploadLocal, uploading,
+  onStop, onApprove, onUploadLocal, uploading,
 }: Props) {
   const [preview, setPreview] = useState(false)
   const approved = image.status === 'approved'
@@ -41,18 +40,12 @@ export function ComicRenderImageCard({
   const onImageError = () => {
     if (cached && !remoteFailed) setRemoteFailed(true)
   }
+  const durationText = uploaded
+    ? '本地上传'
+    : `${(image.durationMs / 1000).toFixed(1)}s`
 
   return (
     <li className="render-image-item">
-      <div className="render-image-meta">
-        <span className={`pill status-${approved ? 'approved' : 'review'}`}>
-          {approved ? '已通过' : '待审核'}
-        </span>
-        <span className="render-image-meta-text">
-          v{image.version} · {uploaded ? '本地上传' : `${(image.durationMs / 1000).toFixed(1)}s`} · {image.images.length} 张{usingCache ? ' · 离线缓存' : ''}
-        </span>
-      </div>
-
       <div className="render-image-frame">
         {src ? (
           <button
@@ -67,19 +60,21 @@ export function ComicRenderImageCard({
         ) : (
           <span className="render-image-empty">没有可用的图片文件</span>
         )}
+        {src && (
+          <span className="render-image-duration">
+            {durationText}{usingCache ? ' · 离线缓存' : ''}
+          </span>
+        )}
       </div>
       <div className="render-image-actions">
-        <button type="button" className="btn small ghost" disabled={busy} onClick={onRegenerate}>
-          重新生成
-        </button>
         <LocalImageUploadButton
-          label={uploading ? '处理中…' : '上传替换'}
+          label={uploading ? '处理中…' : '替换为本地图片'}
           ghost
           disabled={busy || uploading}
           onFile={onUploadLocal}
         />
-        <button type="button" className="btn small" disabled={busy || approved} onClick={onApprove}>
-          通过
+        <button type="button" className="btn small render-action-equal" disabled={busy || approved} onClick={onApprove}>
+          下一步
         </button>
       </div>
       {rendering && progress && (

@@ -85,24 +85,6 @@ export function NovelChapter({
             <div className="novel-body"><Paragraphs text={page.story} /></div>
           )}
 
-          {(page.prompt || page.workflowName) && (
-            <details className="novel-geninfo">
-              <summary>生成信息{page.workflowName ? ` · ${page.workflowName}` : ''}</summary>
-              {page.prompt && (
-                <div className="novel-body">
-                  <p><strong>提示词</strong></p>
-                  <p>{page.prompt}</p>
-                </div>
-              )}
-              {page.negativePrompt && (
-                <div className="novel-body">
-                  <p><strong>负面提示词</strong></p>
-                  <p>{page.negativePrompt}</p>
-                </div>
-              )}
-            </details>
-          )}
-
           {!page.story && draft && !editing && (
             <>
               <div className="novel-body"><Paragraphs text={draft} /></div>

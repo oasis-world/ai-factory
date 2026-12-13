@@ -1,0 +1,43 @@
+/* 生成信息浮窗：挂在外层展开页漫画页区域右上角，不进小说阅读器。 */
+.plaza-geninfo-btn {
+  position: absolute; top: 8px; right: 8px; z-index: 6;
+  width: 30px; height: 30px; border-radius: 999px;
+  display: grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(24, 19, 10, 0.72); color: #fff;
+  cursor: pointer;
+}
+.plaza-geninfo-btn:hover { background: rgba(24, 19, 10, 0.88); }
+.plaza-geninfo-backdrop {
+  position: fixed; inset: 0; z-index: 4;
+  border: none; background: transparent; cursor: default;
+}
+.plaza-geninfo-pop {
+  position: absolute; top: 46px; right: 8px; z-index: 5;
+  width: min(340px, calc(100vw - 48px));
+  max-height: min(60vh, 420px); overflow-y: auto;
+  touch-action: pan-y; -webkit-overflow-scrolling: touch;
+  padding: 12px 14px; border-radius: 12px;
+  background: #fffdf6; border: 1px solid #e3d5ae;
+  box-shadow: 0 18px 44px rgba(58, 45, 16, 0.28);
+  color: #33302a; text-align: left;
+}
+.plaza-geninfo-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 8px;
+}
+.plaza-geninfo-head strong { font-size: 12px; color: #6b4e12; overflow-wrap: anywhere; }
+.plaza-geninfo-close {
+  flex-shrink: 0; width: 24px; height: 24px; border-radius: 999px;
+  border: 1px solid #e3d5ae; background: #fff;
+  color: #6b4e12; font-size: 14px; line-height: 1; cursor: pointer;
+}
+.plaza-geninfo-pop p {
+  margin: 0 0 8px; font-size: 12px; line-height: 1.7;
+  overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.plaza-geninfo-pop p strong { color: #6b4e12; }
+
+@media (hover: none), (pointer: coarse) {
+  .plaza-geninfo-btn:hover { background: rgba(24, 19, 10, 0.72); }
+}

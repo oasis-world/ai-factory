@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useImeEnter } from '../lib/ime'
 
@@ -11,7 +11,6 @@ interface Props {
 export function ProjectTitleEditor({ title, onSave }: Props) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(title)
-  const inputRef = useRef<HTMLInputElement>(null)
   const ime = useImeEnter()
 
   const begin = () => { setDraft(title); setEditing(true) }
@@ -36,7 +35,6 @@ export function ProjectTitleEditor({ title, onSave }: Props) {
       <div className="input-wrap">
         <input
           {...ime.imeProps}
-          ref={inputRef}
           autoFocus
           maxLength={200}
           value={draft}
@@ -45,17 +43,6 @@ export function ProjectTitleEditor({ title, onSave }: Props) {
           aria-label="漫画名字"
           placeholder="例如：雨夜的机械猫"
         />
-        {draft && (
-          <button
-            type="button"
-            className="clear-btn"
-            aria-label="清空漫画名字"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => { setDraft(''); inputRef.current?.focus() }}
-          >
-            ×
-          </button>
-        )}
       </div>
       <div className="overview-outline-actions">
         <button type="button" className="btn small ghost" onClick={() => setEditing(false)}>取消</button>

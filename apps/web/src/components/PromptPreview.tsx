@@ -1,6 +1,5 @@
 import type { ExpandedPrompt } from '@prompt-types'
 import type { StudioStatus } from '../lib/usePromptStudio'
-import { CopyIconButton } from './CopyIconButton'
 
 interface Props {
   status: StudioStatus
@@ -82,7 +81,6 @@ export function PromptPreview({
           <h3>最终英文 Prompt</h3>
           <div className="prompt-actions">
             <button type="button" className="btn small ghost" onClick={onRecompose}>重新组合</button>
-            <CopyIconButton getText={() => result.englishPrompt} label="复制英文 Prompt" className="btn small" />
           </div>
         </div>
         <textarea readOnly value={result.englishPrompt} rows={5} aria-label="最终英文 Prompt" />

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { currentPageIndex, newId, type ComicProject, type ComicSegment } from './comicStore'
 import { uploadApprovedStory } from './cloudComic'
-import { manualPromptScaffold, singlePageFromStory } from './comicSinglePage'
+import { singlePageFromStory } from './comicSinglePage'
 import { useComicJobRecovery } from './useComicJobRecovery'
 import { useComicJobResume } from './useComicJobResume'
 import { useComicPageSwitch } from './useComicPageSwitch'
@@ -106,6 +106,13 @@ export function useComicS1() {
       projectId: project.id, detail: JSON.stringify({ segmentId }),
     })
     setRegeneratingId(segmentId)
+    // The story is about to be rewritten, so everything built from the old
+    // text is stale: clear the approved page (which hides card 04, since it
+    // unlocks on pageApproved) together with its prompts and renders right
+    // away, not only after the new text arrives.
+    update(projects.map((p) => p.id === project.id
+      ? { ...p, pages: [], prompts: [], images: [], composed: [] }
+      : p))
     const idea = (project.pageIdea ?? '').trim()
     const inputChars = project.title.length + idea.length
     try {
@@ -116,6 +123,9 @@ export function useComicS1() {
       update(projects.map((p) => p.id === project.id
         ? {
             ...project,
+            // Keep the downstream cleared above: spreading the pre-regenerate
+            // snapshot would otherwise resurrect the old page/prompts/renders.
+            pages: [], prompts: [], images: [], composed: [],
             segments: project.segments.map((s) => s.id === segmentId
               ? {
                   ...s, text: result.text, version: s.version + 1,
@@ -157,11 +167,22 @@ export function useComicS1() {
       .catch(() => { /* 云端未配置/未建表时不打断创作，发布时会再次同步 */ })
   }, [])
 
-  const approveStory = useCallback((projectId: string, segmentId: string) => {
+  // Approving also saves the textarea's current text in the same update
+  // (a separate edit-then-approve pair would let the second update, built
+  // from the pre-edit snapshot, overwrite the edit). The approved text is
+  // then uploaded exactly like a normal approval.
+  const approveStory = useCallback((projectId: string, segmentId: string, textOverride?: string) => {
     const project = projects.find((p) => p.id === projectId)
     if (!project) return
+    const text = textOverride?.trim()
     const segments = project.segments.map((item) =>
-      item.id === segmentId ? { ...item, status: 'approved' as const } : item)
+      item.id === segmentId
+        ? {
+            ...item,
+            ...(text && text !== item.text ? { text, version: item.version + 1 } : {}),
+            status: 'approved' as const,
+          }
+        : item)
     const pages = project.pages.length
       ? project.pages.map((p) => p.status === 'approved' ? p : { ...p, status: 'approved' as const })
       : [singlePageFromStory({ ...project, segments }, segmentId)]
@@ -172,18 +193,6 @@ export function useComicS1() {
     if (updated && approved) uploadStory(updated, approved.text)
   }, [projects, update, uploadStory])
 
-  /** Card 03 shortcut: approve the story scaffold and open card 04 for hand-typed prompts. */
-  const openManualPrompt = useCallback((projectId: string, ideaText?: string) => {
-    const project = projects.find((p) => p.id === projectId)
-    if (!project) return
-    const scaffolded = manualPromptScaffold(project, ideaText)
-    update(projects.map((p) => p.id === projectId ? scaffolded : p))
-    // The scaffold approves an existing story silently; upload it like a normal approval.
-    const approved = scaffolded.segments.find((item) =>
-      item.status === 'approved' && item.text.trim())
-    if (approved) uploadStory(scaffolded, approved.text)
-  }, [projects, update, uploadStory])
-
   const base = {
     projects, selected, setSelectedId, busy, regeneratingId, errors, providerError: pm.error,
     localModels: pm.localModels, localModel: pm.localModel, setLocalModel: pm.setLocalModel,
@@ -191,7 +200,7 @@ export function useComicS1() {
     cloud: pm.cloud, setCloud: pm.setCloud, refreshModels: pm.refreshModels,
     createProject, startNewPage, reopenPage, resumeDraft,
     updateProject, deleteProject, generate, regenerateStory,
-    approveSegment, approveStory, openManualPrompt, editSegment, removeSegment,
+    approveSegment, approveStory, editSegment, removeSegment,
     logs, clearLogs, runId, estimateMs, operationLabel, operation,
     getProvider: pm.provider, setBusy, setError, addLog, beginRun, stop, model, update,
     activeJobId,

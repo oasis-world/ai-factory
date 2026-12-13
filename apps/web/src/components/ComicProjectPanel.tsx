@@ -84,7 +84,12 @@ export function ComicProjectPanel({ projects, selectedId, onSelect, onCreate, on
                 className="task-select"
                 onClick={() => selectProject(project.id)}
               >
-                <span className="task-row-top"><strong>{project.title}</strong></span>
+                <span className="task-row-top">
+                  <strong>{project.title}</strong>
+                  {project.contributionFor && (
+                    <span className="contribution-project-badge">投稿临时项目</span>
+                  )}
+                </span>
                 <span className="task-meta story-line">{project.outline}</span>
               </button>
               <button

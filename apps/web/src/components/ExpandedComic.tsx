@@ -6,6 +6,7 @@ import { ComicExtensions } from './ComicExtensions'
 import { Icon } from './Icon'
 import { PlazaPageImage } from './PlazaPageImage'
 import '../styles/plaza-expand.css'
+import '../styles/plaza-geninfo.css'
 
 interface Props {
   comic: PlazaComic
@@ -35,6 +36,8 @@ export function ExpandedComic({ comic, startPageId, currentAuthor, onCollapse, o
     return found < 0 ? 0 : found
   })
   const [leaving, setLeaving] = useState<PlazaPage | null>(null)
+  const [descOpen, setDescOpen] = useState(false)
+  const [genOpen, setGenOpen] = useState(false)
   const pageRef = useRef<HTMLDivElement>(null)
   const fadeTimer = useRef(0)
   const total = comic.pages.length
@@ -50,6 +53,7 @@ export function ExpandedComic({ comic, startPageId, currentAuthor, onCollapse, o
     if (target === index || !page) return
     window.clearTimeout(fadeTimer.current)
     setLeaving(page)
+    setGenOpen(false)
     setIndex(target)
     fadeTimer.current = window.setTimeout(() => setLeaving(null), FADE_MS)
   }
@@ -68,7 +72,16 @@ export function ExpandedComic({ comic, startPageId, currentAuthor, onCollapse, o
         <div className="plaza-expanded-intro">
           <span className="plaza-expanded-kicker">正在浏览 · {total} 页</span>
           <h3>{comic.title}</h3>
-          <p className="plaza-expanded-desc">{comic.outline}</p>
+          <p className={`plaza-expanded-desc${descOpen ? '' : ' is-collapsed'}`}>{comic.outline}</p>
+          {comic.outline.trim().length > 80 && (
+            <button
+              type="button" className="plaza-expanded-toggle"
+              aria-expanded={descOpen}
+              onClick={() => setDescOpen((value) => !value)}
+            >
+              {descOpen ? '收起' : '展开全文'}
+            </button>
+          )}
         </div>
         <div className="plaza-expanded-actions">
           <button type="button" className="btn ghost small" onClick={onCollapse}>
@@ -117,6 +130,48 @@ export function ExpandedComic({ comic, startPageId, currentAuthor, onCollapse, o
           </button>
           <span className="plaza-viewer-count">{page.index} / {total}</span>
           <span className="plaza-viewer-hint">点击画面进入全屏</span>
+          {(page.prompt || page.workflowName) && (
+            <>
+              <button
+                type="button" className="plaza-geninfo-btn"
+                aria-label="生成信息" aria-expanded={genOpen}
+                onClick={() => setGenOpen((value) => !value)}
+              >
+                <Icon name="info" size={16} />
+              </button>
+              {genOpen && (
+                <>
+                  <button
+                    type="button" className="plaza-geninfo-backdrop"
+                    aria-label="关闭生成信息" onClick={() => setGenOpen(false)}
+                  />
+                  <div className="plaza-geninfo-pop" role="dialog" aria-label="生成信息">
+                    <div className="plaza-geninfo-head">
+                      <strong>生成信息{page.workflowName ? ` · ${page.workflowName}` : ''}</strong>
+                      <button
+                        type="button" className="plaza-geninfo-close" aria-label="关闭"
+                        onClick={() => setGenOpen(false)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                    {page.prompt && (
+                      <>
+                        <p><strong>提示词</strong></p>
+                        <p>{page.prompt}</p>
+                      </>
+                    )}
+                    {page.negativePrompt && (
+                      <>
+                        <p><strong>负面提示词</strong></p>
+                        <p>{page.negativePrompt}</p>
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </>
+          )}
         </div>
 
         <ComicExtensions

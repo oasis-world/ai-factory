@@ -47,7 +47,6 @@ export function GenerationProgress({ label, estimateMs, onStop }: Props) {
       <div className="gen-progress-track">
         <div className="gen-progress-fill" style={{ width: `${progress}%` }} />
       </div>
-      <p className="gen-progress-hint">实际耗时可能不同，完成后会自动显示结果。</p>
     </div>
   )
 }

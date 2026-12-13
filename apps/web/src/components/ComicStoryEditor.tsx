@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { COMIC_PAGE_TARGET_CHARS, type ComicProject } from '../lib/comicStore'
+import { COMIC_PAGE_IDEA_MAX_CHARS, type ComicProject } from '../lib/comicStore'
 import { useCardFocus } from './CardFocus'
 import { ComicSegmentCard } from './ComicSegmentCard'
-import { CopyIconButton } from './CopyIconButton'
 import { GenerationProgress } from './GenerationProgress'
-import { Icon } from './Icon'
-import '../styles/comic-story-skip.css'
 
 interface Props {
   project: ComicProject
@@ -20,18 +17,14 @@ interface Props {
   onUpdate: (id: string, patch: Partial<ComicProject>) => void
   onGenerate: (project: ComicProject) => void
   onRegenerate: (project: ComicProject, segmentId: string) => void
-  onApprove: (segmentId: string) => void
-  /** Jump straight to card 04 to type the prompt by hand (no model generation). */
-  onManualPrompt: (idea: string) => void
-  onEdit: (segmentId: string, text: string) => void
-  onRemove: (segmentId: string) => void
+  onApprove: (segmentId: string, text: string) => void
 }
 
 /** Merged S1 card: one multiline input, one button, one page of story to review. */
 export function ComicStoryEditor({
   project, busy, error, runId, estimateMs, operationLabel, showProgress,
   activeSegmentId, onStop, onUpdate, onGenerate, onRegenerate,
-  onApprove, onManualPrompt, onEdit, onRemove,
+  onApprove,
 }: Props) {
   const [idea, setIdea] = useState(project.pageIdea ?? '')
   const [warning, setWarning] = useState('')
@@ -40,42 +33,43 @@ export function ComicStoryEditor({
   const segment = project.segments[0]
   const busyThis = showProgress && (!segment || segment.id === activeSegmentId)
 
+  const trimmedIdea = () => idea.trim().slice(0, COMIC_PAGE_IDEA_MAX_CHARS)
+
   const save = () => {
-    if (!idea.trim()) return
-    onUpdate(project.id, { pageIdea: idea.trim() })
+    if (!trimmedIdea()) return
+    onUpdate(project.id, { pageIdea: trimmedIdea() })
   }
 
   // TEMP: the manual pagination card is hidden, so approving the story unlocks
-  // the prompts card. Wait until it is in visibleIds, then slide straight there
-  // when the story card is enlarged.
+  // the prompts card. Wait until it is in visibleIds, then move on to it:
+  // slide straight there when a card is enlarged; in the shrunk all-cards
+  // layout, scroll the page to the bottom so the freshly revealed prompts
+  // card is fully in view.
   useEffect(() => {
     if (!pendingAdvance.current || !cardFocus.visibleIds.includes('prompts')) return
     pendingAdvance.current = false
-    cardFocus.advanceTo('prompts')
+    if (cardFocus.focusedId) {
+      cardFocus.advanceTo('prompts')
+      return
+    }
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>("[data-card-id='prompts']")
+        ?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    })
   }, [cardFocus])
 
-  const approve = (id: string) => {
-    onApprove(id)
-    pendingAdvance.current = true
-  }
-
-  // Same advance-on-unlock as story approval, but the data layer prepares a
-  // blank prompt for hand typing instead of requiring LLM generation first.
-  // The idea/story may stay completely empty: skipping the story is the
-  // community玩法 — the published page leaves its story blank in the novel.
-  const enterManualPrompt = () => {
-    setWarning('')
-    onManualPrompt(idea.trim())
+  const approve = (id: string, text: string) => {
+    onApprove(id, text)
     pendingAdvance.current = true
   }
 
   const handleGenerate = () => {
-    if (!idea.trim()) {
+    if (!trimmedIdea()) {
       setWarning('请先写下这一页的故事想法。')
       return
     }
     setWarning('')
-    const next = { ...project, pageIdea: idea.trim() }
+    const next = { ...project, pageIdea: trimmedIdea() }
     save()
     if (segment) onRegenerate(next, segment.id)
     else onGenerate(next)
@@ -85,22 +79,25 @@ export function ComicStoryEditor({
     <div className="comic-outline-body comic-segments-body story-editor">
       <div className="outline-label-row">
         <span className="field-label-text">本页故事大纲</span>
-        <CopyIconButton getText={() => idea} label="复制想法" disabled={!idea} />
       </div>
       <div className="textarea-wrap">
         <textarea
           rows={3}
+          maxLength={COMIC_PAGE_IDEA_MAX_CHARS}
           value={idea}
-          onChange={(event) => setIdea(event.target.value)}
+          onChange={(event) => setIdea(event.target.value.slice(0, COMIC_PAGE_IDEA_MAX_CHARS))}
           onBlur={save}
           placeholder="写下这一页想讲的事：谁、在哪里、遇到什么、结果如何。"
         />
       </div>
-      <p className="deliver-note">
-        一页约 {COMIC_PAGE_TARGET_CHARS} 字 · 1 格 · 起承转合完整
-      </p>
+      {idea.length >= COMIC_PAGE_IDEA_MAX_CHARS - 100 && (
+        <p className="deliver-note" role="status">
+          已输入 {idea.length}/{COMIC_PAGE_IDEA_MAX_CHARS} 字，最多还能输入{' '}
+          {Math.max(0, COMIC_PAGE_IDEA_MAX_CHARS - idea.length)} 字
+        </p>
+      )}
 
-      {segment ? (
+      {segment && (
         <ol className="segments">
           <ComicSegmentCard
             key={`${segment.id}:${segment.version}`}
@@ -115,17 +112,9 @@ export function ComicStoryEditor({
             showProgress={busyThis}
             onStop={onStop}
             onApprove={approve}
-            onEdit={onEdit}
             onRegenerate={() => handleGenerate()}
-            onRemove={onRemove}
           />
         </ol>
-      ) : (
-        <div className="detail-empty">
-          <span className="empty-icon"><Icon name="comic" size={30} /></span>
-          <p>还没有本页故事</p>
-          <span>填好上面的想法点「创建本页故事」生成故事；也可以完全留空，跳过故事直接自己写提示词。</span>
-        </div>
       )}
 
       <div className="comic-actions is-centered">
@@ -136,24 +125,9 @@ export function ComicStoryEditor({
             disabled={busy || !idea.trim()}
             onClick={handleGenerate}
           >
-            {busyThis ? '生成中…' : '创建本页故事'}
+            {busyThis ? '生成中…' : '用AI创建本页故事'}
           </button>
         )}
-      </div>
-      <div className="story-skip-row">
-        <button
-          type="button"
-          className="btn small ghost"
-          disabled={busy}
-          onClick={enterManualPrompt}
-        >
-          跳过故事 · 自己写提示词
-        </button>
-        <p className="story-skip-hint">
-          {segment
-            ? '已生成的故事会随这一页保存，提示词由你自己写。'
-            : '不写故事也能直接出图：这一页发出后，在广场「小说」里会空出一章，等社区玩家来补写。'}
-        </p>
       </div>
       {warning && <p className="comic-warning">{warning}</p>}
       {error && !busyThis && <p className="comic-error-inline">{error}</p>}

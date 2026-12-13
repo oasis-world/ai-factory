@@ -39,17 +39,6 @@ export function ProjectOutlineEditor({ outline, onSave }: Props) {
           onChange={(event) => setDraft(event.target.value)}
           aria-label="漫画故事"
         />
-        {draft && (
-          <button
-            type="button"
-            className="clear-btn overview-outline-clear"
-            aria-label="清空漫画故事"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => setDraft('')}
-          >
-            ×
-          </button>
-        )}
       </div>
       <div className="overview-outline-actions">
         <button type="button" className="btn small ghost" onClick={() => setEditing(false)}>取消</button>

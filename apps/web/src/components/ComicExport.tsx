@@ -25,6 +25,9 @@ export function ComicExport({ project, busy, working, error, onExport }: Props) 
 
   return (
     <div className="deliver-body">
+      {/* No exportable image yet (nothing generated/approved): the format
+          select and both action buttons stay hidden instead of disabled. */}
+      {exportable && (
       <div className="deliver-actions">
         <label className="field-label">
           <select
@@ -59,13 +62,10 @@ export function ComicExport({ project, busy, working, error, onExport }: Props) 
           </button>
         )}
       </div>
+      )}
 
       {error && <p className="comic-error-inline">{error}</p>}
       {note && <p className="deliver-note">{note}</p>}
-
-      {project.exports.length === 0 && (
-        <p className="deliver-note">审核通过后可导出。</p>
-      )}
     </div>
   )
 }

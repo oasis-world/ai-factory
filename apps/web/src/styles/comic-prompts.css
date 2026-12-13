@@ -1,22 +1,5 @@
 .comic-prompts-body { display: flex; flex-direction: column; gap: 12px; }
 
-.prompts-controls { display: flex; align-items: flex-end; gap: 10px; }
-/* Hug the select so the generate button follows it, like the S2 controls. */
-.prompts-controls .field-label { flex: none; margin: 0; }
-.prompts-controls .field-label select { width: 240px; max-width: 100%; }
-.prompts-controls select {
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 34px 7px 10px;
-  -webkit-appearance: none;
-  appearance: none;
-  background: #fff var(--select-arrow) no-repeat right 10px center;
-  font-size: 12px;
-}
-.prompts-controls .btn { margin-bottom: 1px; white-space: nowrap; }
-
-.prompt-progress-text { margin: 0; font-size: 12px; color: var(--accent); }
 .prompts-empty { min-height: 140px; gap: 6px; }
 .prompts-empty p { margin: 0; font-size: 13px; color: var(--text); }
 .prompts-empty span { font-size: 12px; }
@@ -32,24 +15,15 @@
   gap: 12px;
 }
 .prompt-item {
-  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 14px;
   background: #fcfdfd;
 }
-.prompt-item.is-collapsed { padding-bottom: 12px; }
-.prompt-preview {
-  margin: 10px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.prompt-lang-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 8px;
 }
-
-.prompt-input-wrap { margin-top: 10px; }
-.prompt-lang-switch { display: inline-flex; gap: 6px; margin-bottom: 8px; }
+.prompt-lang-switch { display: inline-flex; gap: 6px; }
 .prompt-lang-switch button {
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -82,17 +56,9 @@
   resize: vertical;
 }
 .prompt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-
-.prompt-structure { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
-.prompt-structure summary {
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--accent);
-}
-.prompt-structure dl { margin: 10px 0 0; display: flex; flex-direction: column; gap: 6px; }
-.prompt-structure dl div { display: flex; gap: 10px; font-size: 11px; line-height: 1.6; }
-.prompt-structure dt { flex: 0 0 48px; color: var(--muted); }
-.prompt-structure dd { margin: 0; flex: 1; word-break: break-word; }
+/* Regenerate and Approve share the row equally; the translate button (zh
+   only) keeps its natural width beside them. */
+.prompt-action-equal { flex: 1 1 0; min-width: 0; }
 
 @media (hover: none), (pointer: coarse) {
   .prompt-list { touch-action: pan-y; }
