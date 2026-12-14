@@ -94,10 +94,17 @@ export function useConnectorWorkflows() {
     void Promise.resolve().then(() => { void refresh() })
   }, [refresh])
 
+  /** Heartbeat-only re-check for polling while the 05 card is visible. */
+  const refreshHeartbeat = useCallback(async () => {
+    try {
+      setHeartbeat(await fetchLatestConnector())
+    } catch { /* offline reads as offline; the card shows the hint */ }
+  }, [])
+
   return {
     workflows, loading, error, heartbeat,
     online: isConnectorOnline(heartbeat),
-    selectedPath, selectWorkflow, refresh,
+    selectedPath, selectWorkflow, refresh, refreshHeartbeat,
   }
 }
 

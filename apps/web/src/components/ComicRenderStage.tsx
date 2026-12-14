@@ -52,6 +52,7 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle, onStartNewPag
         workingExport={s1.working}
         exportError={s1.errors.export ?? ''}
         provider={s1.provider}
+        connectorPolling={expanded || focus.focusedId === cardId}
         onProviderChange={s1.selectProvider}
         onStop={s1.stopRender}
         onRenderPage={() => { if (selected) s1.renderPage(selected) }}

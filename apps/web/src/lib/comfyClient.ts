@@ -12,7 +12,12 @@ async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
     const detail = (await response.text()).slice(0, 180)
     throw new Error(`ComfyUI 返回 ${response.status}：${detail}`)
   }
-  return response.json() as Promise<T>
+  try {
+    return await response.json() as T
+  } catch {
+    // A static host answers /comfy/* with index.html, not JSON.
+    throw new Error('无法连接本机 ComfyUI（服务器没有返回 JSON）。')
+  }
 }
 
 function toMessage(cause: unknown): string {

@@ -48,7 +48,8 @@ export function useComfyWorkflows() {
       applySlots(converted)
     } catch (cause) {
       setGraph(null)
-      setError(cause instanceof Error ? cause.message : String(cause))
+      // Production builds have no localhost ComfyUI proxy; stay silent there.
+      setError(import.meta.env.DEV ? (cause instanceof Error ? cause.message : String(cause)) : '')
     }
   }, [applySlots])
 
@@ -78,7 +79,7 @@ export function useComfyWorkflows() {
       }
     } catch (cause) {
       setWorkflows([])
-      setError(cause instanceof Error ? cause.message : String(cause))
+      setError(import.meta.env.DEV ? (cause instanceof Error ? cause.message : String(cause)) : '')
     } finally {
       setLoading(false)
     }

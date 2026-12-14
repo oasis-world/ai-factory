@@ -70,6 +70,14 @@ export function useComicProvider() {
         : models.find((m) => m.startsWith('qwen4:35b')) ?? models[0] ?? '')
   }, [])
 
+  // A deployed build has no localhost Ollama by construction: probing it
+  // failing is expected (the cloud auto-fallback covers it), so the raw
+  // connection error is only surfaced in local development.
+  const localProbeFailed = useCallback((cause: unknown) => {
+    setLocalOk(false)
+    setError(import.meta.env.DEV ? toMessage(cause) : '')
+  }, [])
+
   const refreshModels = useCallback(async () => {
     try {
       const models = await createOllamaChatProvider().listModels()
@@ -77,10 +85,9 @@ export function useComicProvider() {
       setLocalOk(models.length > 0)
       if (models.length) setError('')
     } catch (cause: unknown) {
-      setLocalOk(false)
-      setError(toMessage(cause))
+      localProbeFailed(cause)
     }
-  }, [applyModels])
+  }, [applyModels, localProbeFailed])
 
   useEffect(() => {
     let active = true
@@ -95,12 +102,10 @@ export function useComicProvider() {
         if (models.length) setError('')
       })
       .catch((cause: unknown) => {
-        if (!active) return
-        setLocalOk(false)
-        setError(toMessage(cause))
+        if (active) localProbeFailed(cause)
       })
     return () => { active = false }
-  }, [applyModels])
+  }, [applyModels, localProbeFailed])
 
   useEffect(() => {
     writeJson(STORAGE_KEYS.cloudConfig, cloud)

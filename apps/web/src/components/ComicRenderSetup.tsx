@@ -66,7 +66,7 @@ export function ComicRenderSetup({ comfy, connector, provider, onProviderChange 
           {error && <p className="comic-error-inline">{error}</p>}
           {provider === 'connector' && !connector.online && !error && (
             <p className="comic-error-inline">
-              未检测到本地连接器：在本机运行 npm run connector 后点刷新。任务会排队，连接器上线即执行。
+              未检测到连接器，请点刷新。任务会排队，连接器上线即可执行。
             </p>
           )}
         </>

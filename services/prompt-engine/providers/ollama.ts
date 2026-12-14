@@ -17,6 +17,18 @@ function resolveBase(explicit?: string): string {
   return (explicit || env || DEFAULT_BASE).replace(/\/$/, '')
 }
 
+/**
+ * Parse a JSON reply, translating the raw SyntaxError a static host produces
+ * (it answers /ollama/* with index.html) into a connection message.
+ */
+async function jsonOrThrow<T>(response: Response): Promise<T> {
+  try {
+    return await response.json() as T
+  } catch {
+    throw new Error('无法连接本地 Ollama：服务器没有返回 JSON（当前环境可能没有本地模型服务）。')
+  }
+}
+
 export function createOllamaProvider(options: OllamaOptions = {}): PromptProvider {
   const base = resolveBase(options.baseUrl)
 
@@ -35,7 +47,7 @@ export function createOllamaProvider(options: OllamaOptions = {}): PromptProvide
     async listModels(): Promise<string[]> {
       const response = await request('/api/tags')
       if (!response.ok) throw new Error(`读取模型列表失败（HTTP ${response.status}）`)
-      const data = await response.json() as { models?: { name: string }[] }
+      const data = await jsonOrThrow<{ models?: { name: string }[] }>(response)
       return (data.models ?? []).map((model) => model.name).filter(Boolean)
     },
 
@@ -62,7 +74,7 @@ export function createOllamaProvider(options: OllamaOptions = {}): PromptProvide
         const detail = await response.text().catch(() => '')
         throw new Error(`Ollama 生成失败（HTTP ${response.status}）：${detail.slice(0, 160)}`)
       }
-      const data = await response.json() as { response?: string }
+      const data = await jsonOrThrow<{ response?: string }>(response)
       const text = stripReasoningBlocks(data.response ?? '')
       if (!text) throw new Error('Ollama 返回了空结果，请重试或换一个模型')
       return text
@@ -92,7 +104,7 @@ export function createOllamaChatProvider(options: OllamaOptions = {}): LLMProvid
     async listModels(): Promise<string[]> {
       const response = await request('/api/tags')
       if (!response.ok) throw new Error(`读取模型列表失败（HTTP ${response.status}）`)
-      const data = await response.json() as { models?: { name: string }[] }
+      const data = await jsonOrThrow<{ models?: { name: string }[] }>(response)
       return (data.models ?? []).map((model) => model.name).filter(Boolean)
     },
 
@@ -125,11 +137,11 @@ export function createOllamaChatProvider(options: OllamaOptions = {}): LLMProvid
         const detail = await response.text().catch(() => '')
         throw new Error(`Ollama 生成失败（HTTP ${response.status}）：${detail.slice(0, 160)}`)
       }
-      const data = await response.json() as {
+      const data = await jsonOrThrow<{
         response?: string
         prompt_eval_count?: number
         eval_count?: number
-      }
+      }>(response)
       const content = stripReasoningBlocks(data.response ?? '')
       if (!content) throw new Error('模型返回空内容，请重试或换一个模型')
       return {

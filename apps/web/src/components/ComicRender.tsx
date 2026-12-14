@@ -27,6 +27,8 @@ interface Props {
   workingExport: boolean
   exportError: string
   provider: RenderProvider
+  /** True while the card is expanded or enlarged: drives connector polling. */
+  connectorPolling: boolean
   onProviderChange: (next: RenderProvider) => void
   onStop: () => void
   onRenderPage: () => void
@@ -42,6 +44,7 @@ interface Props {
 /** 05 card body: flat setup + whole-page render + merged export row. */
 export function ComicRender({
   project, comfy, connector, busy, error, progress, rendering, operationLabel, provider,
+  connectorPolling,
   onProviderChange, workingExport, exportError, onStop, onRenderPage,
   onRenderPageCloud, onRenderPageConnector, onApproveImage, onUploadLocal, uploadingLocal, onExport,
   onStartNewPage,
@@ -55,6 +58,17 @@ export function ComicRender({
     backfilled.current = project.id
     void cacheImages(project.images.flatMap((item) => item.images))
   }, [comfy.status, project])
+
+  // While this card is visible in connector mode, re-check the connector
+  // heartbeat every 3 s (and once immediately) so it flips online by itself
+  // when the local connector starts. Collapsing the card stops the polling.
+  const refreshHeartbeat = connector.refreshHeartbeat
+  useEffect(() => {
+    if (provider !== 'connector' || !connectorPolling) return
+    void Promise.resolve().then(() => { void refreshHeartbeat() })
+    const timer = window.setInterval(() => { void refreshHeartbeat() }, 3000)
+    return () => window.clearInterval(timer)
+  }, [provider, connectorPolling, refreshHeartbeat])
 
   const page = project?.pages.find((item) => item.status === 'approved')
   // Show the newest candidate for review; the approved formal render (which
