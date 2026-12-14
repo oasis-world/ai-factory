@@ -56,7 +56,6 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle, onStartNewPag
         onProviderChange={s1.selectProvider}
         onStop={s1.stopRender}
         onRenderPage={() => { if (selected) s1.renderPage(selected) }}
-        onRenderPageCloud={() => { if (selected) s1.renderPageCloud(selected) }}
         onRenderPageConnector={() => { if (selected) s1.renderPageConnector(selected) }}
         onApproveImage={approveImage}
         onUploadLocal={(file) => { if (selected) s1.uploadLocalImage(selected, file) }}

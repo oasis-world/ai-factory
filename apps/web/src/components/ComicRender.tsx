@@ -32,7 +32,6 @@ interface Props {
   onProviderChange: (next: RenderProvider) => void
   onStop: () => void
   onRenderPage: () => void
-  onRenderPageCloud: () => void
   onRenderPageConnector: () => void
   onApproveImage: (imageId: string) => void
   onUploadLocal: (file: File) => void
@@ -46,7 +45,7 @@ export function ComicRender({
   project, comfy, connector, busy, error, progress, rendering, operationLabel, provider,
   connectorPolling,
   onProviderChange, workingExport, exportError, onStop, onRenderPage,
-  onRenderPageCloud, onRenderPageConnector, onApproveImage, onUploadLocal, uploadingLocal, onExport,
+  onRenderPageConnector, onApproveImage, onUploadLocal, uploadingLocal, onExport,
   onStartNewPage,
 }: Props) {
   const needProject = <p className="pipeline-placeholder">请先在第 1 步创建或选择一个漫画项目。</p>
@@ -119,13 +118,16 @@ export function ComicRender({
                 </select>
               </label>
             )}
-            <button
-              type="button" className="btn small" disabled={canRender}
-              onClick={provider === 'router' ? onRenderPageCloud
-                : provider === 'connector' ? onRenderPageConnector : onRenderPage}
-            >
-              {pageRender ? '重新生成图片' : '生成图片'}
-            </button>
+            {provider === 'router' ? (
+              <p className="render-setup-hint">云端生图功能，敬请期待。</p>
+            ) : (
+              <button
+                type="button" className="btn small" disabled={canRender}
+                onClick={provider === 'connector' ? onRenderPageConnector : onRenderPage}
+              >
+                {pageRender ? '重新生成图片' : '生成图片'}
+              </button>
+            )}
           </div>
         )}
         {error && !busy && !rendering && <p className="comic-error-inline">{error}</p>}

@@ -10,7 +10,7 @@ export interface ComicJob {
   operation: ComicLogEntry['operation']
   scope: ComicScope
   label: string
-  kind: 'comfy' | 'llm' | 'router'
+  kind: 'comfy' | 'llm'
   startedAt: number
   estimateMs: number
   /** JSON-encoded resume inputs (layout, panel id, etc.). */

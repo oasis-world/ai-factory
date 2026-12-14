@@ -69,6 +69,11 @@ export function ComicRenderSetup({ comfy, connector, provider, onProviderChange 
               未检测到连接器，请点刷新。任务会排队，连接器上线即可执行。
             </p>
           )}
+          {provider === 'connector' && (
+            <p className="render-setup-hint">
+              使用一台远程的Apple M1 Max 64GB内存电脑来生图。
+            </p>
+          )}
         </>
       )}
     </div>

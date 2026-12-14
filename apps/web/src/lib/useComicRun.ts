@@ -11,7 +11,7 @@ export type ComicScope = 'provider' | 'story' | 'pages' | 'prompts' | 'images' |
 /** Enough context to rebuild a generation after an interrupted reload. */
 export interface RunMeta {
   projectId?: string
-  kind?: 'comfy' | 'llm' | 'router'
+  kind?: 'comfy' | 'llm'
   detail?: string
   workflowName?: string
   promptId?: string

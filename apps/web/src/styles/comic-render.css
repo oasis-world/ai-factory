@@ -31,6 +31,7 @@
 }
 
 .render-setup { display: flex; flex-direction: column; gap: 10px; }
+.render-setup-hint { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; }
 
 .render-provider-switch {
   display: inline-flex; align-self: flex-start; gap: 6px; padding: 4px;
