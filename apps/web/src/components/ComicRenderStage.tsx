@@ -43,6 +43,7 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle, onStartNewPag
       <ComicRender
         project={selected}
         comfy={s1.comfy}
+        connector={s1.connector}
         busy={s1.busy}
         error={s1.errors.images ?? ''}
         progress={s1.renderProgress}
@@ -55,6 +56,7 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle, onStartNewPag
         onStop={s1.stopRender}
         onRenderPage={() => { if (selected) s1.renderPage(selected) }}
         onRenderPageCloud={() => { if (selected) s1.renderPageCloud(selected) }}
+        onRenderPageConnector={() => { if (selected) s1.renderPageConnector(selected) }}
         onApproveImage={approveImage}
         onUploadLocal={(file) => { if (selected) s1.uploadLocalImage(selected, file) }}
         uploadingLocal={s1.uploadingLocal}

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { readJson, STORAGE_KEYS, writeJson } from './storage'
 
-export type RenderProvider = 'local' | 'router'
+export type RenderProvider = 'local' | 'router' | 'connector'
 
 /** Registry-driven: adding another cloud model only needs an entry here. */
 export const ROUTER_IMAGE_MODELS = [
@@ -30,10 +30,12 @@ export function extractKlingImageUrls(data: unknown): string[] {
     .map((output) => output.url as string)
 }
 
-/** Persisted choice between the local ComfyUI workflow and Comfy Router. */
+/** Persisted choice between local ComfyUI, Comfy Router and the local connector queue. */
 export function useRenderProvider() {
-  const [provider, setProvider] = useState<RenderProvider>(() =>
-    readJson<RenderProvider>(STORAGE_KEYS.renderProvider, 'local') === 'router' ? 'router' : 'local')
+  const [provider, setProvider] = useState<RenderProvider>(() => {
+    const saved = readJson<RenderProvider>(STORAGE_KEYS.renderProvider, 'local')
+    return saved === 'router' || saved === 'connector' ? saved : 'local'
+  })
   const select = useCallback((next: RenderProvider) => {
     setProvider(next)
     writeJson(STORAGE_KEYS.renderProvider, next)

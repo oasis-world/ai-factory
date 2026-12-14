@@ -673,3 +673,137 @@ do $$
 begin
   alter publication supabase_realtime add table public.comic_pages;
 exception when duplicate_object then null; end $$;
+
+-- ── Local ComfyUI connector queue ───────────────────────────────────────────
+-- The browser (also when deployed on Vercel) cannot reach a ComfyUI on the
+-- user's own machine, so rendering is queued here instead: the web app
+-- inserts a job carrying the final API graph (prompt already injected), a
+-- connector process on the ComfyUI machine claims it, runs it locally and
+-- uploads the result image to the comfy-renders bucket. The connector also
+-- syncs the raw saved workflows into comfy_workflows so the web app can list
+-- and convert them without ever talking to the local ComfyUI directly.
+--
+-- Posture: personal/self-hosted deployment. The connector holds no user
+-- session, so these tables and the bucket allow the anon role full access —
+-- tighten with a per-user token before any multi-user deployment. Job rows
+-- carry no owner PII beyond the anonymous cloud uid that submitted them.
+
+create table if not exists public.comfy_jobs (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid, -- anonymous cloud uid of the submitter, when signed in
+  workflow_name text not null check (char_length(workflow_name) between 1 and 200),
+  prompt_text text not null default '',
+  graph jsonb not null, -- ComfyUI API-format graph, prompt already injected
+  status text not null default 'queued'
+    check (status in ('queued', 'running', 'succeeded', 'failed', 'cancelled')),
+  progress int not null default 0 check (progress between 0 and 100),
+  error text,
+  result_path text, -- comfy-renders bucket object, e.g. {job-id}.png
+  result_filename text, -- original filename inside ComfyUI output, for provenance
+  prompt_id text, -- ComfyUI prompt id once submitted
+  connector_id text,
+  cancel_requested boolean not null default false,
+  created_at timestamptz not null default now(),
+  started_at timestamptz,
+  finished_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table public.comfy_jobs replica identity full;
+create index if not exists comfy_jobs_status_created
+  on public.comfy_jobs (status, created_at);
+alter table public.comfy_jobs enable row level security;
+
+drop policy if exists "connector jobs readable" on public.comfy_jobs;
+create policy "connector jobs readable"
+  on public.comfy_jobs for select using (true);
+drop policy if exists "connector jobs insertable" on public.comfy_jobs;
+create policy "connector jobs insertable"
+  on public.comfy_jobs for insert with check (true);
+drop policy if exists "connector jobs updatable" on public.comfy_jobs;
+create policy "connector jobs updatable"
+  on public.comfy_jobs for update using (true) with check (true);
+drop policy if exists "connector jobs deletable" on public.comfy_jobs;
+create policy "connector jobs deletable"
+  on public.comfy_jobs for delete using (true);
+
+create table if not exists public.comfy_workflows (
+  path text primary key, -- ComfyUI userdata path, e.g. image_anima_base_v1.json
+  raw jsonb not null, -- saved workflow JSON as-is (UI or API format)
+  updated_at timestamptz not null default now()
+);
+alter table public.comfy_workflows replica identity full;
+alter table public.comfy_workflows enable row level security;
+
+drop policy if exists "connector workflows readable" on public.comfy_workflows;
+create policy "connector workflows readable"
+  on public.comfy_workflows for select using (true);
+drop policy if exists "connector workflows writable" on public.comfy_workflows;
+create policy "connector workflows writable"
+  on public.comfy_workflows for insert with check (true);
+drop policy if exists "connector workflows updatable" on public.comfy_workflows;
+create policy "connector workflows updatable"
+  on public.comfy_workflows for update using (true) with check (true);
+drop policy if exists "connector workflows deletable" on public.comfy_workflows;
+create policy "connector workflows deletable"
+  on public.comfy_workflows for delete using (true);
+
+create table if not exists public.comfy_connectors (
+  id text primary key, -- connector instance id (hostname by default)
+  status jsonb not null default '{}'::jsonb,
+  last_seen_at timestamptz not null default now()
+);
+alter table public.comfy_connectors replica identity full;
+alter table public.comfy_connectors enable row level security;
+
+drop policy if exists "connectors readable" on public.comfy_connectors;
+create policy "connectors readable"
+  on public.comfy_connectors for select using (true);
+drop policy if exists "connectors writable" on public.comfy_connectors;
+create policy "connectors writable"
+  on public.comfy_connectors for insert with check (true);
+drop policy if exists "connectors updatable" on public.comfy_connectors;
+create policy "connectors updatable"
+  on public.comfy_connectors for update using (true) with check (true);
+drop policy if exists "connectors deletable" on public.comfy_connectors;
+create policy "connectors deletable"
+  on public.comfy_connectors for delete using (true);
+
+grant select, insert, update, delete on public.comfy_jobs,
+  public.comfy_workflows, public.comfy_connectors to anon, authenticated;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.comfy_jobs;
+exception when duplicate_object then null; end $$;
+do $$
+begin
+  alter publication supabase_realtime add table public.comfy_workflows;
+exception when duplicate_object then null; end $$;
+do $$
+begin
+  alter publication supabase_realtime add table public.comfy_connectors;
+exception when duplicate_object then null; end $$;
+
+-- Connector result images. Public reads (the web app embeds them directly);
+-- writes are the connector's job uploads. Kept separate from comic-pages so
+-- renders never clash with published-page objects or one-hour's buckets.
+insert into storage.buckets (id, name, public)
+values ('comfy-renders', 'comfy-renders', true)
+on conflict (id) do nothing;
+
+drop policy if exists "comfy renders are publicly readable" on storage.objects;
+create policy "comfy renders are publicly readable"
+  on storage.objects for select using (bucket_id = 'comfy-renders');
+
+drop policy if exists "comfy renders are writable" on storage.objects;
+create policy "comfy renders are writable"
+  on storage.objects for insert with check (bucket_id = 'comfy-renders');
+
+drop policy if exists "comfy renders are updatable" on storage.objects;
+create policy "comfy renders are updatable"
+  on storage.objects for update using (bucket_id = 'comfy-renders')
+  with check (bucket_id = 'comfy-renders');
+
+drop policy if exists "comfy renders are deletable" on storage.objects;
+create policy "comfy renders are deletable"
+  on storage.objects for delete using (bucket_id = 'comfy-renders');

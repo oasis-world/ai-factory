@@ -5,6 +5,7 @@ import type { RenderProgress as ProgressState } from '../lib/useComicS4'
 import { latestPageRender } from '../lib/comicStore'
 import type { ExportFormat } from '../lib/useComicExport'
 import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
+import type { ConnectorWorkflows } from '../lib/useConnectorWorkflows'
 import type { RenderProvider } from '../lib/imageProviders'
 import { ComicExport } from './ComicExport'
 import { ComicRenderImageCard } from './ComicRenderImageCard'
@@ -17,6 +18,7 @@ import '../styles/comic-deliver.css'
 interface Props {
   project: ComicProject | null
   comfy: ComfyWorkflows
+  connector: ConnectorWorkflows
   busy: boolean
   error: string
   progress: ProgressState | null
@@ -29,6 +31,7 @@ interface Props {
   onStop: () => void
   onRenderPage: () => void
   onRenderPageCloud: () => void
+  onRenderPageConnector: () => void
   onApproveImage: (imageId: string) => void
   onUploadLocal: (file: File) => void
   uploadingLocal: boolean
@@ -38,9 +41,9 @@ interface Props {
 
 /** 05 card body: flat setup + whole-page render + merged export row. */
 export function ComicRender({
-  project, comfy, busy, error, progress, rendering, operationLabel, provider,
+  project, comfy, connector, busy, error, progress, rendering, operationLabel, provider,
   onProviderChange, workingExport, exportError, onStop, onRenderPage,
-  onRenderPageCloud, onApproveImage, onUploadLocal, uploadingLocal, onExport,
+  onRenderPageCloud, onRenderPageConnector, onApproveImage, onUploadLocal, uploadingLocal, onExport,
   onStartNewPage,
 }: Props) {
   const needProject = <p className="pipeline-placeholder">请先在第 1 步创建或选择一个漫画项目。</p>
@@ -62,29 +65,34 @@ export function ComicRender({
         prompt.panelId === panel.id && prompt.status === 'approved'))
     : []
   const promptsReady = approvedPrompts.length > 0 && approvedPrompts.every(Boolean)
-  const folders = new Map<string, typeof comfy.workflows>()
-  comfy.workflows.forEach((item) => {
+  const activeWorkflows = provider === 'connector' ? connector : comfy
+  const folders = new Map<string, typeof activeWorkflows.workflows>()
+  activeWorkflows.workflows.forEach((item) => {
     const list = folders.get(item.folder) ?? []
     list.push(item)
     folders.set(item.folder, list)
   })
   const canRender = busy || !page || !promptsReady
     || (provider === 'local' && (!comfy.status || !comfy.selectedPath))
+    || (provider === 'connector' && !connector.selectedPath)
 
   return (
     <div className="comic-render-body">
       <div className="render-config-col">
-        <ComicRenderSetup comfy={comfy} provider={provider} onProviderChange={onProviderChange} />
+        <ComicRenderSetup
+          comfy={comfy} connector={connector}
+          provider={provider} onProviderChange={onProviderChange}
+        />
 
         {project && (
           <div className="render-actions">
-            {provider === 'local' && (
+            {provider !== 'router' && (
               <label className="field-label render-field render-workflow-select">
                 <select
                   aria-label="出图工作流"
-                  value={comfy.selectedPath}
-                  disabled={comfy.loading}
-                  onChange={(event) => void comfy.selectWorkflow(event.target.value)}
+                  value={activeWorkflows.selectedPath}
+                  disabled={activeWorkflows.loading}
+                  onChange={(event) => void activeWorkflows.selectWorkflow(event.target.value)}
                 >
                   <option value="">请选择出图工作流</option>
                   {[...folders].map(([folder, items]) => (
@@ -99,7 +107,8 @@ export function ComicRender({
             )}
             <button
               type="button" className="btn small" disabled={canRender}
-              onClick={provider === 'router' ? onRenderPageCloud : onRenderPage}
+              onClick={provider === 'router' ? onRenderPageCloud
+                : provider === 'connector' ? onRenderPageConnector : onRenderPage}
             >
               {pageRender ? '重新生成图片' : '生成图片'}
             </button>
@@ -123,7 +132,7 @@ export function ComicRender({
                   busy={busy}
                   error=""
                   rendering={false}
-                  online={!!comfy.status}
+                  online={provider === 'connector' ? connector.online : !!comfy.status}
                   progress={null}
                   operationLabel={operationLabel}
                   onStop={onStop}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import ComicPage from './pages/ComicPage'
 import ComingSoon from './pages/ComingSoon'
+import ConnectorAdminPage from './pages/ConnectorAdminPage'
 import Home from './pages/Home'
 import ManagerPage from './pages/ManagerPage'
 import PromptStudioPage from './pages/PromptStudioPage'
@@ -10,6 +10,10 @@ export default function App() {
   const [route, setRoute] = useState<Route>(() => parsePath(window.location.pathname))
 
   useEffect(() => {
+    // Clean the legacy /comic URL up to / without a navigation.
+    if (window.location.pathname === '/comic') {
+      window.history.replaceState({}, '', '/')
+    }
     const onPopState = () => {
       setRoute(parsePath(window.location.pathname))
       window.scrollTo({ top: 0 })
@@ -20,7 +24,7 @@ export default function App() {
 
   if (route.page === 'manager') return <ManagerPage />
   if (route.page === 'studio') return <PromptStudioPage />
-  if (route.page === 'comic') return <ComicPage />
+  if (route.page === 'admin') return <ConnectorAdminPage />
   if (route.page === 'soon') return <ComingSoon id={route.id} />
   return <Home />
 }

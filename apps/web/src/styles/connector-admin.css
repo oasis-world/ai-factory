@@ -1,0 +1,28 @@
+.connector-admin { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; display: flex; flex-direction: column; gap: 16px; }
+.connector-admin-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.connector-admin-title { font-size: 20px; font-weight: 700; }
+.connector-admin-sub { color: var(--muted, #888); font-size: 13px; margin-top: 2px; }
+.connector-admin-section { display: flex; flex-direction: column; gap: 10px; }
+.connector-admin-section-title { font-size: 15px; font-weight: 700; }
+.connector-admin-card { border: 1px solid var(--border, #ddd); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.connector-admin-rowline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.connector-admin-dot { width: 9px; height: 9px; border-radius: 50%; background: #b0b0b0; flex: none; }
+.connector-admin-dot.online { background: #2fa84f; }
+.connector-admin-meta { color: var(--muted, #888); font-size: 12px; }
+.connector-admin-badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border, #ddd); }
+.connector-admin-badge.queued { color: #8a6d00; border-color: #c9a227; }
+.connector-admin-badge.running { color: #1c6fb8; border-color: #1c6fb8; }
+.connector-admin-badge.succeeded { color: #1e7e34; border-color: #2fa84f; }
+.connector-admin-badge.failed { color: #b3261e; border-color: #b3261e; }
+.connector-admin-badge.cancelled { color: #666; }
+.connector-admin-prompt { font-size: 13px; color: var(--muted, #888); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.connector-admin-error { color: #b3261e; font-size: 13px; word-break: break-word; }
+.connector-admin-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.connector-admin-progress { height: 6px; border-radius: 999px; background: var(--border, #e5e5e5); overflow: hidden; }
+.connector-admin-progress-fill { height: 100%; background: #1c6fb8; transition: width .3s ease; }
+.connector-admin-banner { border: 1px solid #c9a227; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.6; }
+.connector-admin-banner code { font-family: ui-monospace, monospace; background: rgba(127, 127, 127, .15); padding: 1px 5px; border-radius: 4px; }
+.connector-admin-empty { color: var(--muted, #888); font-size: 13px; }
+@media (hover: none), (pointer: coarse) {
+  .connector-admin .btn:hover { background: transparent; }
+}

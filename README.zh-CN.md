@@ -49,7 +49,7 @@ npm run build   # tsc + vite build
 npm run lint    # ESLint
 ```
 
-打开开发地址即可看到首页功能图。点击 **AI Factory Manager** 体验任务原型；点击 **Comic Factory** 进入我们自研的漫画工作台。卡片按进度出现：一开始只有「漫画项目」；创建项目后出现「漫画项目与故事」；点「创建第一页」后才出现「本页故事」（S1）；之后随审核进度依次出现分页分格（S2）、分镜提示词（S3）与整页出图加导出（S4）。「模型调用」改为弹窗，每张后续卡片都有模型选择按钮，默认 qwen4:35b。本地生成需保持 `ollama serve` 运行，开发服务器把 `/ollama` 代理到 `127.0.0.1:11434`，自动识别 `qwen4:35b`、`qwen3:8b`、`qwen3:14b`、`qwen3.8:latest` 等模型。云端生成切到 **OpenCode Go（Hy4 flash）**：Go API Key 只存服务端（本地开发填 `.env.local` 的 `OPENCODE_API_KEY` 走 Vite 代理；生产用 `supabase secrets set OPENCODE_API_KEY=…` 存进 Vault，由 `opencode-llm` Edge Function 转发，绝不进 `VITE_` 变量）。本地 Ollama 不可用时（如部署到 Vercel 后没有 localhost 模型服务），模型选择会自动切到云端并显示 `hy4-flash`。
+打开开发地址即可看到首页功能图。点击 **AI Factory Manager** 体验任务原型；点击 **Comic Factory** 进入我们自研的漫画工作台。卡片按进度出现：一开始只有「漫画项目」；创建项目后出现「漫画项目与故事」；点「创建第一页」后才出现「本页故事」（S1）；之后随审核进度依次出现分页分格（S2）、分镜提示词（S3）与整页出图加导出（S4）。「模型调用」改为弹窗，每张后续卡片都有模型选择按钮，默认 qwen4:35b。本地生成需保持 `ollama serve` 运行，开发服务器把 `/ollama` 代理到 `127.0.0.1:11434`，自动识别 `qwen4:35b`、`qwen3:8b`、`qwen3:14b`、`qwen3.8:latest` 等模型。部署到 Vercel 后浏览器连不到本机 ComfyUI：05 卡切到**连接器**模式，在本机运行 `npm run connector`（先在 SQL Editor 执行 `supabase/schema.sql`），连接器领取队列任务、用本地 ComfyUI 出图并上传结果；队列管理页在本地开发的 `http://localhost:5173/admin`。云端生成切到 **OpenCode Go（Hy4 flash）**：Go API Key 只存服务端（本地开发填 `.env.local` 的 `OPENCODE_API_KEY` 走 Vite 代理；生产用 `supabase secrets set OPENCODE_API_KEY=…` 存进 Vault，由 `opencode-llm` Edge Function 转发，绝不进 `VITE_` 变量）。本地 Ollama 不可用时（如部署到 Vercel 后没有 localhost 模型服务），模型选择会自动切到云端并显示 `hy4-flash`。
 
 Comic Factory S1：新建项目填「漫画名字」和「漫画故事」（两个输入框样式一致）；项目列表显示标题和一行故事大纲，点项目打开「漫画项目与故事」卡片并点「创建第一页」，才出现「本页故事」卡片。在这里用一个多行输入框写下这一页的想法，点「创建本页故事」一次生成约 240 字的一页故事（3～4 格容量，起承转合完整）。可编辑、复制、重写并通过审核；一个项目只有一段故事，不写成长篇。只有通过的正文才计入小说全文。删除需原地确认，不会误删。
 

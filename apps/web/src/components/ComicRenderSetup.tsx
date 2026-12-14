@@ -1,14 +1,26 @@
 import type { RenderProvider } from '../lib/imageProviders'
 import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
+import type { ConnectorWorkflows } from '../lib/useConnectorWorkflows'
 import { Icon } from './Icon'
 import '../styles/comic-render.css'
 
-/** 05 card setup: narrow provider switch; local-only connection row. */
-export function ComicRenderSetup({ comfy, provider, onProviderChange }: {
+interface Props {
   comfy: ComfyWorkflows
+  connector: ConnectorWorkflows
   provider: RenderProvider
   onProviderChange: (next: RenderProvider) => void
-}) {
+}
+
+/** 05 card setup: narrow provider switch; per-mode connection row. */
+export function ComicRenderSetup({ comfy, connector, provider, onProviderChange }: Props) {
+  const refresh = provider === 'connector' ? connector.refresh : comfy.refresh
+  const loading = provider === 'connector' ? connector.loading : comfy.loading
+  const online = provider === 'connector' ? connector.online : !!comfy.status
+  const statusText = provider === 'connector'
+    ? (connector.online ? '连接器在线' : '连接器离线')
+    : (comfy.status ? 'ComfyUI 已连接' : 'ComfyUI 未连接')
+  const error = provider === 'connector' ? connector.error : (comfy.error || '')
+
   return (
     <div className="render-setup">
       <div className="render-provider-switch">
@@ -21,6 +33,13 @@ export function ComicRenderSetup({ comfy, provider, onProviderChange }: {
         </button>
         <button
           type="button"
+          className={provider === 'connector' ? 'is-active' : ''}
+          onClick={() => onProviderChange('connector')}
+        >
+          连接器
+        </button>
+        <button
+          type="button"
           className={provider === 'router' ? 'is-active' : ''}
           onClick={() => onProviderChange('router')}
         >
@@ -28,23 +47,28 @@ export function ComicRenderSetup({ comfy, provider, onProviderChange }: {
         </button>
       </div>
 
-      {provider === 'local' && (
+      {provider !== 'router' && (
         <>
           <div className="render-status">
-            <span className={`render-dot${comfy.status ? ' online' : ''}`} />
-            <strong>ComfyUI {comfy.status ? '已连接' : '未连接'}</strong>
+            <span className={`render-dot${online ? ' online' : ''}`} />
+            <strong>{statusText}</strong>
             <button
               type="button"
-              className={`btn small ghost render-refresh-btn${comfy.loading ? ' is-loading' : ''}`}
-              disabled={comfy.loading}
+              className={`btn small ghost render-refresh-btn${loading ? ' is-loading' : ''}`}
+              disabled={loading}
               aria-label="刷新连接"
               title="刷新连接"
-              onClick={() => void comfy.refresh()}
+              onClick={() => void refresh()}
             >
               <Icon name="refresh" size={12} />
             </button>
           </div>
-          {comfy.error && <p className="comic-error-inline">{comfy.error}</p>}
+          {error && <p className="comic-error-inline">{error}</p>}
+          {provider === 'connector' && !connector.online && !error && (
+            <p className="comic-error-inline">
+              未检测到本地连接器：在本机运行 npm run connector 后点刷新。任务会排队，连接器上线即执行。
+            </p>
+          )}
         </>
       )}
     </div>
