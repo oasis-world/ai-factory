@@ -1,4 +1,3 @@
-import type { AnonymousIdentity } from '../lib/anonymousIdentity'
 import {
   FILLIN_ADOPT_THRESHOLD, type CommunityFillin,
 } from '../lib/comicFillins'
@@ -17,7 +16,6 @@ interface ChapterProps {
   fillinsError: string
   published: boolean
   ai: FillinAi | null
-  identity: AnonymousIdentity | null
   previousStory?: string
   editing: boolean
   onStartEdit: () => void
@@ -30,7 +28,7 @@ interface ChapterProps {
 
 /** One novel chapter = one comic page: official story, community fill-ins, or a blank. */
 export function NovelChapter({
-  comic, page, draft, fillins, fillinsError, published, ai, identity, previousStory, editing,
+  comic, page, draft, fillins, fillinsError, published, ai, previousStory, editing,
   onStartEdit, onCancelEdit, onSave, onVote, onDelete, onClearDraft,
 }: ChapterProps) {
   const hasThumb = Boolean(page.url || page.image || page.legacy)
@@ -38,21 +36,6 @@ export function NovelChapter({
 
   return (
     <section className="novel-chapter" aria-label={`第 ${page.index} 页`}>
-      <header className="novel-chapter-head">
-        <h3>第 {page.index} 页</h3>
-        {page.story ? (
-          <span className={`novel-badge${page.storySource === 'community' ? ' is-draft' : ''}`}>
-            {page.storySource === 'community' ? '社区补写已入选' : '本页故事'}
-          </span>
-        ) : draft ? (
-          <span className="novel-badge is-draft">社区补写 · 本地草稿</span>
-        ) : fillins.some((fillin) => fillin.status === 'pending') ? (
-          <span className="novel-badge is-draft">社区征集中</span>
-        ) : (
-          <span className="novel-badge is-gap">故事留白</span>
-        )}
-      </header>
-
       <div className="novel-chapter-grid">
         <div className="novel-chapter-media">
           <div className={`novel-thumb${hasThumb ? '' : ' is-empty'}`}>
@@ -106,21 +89,13 @@ export function NovelChapter({
 
           {!page.story && !draft && !editing && (
             <div className="novel-gap">
-              <strong>
-                {fillins.length
-                  ? '这一页还没有正式故事，正在征集社区补写。'
-                  : '这一页没有故事，章节先留白。'}
-              </strong>
-              <p>
-                {fillins.length
-                  ? `已有 ${fillins.length} 篇投稿，最先得到 ${FILLIN_ADOPT_THRESHOLD} 个点赞的将成为本页正式故事。你也可以写下自己的版本。`
-                  : `作者跳过了本页故事，只留下了这一页的画面。来补写这一页的故事，得到 ${FILLIN_ADOPT_THRESHOLD} 个点赞即可入选为正式故事。`}
-              </p>
+              <strong>这一页还没有故事，你来写故事发布到社区，有机会入选。</strong>
               {fillinsError && published && (
                 <p className="novel-gap-error">社区投稿暂时无法加载：{fillinsError}</p>
               )}
-              <button type="button" className="btn small" onClick={onStartEdit}>
-                {fillins.length ? '我来投稿' : '补写这一页'}
+              <button type="button" className="novel-write-btn" onClick={onStartEdit}>
+                <Icon name="spark" size={14} />
+                写故事
               </button>
             </div>
           )}
@@ -130,7 +105,6 @@ export function NovelChapter({
               comic={comic}
               page={page}
               ai={ai}
-              identity={identity}
               published={published}
               previousStory={previousStory}
               initialText={draft ?? ''}

@@ -76,12 +76,7 @@ export default function Home() {
     return () => { cancelled = true }
   }, [])
   // Own comic → its project continues; someone else's → contribution workspace.
-  const { focusRequest, startPageFor: jumpToNewPage } =
-    usePlazaNewPage(comic, currentAuthor, setCurrentAuthor)
-  const startPageFor = useCallback(async (target: PlazaComic) => {
-    await jumpToNewPage(target)
-    setTab('create')
-  }, [jumpToNewPage])
+  const { focusRequest } = usePlazaNewPage(comic, currentAuthor, setCurrentAuthor)
   const activeComic = reading ? comics.find((item) => item.id === reading.comicId) : undefined
   const novelComic = novelComicId ? comics.find((item) => item.id === novelComicId) : undefined
   // 补写生成/初审共用创作台当前选择的模型（本地 Ollama 或云端 Gemma）。
@@ -134,11 +129,7 @@ export default function Home() {
         <PlazaShelf
           comics={comics}
           progress={progress}
-          currentAuthor={currentAuthor}
           onOpen={openComic}
-          onOpenNovel={(target) => setNovelComicId(target.id)}
-          onCreatePage={(target) => { void startPageFor(target) }}
-          onProgress={mark}
           onCreate={() => setTab('create')}
         />
       ) : (
@@ -161,7 +152,9 @@ export default function Home() {
           comic={activeComic}
           startPageId={reading?.pageId}
           origin={reading?.origin}
+          paused={Boolean(novelComic)}
           onProgress={(pageId) => mark(activeComic.id, pageId)}
+          onOpenNovel={(target) => setNovelComicId(target.id)}
           onClose={() => setReading(null)}
         />
       )}

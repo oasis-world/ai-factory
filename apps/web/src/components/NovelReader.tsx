@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { identityFor, type AnonymousIdentity } from '../lib/anonymousIdentity'
-import { cloudComicErrorMessage, ensureCloudUserId } from '../lib/cloudComic'
+import { cloudComicErrorMessage } from '../lib/cloudComic'
 import {
-  deleteFillin, FILLIN_ADOPT_THRESHOLD, listFillins, setFillinVote, submitFillin,
+  deleteFillin, listFillins, setFillinVote, submitFillin,
   type CommunityFillin,
 } from '../lib/comicFillins'
 import type { PlazaComic, PlazaPage } from '../lib/comicPlaza'
@@ -11,9 +10,9 @@ import type { FillinAi } from '../lib/novelFillinAi'
 import {
   loadNovelDrafts, novelDraftKey, saveNovelDraft, type NovelDrafts,
 } from '../lib/novelDrafts'
+import { Icon } from './Icon'
 import { NovelCelebration, type Celebration } from './NovelCelebration'
 import { NovelChapter } from './NovelChapter'
-import { UserAvatar } from './UserAvatar'
 import '../styles/comic-novel.css'
 
 interface Props {
@@ -35,7 +34,6 @@ export function NovelReader({ comic, ai, onClose }: Props) {
   const [fillins, setFillins] = useState<CommunityFillin[]>([])
   const [fillinsError, setFillinsError] = useState('')
   const [celebration, setCelebration] = useState<Celebration | null>(null)
-  const [identity, setIdentity] = useState<AnonymousIdentity | null>(null)
   // A cloud copy exists once any page carries a public URL; only then can
   // submissions be posted to the community tables.
   const published = comic.pages.some((page) => Boolean(page.url))
@@ -51,17 +49,6 @@ export function NovelReader({ comic, ai, onClose }: Props) {
       setFillinsError(cloudComicErrorMessage(cause))
     }
   }, [published, fetchFillins])
-
-  // Every visitor gets an anonymous cloud identity on first community action;
-  // resolving it here puts their nickname/avatar in the reader header.
-  useEffect(() => {
-    if (!published) return
-    let cancelled = false
-    void ensureCloudUserId()
-      .then((uid) => { if (!cancelled) setIdentity(identityFor(uid)) })
-      .catch(() => { /* 身份解析失败不影响阅读，投稿时仍会再试 */ })
-    return () => { cancelled = true }
-  }, [published])
 
   useEffect(() => {
     if (!published) return
@@ -147,8 +134,6 @@ export function NovelReader({ comic, ai, onClose }: Props) {
     }
   }, [refreshFillins])
 
-  const storyPages = comic.pages.filter((page) => page.story).length
-
   return createPortal(
     <div
       ref={overlayRef}
@@ -161,25 +146,15 @@ export function NovelReader({ comic, ai, onClose }: Props) {
     >
       <div className="novel-card">
         <header className="novel-bar">
-          <button type="button" className="novel-back" onClick={onClose}>‹ 返回</button>
           <div className="novel-title">
-            <strong>《{comic.title}》</strong>
-            <span>小说 · 共 {comic.pages.length} 页，有故事 {storyPages} 页，留白 {comic.pages.length - storyPages} 页</span>
+            <strong>{comic.title}</strong>
           </div>
-          {identity && (
-            <span className="novel-identity" title="你的匿名身份">
-              <UserAvatar uid={identity.uid} nickname={identity.nickname} size={22} />
-              {identity.nickname}
-            </span>
-          )}
+          <button type="button" className="novel-close" onClick={onClose} aria-label="关闭小说">
+            <Icon name="close" size={16} />
+          </button>
         </header>
 
         <div className="novel-scroll">
-          <p className="novel-intro">
-            这部小说由每一页通过的「本页故事」拼成；空缺的章节是作者留下的白，
-            等社区玩家来补写——点开任意留白章节就能写下你的版本，
-            得到 {FILLIN_ADOPT_THRESHOLD} 个点赞即成为本页正式故事。
-          </p>
           {comic.pages.map((page, index) => (
             <NovelChapter
               key={page.id}
@@ -190,7 +165,6 @@ export function NovelReader({ comic, ai, onClose }: Props) {
               fillinsError={fillinsError}
               published={published}
               ai={ai}
-              identity={identity}
               previousStory={index > 0 ? comic.pages[index - 1]?.story : undefined}
               editing={editingKey === novelDraftKey(comic.id, page.index)}
               onStartEdit={() => setEditingKey(novelDraftKey(comic.id, page.index))}

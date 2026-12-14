@@ -14,6 +14,7 @@ export function usePlazaReaderInput(
   total: number,
   onClose: () => void,
   wake: () => void,
+  paused = false,
 ) {
   const wheelDelta = useRef(0)
   const wheelAt = useRef(0)
@@ -22,6 +23,7 @@ export function usePlazaReaderInput(
     const overlay = overlayRef.current
     if (!overlay) return
     const onWheel = (event: WheelEvent) => {
+      if (paused) return
       wake()
       event.preventDefault()
       const now = Date.now()
@@ -34,10 +36,11 @@ export function usePlazaReaderInput(
     }
     overlay.addEventListener('wheel', onWheel, { passive: false })
     return () => overlay.removeEventListener('wheel', onWheel)
-  }, [go, wake, overlayRef])
+  }, [go, wake, overlayRef, paused])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (paused) return
       wake()
       if (event.key === 'Escape') { onClose(); return }
       const onControl = (event.target as HTMLElement | null)
@@ -55,5 +58,5 @@ export function usePlazaReaderInput(
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, jumpTo, total, onClose, wake])
+  }, [go, jumpTo, total, onClose, wake, paused])
 }

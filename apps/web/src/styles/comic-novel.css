@@ -1,57 +1,65 @@
-/* 小说视图：纸面阅读感，每页已通过的故事拼成一章，留白章节醒目空出。 */
+/* 小说弹窗：深色主题，浮在沉浸漫画阅读器之上；四周留白，点击即关闭。 */
 .novel-overlay {
   position: fixed; inset: 0; z-index: 210;
   display: grid; place-items: center;
-  padding: 24px 16px;
+  padding: 60px 48px;
   overflow: hidden;
-  background: rgba(24, 20, 12, 0.55);
+  background: rgba(3, 7, 5, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   outline: none;
+  animation: novel-veil-in 0.22s ease both;
 }
+@keyframes novel-veil-in { from { opacity: 0; } to { opacity: 1; } }
+
 .novel-card {
   display: flex; flex-direction: column;
-  width: min(1080px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
+  width: min(960px, calc(100vw - 96px));
+  max-height: calc(100vh - 120px);
+  max-height: calc(100dvh - 120px);
   overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 18px;
-  background: #fdfaf2;
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.4);
+  background: #141a18;
+  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.6);
+  animation: novel-card-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes novel-card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
 }
 .novel-bar {
   flex-shrink: 0;
   display: flex; align-items: center; gap: 14px;
   min-height: 54px; padding: 10px 16px;
-  border-bottom: 1px solid #ece2c8;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
-.novel-back {
-  border: 1px solid #e3d5ae; border-radius: 999px;
-  padding: 6px 12px; background: #fff;
-  color: #6b4e12; font-size: 12px; font-weight: 700; cursor: pointer;
+.novel-close {
+  flex-shrink: 0;
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08); color: #fff;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
 }
-.novel-title { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.novel-title strong { font-size: 15px; color: #3a2d10; }
-.novel-title span { font-size: 11px; color: #9a8552; }
+.novel-close:hover { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.4); }
+.novel-title { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.novel-title strong { font-size: 15px; color: #f3f5f4; }
 .novel-scroll {
   overflow-y: auto;
   padding: 22px 32px 36px;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 }
-.novel-intro {
-  margin: 0 0 26px; padding: 12px 14px;
-  border-radius: 12px; background: #f7efda;
-  font-size: 12px; line-height: 1.8; color: #8a6d2f;
-}
 .novel-chapter { margin-bottom: 34px; }
-.novel-chapter-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
-.novel-chapter-head h3 { margin: 0; font-size: 15px; color: #3a2d10; }
 .novel-badge {
   padding: 2px 9px; border-radius: 999px;
-  background: #eef4ef; color: #33604d;
+  background: rgba(111, 214, 196, 0.16); color: #6fd6c4;
   font-size: 10px; font-weight: 700;
 }
-.novel-badge.is-draft { background: #fff0d6; color: #92580a; }
-.novel-badge.is-gap { background: #ffe9e4; color: #b4443c; }
+.novel-badge.is-draft { background: rgba(240, 184, 102, 0.16); color: #f0b866; }
+.novel-badge.is-gap { background: rgba(255, 154, 177, 0.16); color: #ff9ab1; }
 /* Per chapter: page image on the left, its story on the right. */
 .novel-chapter-grid {
   display: grid;
@@ -64,66 +72,88 @@
 .novel-thumb {
   width: 100%; aspect-ratio: 1;
   border-radius: 12px; overflow: hidden;
-  border: 1px solid #ece2c8; background: #fff;
-  box-shadow: 0 10px 28px rgba(58, 45, 16, 0.12);
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
 }
 .novel-thumb .comic-page-image { object-fit: cover; }
 .novel-thumb.is-empty {
   display: grid; place-items: center;
-  border-style: dashed; background: #f6efdb;
-  color: #9a8552; font-size: 12px;
+  border-style: dashed; background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.5); font-size: 12px;
 }
 .novel-body {
   font-family: Georgia, 'Songti SC', 'STSong', serif;
-  font-size: 15px; line-height: 2; color: #33302a;
+  font-size: 15px; line-height: 2; color: #e8ece9;
 }
 .novel-body p { margin: 0 0 1em; text-indent: 2em; }
 .novel-gap {
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
   margin-top: 20px;
   padding: 16px;
-  border: 2px dashed #e0a49c; border-radius: 14px;
-  background: #fff6f1;
+  border: 2px dashed rgba(255, 154, 177, 0.5); border-radius: 14px;
+  background: rgba(255, 154, 177, 0.08);
 }
-.novel-gap strong { font-size: 14px; color: #a33e37; }
-.novel-gap p { margin: 0; font-size: 13px; line-height: 1.8; color: #8a5a52; }
+.novel-gap strong { font-size: 14px; color: #ff9ab1; }
+.novel-gap p { margin: 0; font-size: 13px; line-height: 1.8; color: rgba(255, 255, 255, 0.65); }
 .novel-draft-actions, .novel-editor-actions { display: flex; gap: 8px; margin-top: 10px; }
 .novel-editor { display: flex; flex-direction: column; gap: 8px; }
-.novel-editor-label { font-size: 13px; font-weight: 700; color: #6b4e12; }
 .novel-editor textarea {
   width: 100%; padding: 10px 12px;
   min-height: 132px; max-height: 280px; overflow-y: auto;
-  border: 1px solid #e3d5ae; border-radius: 10px;
-  background: #fff; color: #33302a;
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06); color: #f3f5f4;
   font-size: 14px; line-height: 1.8; resize: vertical;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 }
-.novel-editor textarea:focus { outline: none; border-color: #b45309; }
-.novel-editor-note { margin: 0; font-size: 11px; color: #9a8552; }
+.novel-editor textarea:focus { outline: none; border-color: #f0b866; }
 .novel-editor-error {
   margin: 0; padding: 9px 11px;
-  border: 1px solid #e6b5b1; border-radius: 10px;
-  background: #fff8f7; color: #a33e37;
+  border: 1px solid rgba(255, 154, 177, 0.4); border-radius: 10px;
+  background: rgba(255, 154, 177, 0.1); color: #ff9ab1;
   font-size: 12px; line-height: 1.6;
 }
-.novel-gap-error { color: #a33e37 !important; font-size: 12px !important; }
+.novel-gap-error { color: #ff9ab1 !important; font-size: 12px !important; }
+
+/* 留白章节的「写故事」入口：暗色弹窗里的暖色强调按钮。 */
+.novel-write-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px;
+  background: #5865f2;
+  color: #fff;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.02em;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.novel-write-btn:hover:not(:disabled) {
+  background: #4752c4;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.novel-write-btn:active { background: #3c45a5; }
+.novel-write-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+/* 留白区块里的写故事按钮需要更大的上方留白；编辑器里的提交按钮不需要。 */
+.novel-gap .novel-write-btn { margin-top: 10px; }
+.novel-editor-actions .novel-cancel-btn { margin-left: auto; }
+/* 编辑器里的提交按钮与取消按钮保持相同的圆角。 */
+.novel-editor-actions .novel-write-btn { border-radius: 8px; }
 
 /* Community fill-ins: quiet resting cards (author + status + a few lines);
    date, vote progress and actions reveal on hover / keyboard focus. */
 .novel-fillins { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
-.novel-fillins h4 { margin: 0; font-size: 13px; color: #6b4e12; }
+.novel-fillins h4 { margin: 0; font-size: 13px; color: #f0b866; }
 .novel-fillin {
   padding: 14px 16px;
-  border: 1px solid #eadfc2; border-radius: 16px;
-  background: linear-gradient(180deg, #fffdf6, #fdf8ec);
+  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.novel-fillin.is-adopted { border-color: #bcd9c9; background: linear-gradient(180deg, #f4faf5, #edf6ef); }
+.novel-fillin.is-adopted {
+  border-color: rgba(111, 214, 196, 0.35); background: rgba(111, 214, 196, 0.08);
+}
 .novel-fillin.is-closed { opacity: 0.72; }
 .novel-fillin:hover, .novel-fillin:focus-within {
-  border-color: #d9bd7a;
-  box-shadow: 0 10px 26px rgba(58, 45, 16, 0.10);
+  border-color: rgba(240, 184, 102, 0.5);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
 }
 .novel-fillin-head {
   display: flex; align-items: center; gap: 8px;
@@ -133,7 +163,7 @@
 /* Resting card: just a few lines of the post, in a book serif. */
 .novel-fillin-text {
   font-family: Georgia, 'Songti SC', 'STSong', serif;
-  font-size: 14px; line-height: 1.95; letter-spacing: 0.02em; color: #3d372c;
+  font-size: 14px; line-height: 1.95; letter-spacing: 0.02em; color: #e8ece9;
 }
 .novel-fillin-text.is-collapsed {
   -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent);
@@ -154,21 +184,39 @@
   max-height: 180px; opacity: 1; margin-top: 12px;
   transition-delay: 0s;
 }
-.novel-badge.is-pending { background: #fff0d6; color: #92580a; }
-.novel-badge.is-adopted { background: #eef4ef; color: #33604d; }
-.novel-badge.is-closed { background: #f0ece2; color: #8a8578; }
+.novel-badge.is-pending { background: rgba(240, 184, 102, 0.16); color: #f0b866; }
+.novel-badge.is-adopted { background: rgba(111, 214, 196, 0.16); color: #6fd6c4; }
+.novel-badge.is-closed { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.6); }
 .novel-fill-progress {
   height: 5px;
-  border-radius: 999px; background: #f1e7cd; overflow: hidden;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden;
 }
 .novel-fill-progress > span {
   display: block; height: 100%;
-  background: linear-gradient(90deg, #d97706, #b45309);
+  background: linear-gradient(90deg, #f0b866, #b45309);
 }
 .novel-fillin.is-adopted .novel-fill-progress > span { background: #5b8a72; }
 .novel-fillin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-.novel-fillin-hint { font-size: 11px; color: #9a8552; }
-.novel-fillin-error { margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: #a33e37; }
+.novel-fillin-hint { font-size: 11px; color: rgba(255, 255, 255, 0.5); }
+.novel-fillin-error { margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: #ff9ab1; }
+
+/* 暗色弹窗里，沿用全局亮色主题的控件也要跟着换色。 */
+.novel-card .btn.ghost { color: #f3f5f4; border-color: rgba(255, 255, 255, 0.24); }
+.novel-card .btn.ghost:hover { background: rgba(255, 255, 255, 0.1); }
+.novel-card .novel-fillin-author { color: #f0b866; }
+.novel-card .novel-fillin-date { color: rgba(255, 255, 255, 0.5); }
+.novel-card .novel-fillin-actions .novel-delete-btn {
+  color: #ff9ab1; border-color: rgba(255, 154, 177, 0.4);
+}
+.novel-card .novel-fillin-actions .novel-delete-btn:hover:not(:disabled) {
+  background: rgba(255, 154, 177, 0.12);
+}
+.novel-card .novel-adopted-banner {
+  border-color: rgba(111, 214, 196, 0.35);
+  background: rgba(111, 214, 196, 0.1);
+}
+.novel-card .novel-adopted-banner strong { color: #a8e6d7; }
+.novel-card .novel-adopted-banner span { color: rgba(168, 230, 215, 0.75); }
 
 @media (max-width: 760px) {
   .novel-chapter-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -177,13 +225,17 @@
 }
 
 @media (max-width: 560px) {
-  .novel-overlay { padding: 12px 8px; }
-  .novel-card { width: calc(100vw - 16px); }
+  .novel-overlay { padding: 24px 8px; }
+  .novel-card { width: calc(100vw - 16px); max-height: calc(100dvh - 48px); }
   .novel-scroll { padding: 18px 18px 28px; }
 }
 @media (hover: none), (pointer: coarse) {
-  .novel-back:hover { background: #fff; }
   /* Touch has no hover: keep the fill-in controls visible. */
   .novel-fillin-reveal { max-height: none; opacity: 1; margin-top: 12px; overflow: visible; }
   .novel-fillin:hover { box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .novel-overlay, .novel-card { animation: none; }
+  .novel-fillin-reveal { transition: none; }
+  .novel-write-btn { transition: none; }
 }

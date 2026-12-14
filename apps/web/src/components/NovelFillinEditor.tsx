@@ -1,18 +1,14 @@
 import { useState } from 'react'
-import type { AnonymousIdentity } from '../lib/anonymousIdentity'
-import { FILLIN_ADOPT_THRESHOLD } from '../lib/comicFillins'
 import type { PlazaComic, PlazaPage } from '../lib/comicPlaza'
 import {
   fillinCharCount, generateFillinStory, MIN_FILLIN_CHARS, reviewFillin,
   type FillinAi,
 } from '../lib/novelFillinAi'
-import { UserAvatar } from './UserAvatar'
 
 interface Props {
   comic: PlazaComic
   page: PlazaPage
   ai: FillinAi | null
-  identity: AnonymousIdentity | null
   published: boolean
   previousStory?: string
   initialText: string
@@ -22,7 +18,7 @@ interface Props {
 
 /** 写补写：可让模型看着画面生成，也可自己写；提交社区前过字数与模型两道关。 */
 export function NovelFillinEditor({
-  comic, page, ai, identity, published, previousStory, initialText, onSave, onCancel,
+  comic, page, ai, published, previousStory, initialText, onSave, onCancel,
 }: Props) {
   const [text, setText] = useState(initialText)
   const [submitting, setSubmitting] = useState(false)
@@ -57,7 +53,7 @@ export function NovelFillinEditor({
     setError('')
     // 第一道关（硬性）：太短的稿子不进入模型审核，直接提示补齐。
     if (published && chars < MIN_FILLIN_CHARS) {
-      setError(`补写太短了：至少写满 ${MIN_FILLIN_CHARS} 字再投稿（当前 ${chars} 字）。先按画面把这一页讲完整，或点「AI 帮我写」。`)
+      setError(`至少写满 ${MIN_FILLIN_CHARS} 字再投稿（当前 ${chars} 字），或点「AI 帮我写」。`)
       return
     }
     setSubmitting(true)
@@ -84,27 +80,14 @@ export function NovelFillinEditor({
 
   return (
     <form className="novel-editor" onSubmit={(event) => void submit(event)}>
-      <label className="novel-editor-label" htmlFor={`novel-draft-${page.index}`}>
-        补写第 {page.index} 页的故事
-      </label>
       <textarea
         id={`novel-draft-${page.index}`}
         rows={6}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="看画面猜故事：谁、在哪里、遇到什么、结果如何…"
+        placeholder="故事内容"
         autoFocus
       />
-      <p className="novel-editor-note">
-        {published ? (
-          <>
-            以 <UserAvatar uid={identity?.uid ?? ''} nickname={identity?.nickname ?? '匿名玩家'} size={16} />{' '}
-            {identity?.nickname ?? '匿名玩家'} 投稿，提交后所有玩家可见，并由模型先做第一层审核；
-            得到 {FILLIN_ADOPT_THRESHOLD} 个点赞即正式入选为本页故事。
-          </>
-        ) : '本地草稿：只保存在这台设备；该漫画发布到云端广场后即可提交社区补写。'}
-        {' '}当前 {chars} 字{published && chars < MIN_FILLIN_CHARS ? `（至少 ${MIN_FILLIN_CHARS} 字）` : ''}。
-      </p>
       {error && <p className="novel-editor-error">{error}</p>}
       <div className="novel-editor-actions">
         <button
@@ -115,10 +98,10 @@ export function NovelFillinEditor({
         >
           {generating ? '生成中…' : 'AI 帮我写'}
         </button>
-        <button type="submit" className="btn small" disabled={!text.trim() || submitting || generating}>
+        <button type="submit" className="novel-write-btn" disabled={!text.trim() || submitting || generating}>
           {reviewing ? 'AI 审核中…' : submitting ? '提交中…' : published ? '提交到社区' : '保存草稿'}
         </button>
-        <button type="button" className="btn small ghost" onClick={onCancel}>取消</button>
+        <button type="button" className="btn small ghost novel-cancel-btn" onClick={onCancel}>取消</button>
       </div>
     </form>
   )

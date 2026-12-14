@@ -9,6 +9,7 @@ import { usePlazaReaderInput } from '../lib/usePlazaReaderInput'
 import { useReaderChrome } from '../lib/useReaderChrome'
 import type { CardOrigin } from './PlazaShelf'
 import { PlazaPageImage } from './PlazaPageImage'
+import { ReaderSideActions } from './ReaderSideActions'
 import '../styles/comic-reader.css'
 
 interface Props {
@@ -17,7 +18,10 @@ interface Props {
   startPageId?: string
   /** Rect of the clicked shelf card, so the reader slides out of it. */
   origin?: CardOrigin
+  /** A modal (e.g. the novel) is on top: ignore reader-wide input while it is open. */
+  paused?: boolean
   onProgress: (pageId: string) => void
+  onOpenNovel: (comic: PlazaComic) => void
   onClose: () => void
 }
 
@@ -29,7 +33,7 @@ const FADE_MS = 1800
  * else is hidden, and the page is always shown whole. Turning a page crossfades
  * the old one out and the new one in.
  */
-export function ComicReader({ comic, startPageId, origin, onProgress, onClose }: Props) {
+export function ComicReader({ comic, startPageId, origin, paused = false, onProgress, onOpenNovel, onClose }: Props) {
   const pages = comic.pages
   const total = pages.length
   const [index, setIndex] = useState(() => {
@@ -100,7 +104,7 @@ export function ComicReader({ comic, startPageId, origin, onProgress, onClose }:
     }
   }, [])
 
-  usePlazaReaderInput(overlayRef, go, jumpTo, total, onClose, wake)
+  usePlazaReaderInput(overlayRef, go, jumpTo, total, onClose, wake, paused)
 
   // Warm the neighbours so a page turn feels instant.
   useEffect(() => {
@@ -187,6 +191,8 @@ export function ComicReader({ comic, startPageId, origin, onProgress, onClose }:
           </button>
         </footer>
       </div>
+
+      <ReaderSideActions comic={comic} onOpenNovel={onOpenNovel} wake={wake} />
     </div>,
     document.body,
   )
