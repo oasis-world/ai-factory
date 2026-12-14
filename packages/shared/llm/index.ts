@@ -61,7 +61,7 @@ export interface LLMResult {
 }
 
 /**
- * Minimal text-generation contract. Local Ollama, Google Gemini and any other
+ * Minimal text-generation contract. Local Ollama, OpenCode Go and any other
  * OpenAI-compatible endpoint implement this the same way.
  */
 export interface LLMProvider {

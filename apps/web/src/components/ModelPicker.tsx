@@ -12,7 +12,7 @@ export function ModelPickerProvider({
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   const label = s1.providerKind === 'cloud'
-    ? (s1.cloud.model || 'Gemma 4')
+    ? (s1.cloud.model || 'Hy4 flash')
     : (s1.localModel || 'qwen4:35b')
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function ModelPickerProvider({
             <div className="preview-head">
               <div>
                 <h2 className="panel-title">模型调用</h2>
-                <p className="panel-hint">本地 Ollama / 云端 Gemma 4 · 当前 {label}</p>
+                <p className="panel-hint">本地 Ollama / 云端 OpenCode · 当前 {label}</p>
               </div>
               <button type="button" className="btn small ghost" onClick={close}>关闭</button>
             </div>
@@ -50,6 +50,8 @@ export function ModelPickerProvider({
               error={s1.providerError}
               cloud={s1.cloud}
               onCloudChange={s1.setCloud}
+              serverCloud={s1.serverCloud}
+              autoSwitched={s1.autoSwitched}
             />
             <div className="model-modal-footer">
               <button type="button" className="btn" onClick={close}>完成</button>

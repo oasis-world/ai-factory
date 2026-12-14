@@ -26,7 +26,7 @@ flowchart TD
 ## 平台由哪些部分组成
 
 - 🧠 **AI Factory Manager** —— Codex / Claude Code / 本地 Agent：理解任务、拆解任务、分配生产线、检查结果。当前优先开发这个模块。
-- ✍️ **Prompt Engine（隐藏的内部服务）** —— 首页已隐藏 Prompt Studio 卡片。Engine 为 Comic Factory S1（单页中文故事）以及未来的游戏/视频产线提供统一的 LLM 调用能力，本地 Ollama 与云端 Gemma 4 共用同一套 Provider 契约。
+- ✍️ **Prompt Engine（隐藏的内部服务）** —— 首页已隐藏 Prompt Studio 卡片。Engine 为 Comic Factory S1（单页中文故事）以及未来的游戏/视频产线提供统一的 LLM 调用能力，本地 Ollama 与云端 OpenCode Go（Hy4 flash）共用同一套 Provider 契约。
 - 🎮 **Game Factory** —— SpriteKiln：游戏角色 sprite、图块、UI 与动画帧。
 - 🎬 **Video Factory** —— FlixML / Spool：短剧、广告与宣传视频。
 - 📚 **Comic Factory** —— 我们**完全自研**的流水线，不拿第三方 GPL 代码。一次流水线只做一页漫画：标题与这一页的想法 → 约 240 字的一页故事（S1，原「故事大纲+正文」两卡已合并）→ 本页分格 → 分镜提示词 → ComfyUI 整页出图 → 导出 PDF / CBZ / PNG。S4 只读取你在 ComfyUI 中保存好的文生图工作流（点「刷新连接」即可加载），把版式与每格已通过的提示词拼成一个整页提示词，直接提交，不做改写、不注入 LoRA。暂不支持对白生成（无气泡台词阶段）。**导出已并入 S4 卡片，不再有单独的 S5 卡片**，直接在浏览器导出 PDF / CBZ / PNG。
@@ -49,7 +49,7 @@ npm run build   # tsc + vite build
 npm run lint    # ESLint
 ```
 
-打开开发地址即可看到首页功能图。点击 **AI Factory Manager** 体验任务原型；点击 **Comic Factory** 进入我们自研的漫画工作台。卡片按进度出现：一开始只有「漫画项目」；创建项目后出现「漫画项目与故事」；点「创建第一页」后才出现「本页故事」（S1）；之后随审核进度依次出现分页分格（S2）、分镜提示词（S3）与整页出图加导出（S4）。「模型调用」改为弹窗，每张后续卡片都有模型选择按钮，默认 qwen4:35b。本地生成需保持 `ollama serve` 运行，开发服务器把 `/ollama` 代理到 `127.0.0.1:11434`，自动识别 `qwen4:35b`、`qwen3:8b`、`qwen3:14b`、`qwen3.8:latest` 等模型。云端生成切到 **Gemma 4** 并填 Gemini API Key（自托管原型存在本地，上线必须移到服务端）。
+打开开发地址即可看到首页功能图。点击 **AI Factory Manager** 体验任务原型；点击 **Comic Factory** 进入我们自研的漫画工作台。卡片按进度出现：一开始只有「漫画项目」；创建项目后出现「漫画项目与故事」；点「创建第一页」后才出现「本页故事」（S1）；之后随审核进度依次出现分页分格（S2）、分镜提示词（S3）与整页出图加导出（S4）。「模型调用」改为弹窗，每张后续卡片都有模型选择按钮，默认 qwen4:35b。本地生成需保持 `ollama serve` 运行，开发服务器把 `/ollama` 代理到 `127.0.0.1:11434`，自动识别 `qwen4:35b`、`qwen3:8b`、`qwen3:14b`、`qwen3.8:latest` 等模型。云端生成切到 **OpenCode Go（Hy4 flash）**：Go API Key 只存服务端（本地开发填 `.env.local` 的 `OPENCODE_API_KEY` 走 Vite 代理；生产用 `supabase secrets set OPENCODE_API_KEY=…` 存进 Vault，由 `opencode-llm` Edge Function 转发，绝不进 `VITE_` 变量）。本地 Ollama 不可用时（如部署到 Vercel 后没有 localhost 模型服务），模型选择会自动切到云端并显示 `hy4-flash`。
 
 Comic Factory S1：新建项目填「漫画名字」和「漫画故事」（两个输入框样式一致）；项目列表显示标题和一行故事大纲，点项目打开「漫画项目与故事」卡片并点「创建第一页」，才出现「本页故事」卡片。在这里用一个多行输入框写下这一页的想法，点「创建本页故事」一次生成约 240 字的一页故事（3～4 格容量，起承转合完整）。可编辑、复制、重写并通过审核；一个项目只有一段故事，不写成长篇。只有通过的正文才计入小说全文。删除需原地确认，不会误删。
 
@@ -59,7 +59,7 @@ Comic Factory S3：以 S2 已通过的页面为输入，把每格的画面提示
 
 Comic Factory S4：把 S2 版式与每格已通过的提示词拼成一个整页提示词（触发词只出现一次、逐格场景按阅读顺序、明确格数与排列），通过该风格对应的 ComfyUI 工作流一次生成一张正方形整页漫画；审核通过后在同一张卡片里导出 PDF / CBZ / PNG。05 卡内部为一块平铺内容（无编号分区、无展开/折叠）：ComfyUI 连接状态与工作流选择只在本地模式出现，选云端时隐藏，导出并入出图同一区块。旧页面（本次改动前的逐格图片）仍会回退到 Canvas 合成导出。
 
-页面提供想法/故事一键复制、按历史调用（首次用模型经验值）估算耗时的进度条，以及「查看调用日志」按钮（记录时间、模型、耗时、token）。想法输入框按用户要求去掉了清空 × 按钮。Gemma 4 的 `<thought>` 思考块会在本地剥除；请求里不传 `reasoning_effort`（Gemini 会返回 400）。
+页面提供想法/故事一键复制、按历史调用（首次用模型经验值）估算耗时的进度条，以及「查看调用日志」按钮（记录时间、模型、耗时、token）。想法输入框按用户要求去掉了清空 × 按钮。模型的思考块（`<thought>`/`<thinking>` 标签、`reasoning_content` 字段）会在本地剥除。
 
 ## 目录结构
 
@@ -74,7 +74,7 @@ services/prompt-engine/         # 隐藏的共享提示词引擎
   providers/ollama.ts           # 本地 Ollama（图像 Prompt + Chat）
   prompts/ schemas/ composer/   # 图像提示词资产
 services/comic-factory/         # 我们自研的 S1→S4 漫画流水线
-  providers/openai-compatible.ts # Gemma 4 / 任意 OpenAI 兼容端点
+  providers/openai-compatible.ts # OpenCode Go Hy4 flash / 任意 OpenAI 兼容端点
   providers/llm-as-prompt-provider.ts # LLMProvider → PromptProvider 桥接
   prompts/s1.md, s2.md, outline.md # 自写、版本化的提示词模板
   stages/s1.ts                  # 一页中文故事扩写（约 240 字）

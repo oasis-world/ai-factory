@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/opencode/config", "destination": "https://taphfeomonjclepseerx.supabase.co/functions/v1/opencode-llm/config" },
+    { "source": "/api/opencode/models", "destination": "https://taphfeomonjclepseerx.supabase.co/functions/v1/opencode-llm/models" },
+    { "source": "/api/opencode/chat/completions", "destination": "https://taphfeomonjclepseerx.supabase.co/functions/v1/opencode-llm/chat/completions" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

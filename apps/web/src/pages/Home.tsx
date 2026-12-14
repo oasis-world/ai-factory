@@ -79,7 +79,7 @@ export default function Home() {
   const { focusRequest } = usePlazaNewPage(comic, currentAuthor, setCurrentAuthor)
   const activeComic = reading ? comics.find((item) => item.id === reading.comicId) : undefined
   const novelComic = novelComicId ? comics.find((item) => item.id === novelComicId) : undefined
-  // 补写生成/初审共用创作台当前选择的模型（本地 Ollama 或云端 Gemma）。
+  // 补写生成/初审共用创作台当前选择的模型（本地 Ollama 或云端 OpenCode）。
   const getProvider = comic.getProvider
   const aiModel = comic.model
   const fillinAi: FillinAi | null = useMemo(() => {

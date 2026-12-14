@@ -26,7 +26,7 @@ flowchart TD
 ## What the platform is made of
 
 - 🧠 **AI Factory Manager** — Codex / Claude Code / local agents understand a request, break it into steps, assign each step to a production line, and review the results. This is the first module under active development.
-- ✍️ **Prompt Engine** — a hidden internal service (the Prompt Studio card is no longer on the home page). It provides provider-agnostic LLM calls for Comic Factory S1 (outline polish, Chinese prose) and later game/video prompt work. Cloud Gemma 4 and local Ollama plug into the same contract.
+- ✍️ **Prompt Engine** — a hidden internal service (the Prompt Studio card is no longer on the home page). It provides provider-agnostic LLM calls for Comic Factory S1 (outline polish, Chinese prose) and later game/video prompt work. Cloud OpenCode Go (Hy4 flash) and local Ollama plug into the same contract.
 - 🎮 **Game Factory** — SpriteKiln: character sprites, tiles, UI and animation frames for games.
 - 🎬 **Video Factory** — FlixML / Spool: short dramas, ads and promotional video.
 - 📚 **Comic Factory** — our own self-designed pipeline, independent of third-party GPL code. S1–S4 are implemented: Chinese outline → prose → pagination → image prompts → one whole-page ComfyUI render → PDF/CBZ/PNG export. S4 reads the text-to-image workflows saved in local ComfyUI (refresh to load), assembles one square comic-page prompt from the S2 layout and the approved panel prompts, and submits it directly, with no rewrite or LoRA injection. Export is merged into the same card; there is no separate S5 card. Dialogue generation is intentionally disabled for now (no lettering stage).
@@ -49,9 +49,9 @@ npm run build   # tsc + vite build
 npm run lint    # ESLint
 ```
 
-Open the dev URL to see the factory map. Click **AI Factory Manager** for the task prototype, or **Comic Factory** for the S1–S4 pipeline. For local generation, keep `ollama serve` running; the dev server proxies `/ollama` to `127.0.0.1:11434`. Local models are detected automatically (`qwen4:35b`, `qwen3:8b`, `qwen3:14b`, `qwen3.8:latest`), with `qwen4:35b` selected by default. For cloud generation, switch to **Gemma 4** and enter a Gemini API key in the UI (self-hosted prototype stores it locally; production must keep it server-side).
+Open the dev URL to see the factory map. Click **AI Factory Manager** for the task prototype, or **Comic Factory** for the S1–S4 pipeline. For local generation, keep `ollama serve` running; the dev server proxies `/ollama` to `127.0.0.1:11434`. Local models are detected automatically (`qwen4:35b`, `qwen3:8b`, `qwen3:14b`, `qwen3.8:latest`), with `qwen4:35b` selected by default. For cloud generation, switch to **OpenCode Go (Hy4 flash)**. The Go API key lives server-side only — `.env.local` for the dev proxy, or a Supabase secret (`supabase secrets set OPENCODE_API_KEY=…`) for the `opencode-llm` Edge Function in production; never a `VITE_` variable. When local Ollama is unreachable (e.g. on Vercel), the model picker auto-switches to the cloud model and shows `hy4-flash`.
 
-Comic Factory S1: create a project with a title and a short idea, then generate one ~240-character Chinese story that fits a single comic page (3–4 panels, complete beginning-to-end beat). The old outline and prose cards are merged into one "本页故事" card. Approve / edit / rewrite the story; only the approved text feeds S2. One-click copy, a progress bar with a time estimate from recent calls, and a local call log are included. Gemma 4's `<thought>` blocks are stripped locally (we do not send `reasoning_effort` — Gemini rejects it with HTTP 400).
+Comic Factory S1: create a project with a title and a short idea, then generate one ~240-character Chinese story that fits a single comic page (3–4 panels, complete beginning-to-end beat). The old outline and prose cards are merged into one "本页故事" card. Approve / edit / rewrite the story; only the approved text feeds S2. One-click copy, a progress bar with a time estimate from recent calls, and a local call log are included. Reasoning blocks (`<thought>`/`<thinking>` tags, `reasoning_content` fields) are stripped locally.
 
 Comic Factory S2: lay the approved story out as exactly one page of strict-JSON panels (layouts single / stack2 / stack3 / grid4). The page can be re-laid-out, edited and approved; only the approved page enters S3.
 
@@ -72,7 +72,7 @@ services/prompt-engine/         # hidden shared prompt engine
   providers/ollama.ts           # local Ollama (image prompt + chat)
   prompts/ schemas/ composer/   # image prompt expansion assets
 services/comic-factory/         # our own S1→S4 pipeline
-  providers/openai-compatible.ts # Google Gemma 4 / any OpenAI-compatible LLM
+  providers/openai-compatible.ts # OpenCode Go Hy4 flash / any OpenAI-compatible LLM
   providers/llm-as-prompt-provider.ts # LLMProvider → PromptProvider bridge
   prompts/s1.md, s2.md, outline.md # versioned, self-authored prompt templates
   stages/s1.ts                  # outline polish + Chinese prose expansion

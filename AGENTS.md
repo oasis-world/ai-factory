@@ -26,7 +26,7 @@
 
 - `apps/web/src/lib/` — 与 React 无关的数据层与 Hooks（任务拆解、Comic S1 编排、存储、IME 防护等）；`components/` — UI；`pages/` — 页面；`styles/` — 分段样式。
 - `services/prompt-engine/` — **隐藏的通用提示词引擎**（首页不显示 Prompt Studio 卡片）；`services/comic-factory/` — 我们自研的漫画流水线（S1→S5，一次流水线只做一页；S1 由原「故事大纲 + 正文」合并，S5 负责合成与导出本页），不复制第三方 GPL 代码，只借鉴机制。
-- `packages/shared/llm/` — `LLMProvider` 共享契约；本地 Ollama、云端 Gemma 4 都实现它。`packages/shared/prompt-types/` — 图像 Prompt 契约。
+- `packages/shared/llm/` — `LLMProvider` 共享契约；本地 Ollama、云端 OpenCode Go（Hy4 flash）都实现它。`packages/shared/prompt-types/` — 图像 Prompt 契约。
 - `supabase/schema.sql` — 数据库结构的唯一真实来源；改表结构必须同步更新此文件。
 - 数据库设计原则参考成熟做法：`if not exists` 幂等建表、RLS 限定 owner、Realtime 表用 `replica identity full`、服务端定时任务兜底、密钥只放服务端（Edge Function / Vault），绝不进 `VITE_` 变量。
 - 产品形态先做**本地自托管优先**：本地 Ollama / ComfyUI 由开发代理或本地连接器访问；云端模型密钥上线后必须在服务端，前端 `VITE_` 变量里绝不出现 key。

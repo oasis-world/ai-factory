@@ -66,7 +66,7 @@ export function useComicS1() {
 
   const generate = useCallback(async (project: ComicProject) => {
     if (project.segments.length > 0) return
-    const providerId = pm.providerKind === 'cloud' ? 'google' : 'ollama'
+    const providerId = pm.providerKind === 'cloud' ? 'opencode' : 'ollama'
     const engine = makeEngine('story')
     if (!engine) return
     const signal = beginRun('s1-expand', providerId, '正在创作本页故事…', 'story', {
@@ -109,7 +109,7 @@ export function useComicS1() {
 
   const regenerateStory = useCallback(async (project: ComicProject, segmentId: string) => {
     if (!project.segments.some((s) => s.id === segmentId)) return
-    const providerId = pm.providerKind === 'cloud' ? 'google' : 'ollama'
+    const providerId = pm.providerKind === 'cloud' ? 'opencode' : 'ollama'
     const engine = makeEngine('story')
     if (!engine) return
     const signal = beginRun('s1-regenerate', providerId, '正在重写本页故事…', 'story', {
@@ -180,6 +180,7 @@ export function useComicS1() {
     projects, selected, setSelectedId, busy, regeneratingId, errors, providerError: pm.error,
     localModels: pm.localModels, localModel: pm.localModel, setLocalModel: pm.setLocalModel,
     providerKind: pm.providerKind, setProviderKind: pm.setProviderKind,
+    serverCloud: pm.serverCloud, autoSwitched: pm.autoSwitched,
     cloud: pm.cloud, setCloud: pm.setCloud, refreshModels: pm.refreshModels,
     createProject, startNewPage, reopenPage, resumeDraft,
     updateProject, deleteProject, generate, regenerateStory,

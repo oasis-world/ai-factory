@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { opencodeProxy } from './vite/opencodeProxy.ts'
 
 const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
@@ -96,7 +97,15 @@ export default defineConfig(({ mode }) => {
     // .env.local lives at the repo root (see .env.local.example); without this
     // Vite only looks under the apps/web root and VITE_* vars never load.
     envDir: fromRoot('.'),
-    plugins: [react(), comfyRouterProxy(env.COMFY_API_KEY ?? '')],
+    plugins: [
+      react(),
+      comfyRouterProxy(env.COMFY_API_KEY ?? ''),
+      opencodeProxy(
+        env.OPENCODE_API_KEY ?? '',
+        env.OPENCODE_MODEL || undefined,
+        env.OPENCODE_BASE_URL || undefined,
+      ),
+    ],
     resolve: {
       alias: {
         '@prompt-engine': fromRoot('./services/prompt-engine'),

@@ -26,7 +26,7 @@ export function useComicS3(base: S3Base) {
     projects, update, getProvider, model, providerKind,
     beginRun, setBusy, setError, addLog,
   } = base
-  const providerId = providerKind === 'cloud' ? 'google' : 'ollama'
+  const providerId = providerKind === 'cloud' ? 'opencode' : 'ollama'
   const [progress, setProgress] = useState<PromptProgress | null>(null)
   const translate = useComicS3Translate(base)
 

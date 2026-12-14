@@ -7,11 +7,12 @@ const DEFAULT_BY_MODEL: Record<string, number> = {
   'qwen3:8b': 18000,
   'qwen3:14b': 40000,
   'qwen3.8:latest': 70000,
+  'hy4-flash': 20000,
 }
 
 const DEFAULT_BY_PROVIDER: Record<string, number> = {
   ollama: 25000,
-  google: 45000,
+  opencode: 20000,
 }
 
 /** Estimate the next call from recent successful calls of the same operation/model. */

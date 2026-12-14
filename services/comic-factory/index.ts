@@ -11,7 +11,7 @@ export type { S4EnhanceResult } from './stages/s4'
 export { composePagePrompt } from './stages/page-prompt'
 export {
   createOpenAICompatibleProvider,
-  GEMMA_PRESETS,
-  GOOGLE_OPENAI_BASE,
+  OPENCODE_GO_BASE,
+  OPENCODE_PRESETS,
 } from './providers/openai-compatible'
 export type { OpenAICompatibleOptions } from './providers/openai-compatible'
