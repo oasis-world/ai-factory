@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { checkStatus, listWorkflows, loadWorkflow } from './comfyClient'
 import type { ComfySystemStats, WorkflowGraph, WorkflowRef } from './comfyTypes'
 import { pickNegativeSlot, pickPositiveSlot, slotKey } from './comfyWorkflowLibrary'
@@ -12,8 +12,9 @@ export function useComfyWorkflows() {
   const [workflows, setWorkflows] = useState<WorkflowRef[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  // No workflow is auto-selected: generation uses exactly the workflow the
-  // user picks in card 05, and a manual pick lasts only for this session.
+  // Default to the "image_anima_base_v1" workflow once it is listed; after
+  // that the user's pick (including clearing it) is respected for the session.
+  const autoSelected = useRef(false)
   const [selectedPath, setSelectedPath] = useState('')
   const [graph, setGraph] = useState<WorkflowGraph | null>(null)
   const [promptSlot, setPromptSlot] = useState('')
@@ -59,6 +60,15 @@ export function useComfyWorkflows() {
       const list = await listWorkflows()
       setWorkflows(list)
       setError('')
+      if (!autoSelected.current && !selectedPath) {
+        const target = list.find((item) => item.name.toLowerCase() === 'image_anima_base_v1')
+          ?? list.find((item) => item.name.toLowerCase().includes('image_anima_base_v1'))
+        if (target) {
+          autoSelected.current = true
+          await loadByPath(target.path)
+          return
+        }
+      }
       // Drop a persisted selection whose workflow is no longer listed (e.g. hidden).
       if (selectedPath && !list.some((item) => item.path === selectedPath)) {
         setSelectedPath('')
@@ -72,7 +82,7 @@ export function useComfyWorkflows() {
     } finally {
       setLoading(false)
     }
-  }, [selectedPath])
+  }, [selectedPath, loadByPath])
 
   useEffect(() => {
     void Promise.resolve().then(() => { void refresh() })

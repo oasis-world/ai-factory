@@ -14,6 +14,10 @@
   font-size: 12px;
 }
 .deliver-note { margin: 0; font-size: 11px; line-height: 1.6; color: var(--muted); }
+/* Publish button uses the same Discord-blue as the novel write-story button. */
+.btn.small.publish-btn { background: #5865f2; }
+.btn.small.publish-btn:hover:not(:disabled) { background: #4752c4; }
+.btn.small.publish-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .deliver-body > .comic-error-inline { margin: 0; }
 
 .deliver-page-list {

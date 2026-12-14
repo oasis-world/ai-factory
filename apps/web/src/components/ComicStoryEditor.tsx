@@ -32,6 +32,9 @@ export function ComicStoryEditor({
   const pendingAdvance = useRef(false)
   const segment = project.segments[0]
   const busyThis = showProgress && (!segment || segment.id === activeSegmentId)
+  // Regenerating the story only wipes work when 04 (prompts) or 05 (images)
+  // already has content; otherwise just go ahead without the confirm prompt.
+  const hasDownstream = project.prompts.length > 0 || project.images.length > 0
 
   const trimmedIdea = () => idea.trim().slice(0, COMIC_PAGE_IDEA_MAX_CHARS)
 
@@ -110,6 +113,7 @@ export function ComicStoryEditor({
             estimateMs={estimateMs}
             operationLabel={operationLabel}
             showProgress={busyThis}
+            needsRegenConfirm={hasDownstream}
             onStop={onStop}
             onApprove={approve}
             onRegenerate={() => handleGenerate()}

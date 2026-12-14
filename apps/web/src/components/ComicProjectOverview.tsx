@@ -187,7 +187,7 @@ export function ComicProjectOverview({
         />
       </div>
       <div className="overview-row overview-row-outline">
-        <span className="overview-key">漫画故事 · 整个项目的世界观（与每页故事独立）</span>
+        <span className="overview-key">漫画故事</span>
         <ProjectOutlineEditor
           outline={project.outline}
           onSave={(outline) => onUpdateProject({ outline })}

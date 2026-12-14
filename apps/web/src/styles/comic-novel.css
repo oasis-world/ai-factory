@@ -51,7 +51,15 @@
   padding: 22px 32px 36px;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
 }
+.novel-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.novel-scroll::-webkit-scrollbar-track { background: transparent; }
+.novel-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px; background: rgba(255, 255, 255, 0.2);
+}
+.novel-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.34); }
 .novel-chapter { margin-bottom: 34px; }
 .novel-badge {
   padding: 2px 9px; border-radius: 999px;
@@ -105,6 +113,13 @@
   font-size: 14px; line-height: 1.8; resize: vertical;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+}
+.novel-editor textarea::-webkit-scrollbar { width: 8px; height: 8px; }
+.novel-editor textarea::-webkit-scrollbar-track { background: transparent; }
+.novel-editor textarea::-webkit-scrollbar-thumb {
+  border-radius: 999px; background: rgba(255, 255, 255, 0.2);
 }
 .novel-editor textarea:focus { outline: none; border-color: #f0b866; }
 .novel-editor-error {

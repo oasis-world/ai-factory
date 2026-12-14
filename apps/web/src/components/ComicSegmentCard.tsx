@@ -13,6 +13,8 @@ interface Props {
   estimateMs: number
   operationLabel: string
   showProgress: boolean
+  /** Only ask before wiping downstream work when 04/05 actually have content. */
+  needsRegenConfirm?: boolean
   onStop: () => void
   /** Approve and save the textarea's current text in one step. */
   onApprove: (id: string, text: string) => void
@@ -21,8 +23,8 @@ interface Props {
 
 /** One approved-or-pending prose segment with inline review actions. */
 export function ComicSegmentCard({
-  segment, index, label, busy, error, runId, estimateMs, operationLabel, showProgress, onStop,
-  onApprove, onRegenerate,
+  segment, index, label, busy, error, runId, estimateMs, operationLabel, showProgress,
+  needsRegenConfirm = false, onStop, onApprove, onRegenerate,
 }: Props) {
   const [text, setText] = useState(segment.text)
   const [confirmRegen, setConfirmRegen] = useState(false)
@@ -39,7 +41,7 @@ export function ComicSegmentCard({
           type="button"
           className="btn small ghost segment-action-equal"
           disabled={busy}
-          onClick={() => setConfirmRegen(true)}
+          onClick={() => needsRegenConfirm ? setConfirmRegen(true) : onRegenerate(segment.id)}
         >
           重新生成
         </button>

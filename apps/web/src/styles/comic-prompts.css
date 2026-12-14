@@ -42,9 +42,9 @@
 .prompt-input-wrap textarea {
   display: block;
   width: 100%;
-  /* 12px / 1.6 monospace: ~3 lines min, ~11 lines max. */
-  min-height: 80px;
-  max-height: 232px;
+  /* 12px / 1.6 monospace: ~6 lines min, ~14 lines max. */
+  min-height: 140px;
+  max-height: 280px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;

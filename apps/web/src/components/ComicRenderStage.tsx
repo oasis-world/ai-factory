@@ -7,10 +7,11 @@ interface Props {
   cardId: string
   expanded: boolean
   onToggle: () => void
+  onStartNewPage: () => void
 }
 
 /** S4 card: whole-page comic generation plus the merged S5 export. */
-export function ComicRenderStage({ s1, cardId, expanded, onToggle }: Props) {
+export function ComicRenderStage({ s1, cardId, expanded, onToggle, onStartNewPage }: Props) {
   const selected = s1.selected
   const pageImages = selected?.images.filter((image) => image.scope === 'page') ?? []
   const approved = pageImages.filter((image) => image.status === 'approved').length
@@ -42,6 +43,7 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle }: Props) {
         onUploadLocal={(file) => { if (selected) s1.uploadLocalImage(selected, file) }}
         uploadingLocal={s1.uploadingLocal}
         onExport={(format) => { if (selected) void s1.exportBook(selected, format) }}
+        onStartNewPage={onStartNewPage}
       />
     </PipelineCard>
   )

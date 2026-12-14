@@ -27,10 +27,6 @@
   flex-direction: column;
   box-shadow: 0 26px 70px rgba(31, 45, 42, 0.16);
 }
-/* Card 05 is the exception: solo display only, in place at its shrunk
-   size — no enlargement width, and PipelineCard skips the centering
-   transform for it too. */
-.pipeline-card.is-focused[data-card-id='images'] { width: auto; }
 /* Head stays put; only the body scrolls, with 50px above and below the card. */
 .pipeline-card.is-focused .pipeline-card-head { flex-shrink: 0; }
 .pipeline-card.is-focused .pipeline-card-toggle { cursor: default; }

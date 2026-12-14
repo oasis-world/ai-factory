@@ -1,0 +1,52 @@
+/* Publish success: a small congratulations dialog over the creator page. */
+.publish-celebration-overlay {
+  position: fixed; inset: 0; z-index: 250;
+  display: grid; place-items: center;
+  padding: 20px 16px;
+  background: rgba(8, 14, 12, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: publish-veil-in 0.2s ease both;
+}
+@keyframes publish-veil-in { from { opacity: 0; } to { opacity: 1; } }
+
+.publish-celebration-card {
+  width: min(420px, 100%);
+  padding: 28px 24px 22px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  background: #141a18;
+  color: #f3f5f4;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+  animation: publish-card-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes publish-card-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.publish-celebration-icon {
+  display: grid; place-items: center;
+  width: 54px; height: 54px; margin: 0 auto 14px;
+  border-radius: 50%;
+  background: rgba(111, 214, 196, 0.16); color: #6fd6c4;
+}
+.publish-celebration-card h3 { margin: 0 0 8px; font-size: 20px; }
+.publish-celebration-card p {
+  margin: 0 0 20px; font-size: 13px; line-height: 1.8;
+  color: rgba(255, 255, 255, 0.7);
+}
+.publish-celebration-actions {
+  display: flex; justify-content: center; gap: 10px;
+}
+.publish-celebration-actions .btn.small.publish-continue { background: #5865f2; }
+.publish-celebration-actions .btn.small.publish-continue:hover:not(:disabled) { background: #4752c4; }
+.publish-celebration-actions .btn.small.ghost {
+  color: #f3f5f4; border-color: rgba(255, 255, 255, 0.24);
+}
+.publish-celebration-actions .btn.small.ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .publish-celebration-overlay, .publish-celebration-card { animation: none; }
+}

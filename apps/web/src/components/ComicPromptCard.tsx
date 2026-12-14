@@ -61,7 +61,7 @@ export function ComicPromptCard({
         <textarea
           aria-label={`${lang === 'en' ? '英文' : '中文'}提示词`}
           value={value}
-          rows={4}
+          rows={6}
           disabled={busy}
           placeholder={lang === 'zh'
             ? '在这里手动输入中文提示词，然后点「根据中文重新生成英文」。'

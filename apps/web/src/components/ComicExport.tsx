@@ -4,6 +4,7 @@ import type { ComicProject } from '../lib/comicStore'
 import { isSupabaseConfigured } from '../lib/supabaseConfig'
 import { useComicPublish } from '../lib/useComicPublish'
 import type { ExportFormat } from '../lib/useComicExport'
+import { PublishCelebration } from './PublishCelebration'
 
 interface Props {
   project: ComicProject | null
@@ -11,17 +12,23 @@ interface Props {
   working: boolean
   error: string
   onExport: (format: ExportFormat) => void
+  onStartNewPage: () => void
 }
 
 /** Export row merged into the 05 card's render flow: PDF / CBZ / PNG. */
-export function ComicExport({ project, busy, working, error, onExport }: Props) {
+export function ComicExport({ project, busy, working, error, onExport, onStartNewPage }: Props) {
   const [format, setFormat] = useState<ExportFormat>('pdf')
+  const [celebrating, setCelebrating] = useState(false)
   const { publishing, note, publish } = useComicPublish()
   if (!project) return null
 
   const exportable = project.pages.some((page) => pageExportable(project, page))
   // 续写投稿项目：同一位置改成投稿，不直接发布成另一本同名漫画。
   const isContribution = Boolean(project.contributionFor)
+
+  const doPublish = async () => {
+    if (await publish(project)) setCelebrating(true)
+  }
 
   return (
     <div className="deliver-body">
@@ -52,9 +59,9 @@ export function ComicExport({ project, busy, working, error, onExport }: Props) 
         {isSupabaseConfigured() && (
           <button
             type="button"
-            className="btn small"
+            className="btn small publish-btn"
             disabled={busy || working || publishing || !exportable}
-            onClick={() => void publish(project)}
+            onClick={() => void doPublish()}
           >
             {publishing
               ? (isContribution ? '投稿中…' : '发布中…')
@@ -66,6 +73,13 @@ export function ComicExport({ project, busy, working, error, onExport }: Props) 
 
       {error && <p className="comic-error-inline">{error}</p>}
       {note && <p className="deliver-note">{note}</p>}
+      {celebrating && (
+        <PublishCelebration
+          contribution={isContribution}
+          onStartNewPage={() => { setCelebrating(false); onStartNewPage() }}
+          onClose={() => setCelebrating(false)}
+        />
+      )}
     </div>
   )
 }

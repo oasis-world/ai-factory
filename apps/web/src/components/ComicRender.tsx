@@ -32,6 +32,7 @@ interface Props {
   onUploadLocal: (file: File) => void
   uploadingLocal: boolean
   onExport: (format: ExportFormat) => void
+  onStartNewPage: () => void
 }
 
 /** 05 card body: flat setup + whole-page render + merged export row. */
@@ -39,6 +40,7 @@ export function ComicRender({
   project, comfy, busy, error, progress, rendering, operationLabel, provider,
   onProviderChange, workingExport, exportError, onStop, onRenderPage,
   onRenderPageCloud, onApproveImage, onUploadLocal, uploadingLocal, onExport,
+  onStartNewPage,
 }: Props) {
   const needProject = <p className="pipeline-placeholder">请先在第 1 步创建或选择一个漫画项目。</p>
   // Backfill older images once ComfyUI is reachable again (they were generated
@@ -70,10 +72,10 @@ export function ComicRender({
 
   return (
     <div className="comic-render-body">
-      <ComicRenderSetup comfy={comfy} provider={provider} onProviderChange={onProviderChange} />
+      <div className="render-config-col">
+        <ComicRenderSetup comfy={comfy} provider={provider} onProviderChange={onProviderChange} />
 
-      {!project ? needProject : (
-        <>
+        {project && (
           <div className="render-actions">
             {provider === 'local' && (
               <label className="field-label render-field render-workflow-select">
@@ -101,53 +103,61 @@ export function ComicRender({
               {pageRender ? '重新生成图片' : '生成图片'}
             </button>
           </div>
-          {error && !busy && !rendering && <p className="comic-error-inline">{error}</p>}
-          {rendering && progress && (
-            <RenderProgress label={operationLabel} progress={progress} onStop={onStop} />
-          )}
-          {pageRender ? (
-            <ol className="render-image-list">
-              <ComicRenderImageCard
-                key={`${pageRender.id}:${pageRender.version}`}
-                image={pageRender}
-                label="整页漫画"
-                busy={busy}
-                error=""
-                rendering={false}
-                online={!!comfy.status}
-                progress={null}
-                operationLabel={operationLabel}
-                onStop={onStop}
-                onApprove={() => onApproveImage(pageRender.id)}
-                onUploadLocal={onUploadLocal}
-                uploading={uploadingLocal}
-              />
-            </ol>
-          ) : (
-            <div className="detail-empty render-empty">
-              <span>{!page
-                ? '请先审核通过本页故事。'
-                : !promptsReady
-                  ? '请先审核通过提示词，或直接上传本地图片。'
-                  : '点「生成图片」，或上传本地图片。'}</span>
-              <LocalImageUploadButton
-                label={uploadingLocal ? '处理中…' : '上传本地图片'}
-                ghost
-                disabled={!page || busy || uploadingLocal}
-                title={!page ? '请先审核通过本页故事' : undefined}
-                onFile={onUploadLocal}
-              />
-            </div>
-          )}
-          <ComicExport
-            project={project}
-            busy={busy}
-            working={workingExport}
-            error={exportError}
-            onExport={onExport}
-          />
-        </>
-      )}
+        )}
+        {error && !busy && !rendering && <p className="comic-error-inline">{error}</p>}
+      </div>
+
+      <div className="render-content-col">
+        {!project ? needProject : (
+          <>
+            {rendering && progress && (
+              <RenderProgress label={operationLabel} progress={progress} onStop={onStop} />
+            )}
+            {pageRender ? (
+              <ol className="render-image-list">
+                <ComicRenderImageCard
+                  key={`${pageRender.id}:${pageRender.version}`}
+                  image={pageRender}
+                  label="整页漫画"
+                  busy={busy}
+                  error=""
+                  rendering={false}
+                  online={!!comfy.status}
+                  progress={null}
+                  operationLabel={operationLabel}
+                  onStop={onStop}
+                  onApprove={() => onApproveImage(pageRender.id)}
+                  onUploadLocal={onUploadLocal}
+                  uploading={uploadingLocal}
+                />
+              </ol>
+            ) : (
+              <div className="detail-empty render-empty">
+                <span>{!page
+                  ? '请先审核通过本页故事。'
+                  : !promptsReady
+                    ? '请先审核通过提示词，或直接上传本地图片。'
+                    : '点「生成图片」，或上传本地图片。'}</span>
+                <LocalImageUploadButton
+                  label={uploadingLocal ? '处理中…' : '上传本地图片'}
+                  ghost
+                  disabled={!page || busy || uploadingLocal}
+                  title={!page ? '请先审核通过本页故事' : undefined}
+                  onFile={onUploadLocal}
+                />
+              </div>
+            )}
+            <ComicExport
+              project={project}
+              busy={busy}
+              working={workingExport}
+              error={exportError}
+              onExport={onExport}
+              onStartNewPage={onStartNewPage}
+            />
+          </>
+        )}
+      </div>
     </div>
   )
 }

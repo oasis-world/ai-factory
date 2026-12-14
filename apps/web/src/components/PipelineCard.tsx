@@ -13,7 +13,7 @@ interface CardProps {
   cardId: string
   step: number
   title: string
-  hint: string
+  hint?: string
   expanded: boolean
   onToggle: () => void
   children: ReactNode
@@ -49,33 +49,6 @@ export function PipelineCard({
   useLayoutEffect(() => {
     const element = cardRef.current
     if (!element) return
-    // Card 05 shows solo in place: never enlarged/centered by transform.
-    // It keeps its shrunk size and grid slot; only opacity animates when
-    // sliding to or from it. Its slot can sit far below the viewport while
-    // the hidden cards keep their layout space, so shift it to the vertical
-    // center instead of leaving it sunk (or pinned to the top).
-    if (cardId === 'images' && (focused || leaving || entering)) {
-      // Transition stays off while solo: the stylesheet's transform
-      // transition would animate the lift, and a later re-measure during
-      // that animation (e.g. when the switch motion clears) would read a
-      // mid-flight position and drop the card back down. The unfocused
-      // branch below clears the inline transition again.
-      element.style.transition = 'none'
-      if (leaving) {
-        element.style.transform = ''
-        element.style.opacity = '0'
-        return
-      }
-      element.style.opacity = ''
-      element.style.transform = ''
-      void element.offsetHeight
-      // Center vertically: the hidden cards keep their layout space, so the
-      // slot can sit anywhere from above the viewport to far below it.
-      const targetTop = Math.max(24, (window.innerHeight - element.offsetHeight) / 2)
-      const dy = Math.round(targetTop - element.getBoundingClientRect().top)
-      element.style.transform = dy ? `translateY(${dy}px)` : ''
-      return
-    }
     const offscreen = window.innerWidth + 200
     const motionKey = motion ? `${motion.from}:${motion.to}:${motion.direction}` : ''
 
@@ -146,7 +119,6 @@ export function PipelineCard({
   useLayoutEffect(() => {
     const element = cardRef.current
     if (!focused || leaving || motion) return
-    if (cardId === 'images') return
     const content = element?.querySelector<HTMLElement>('.pipeline-card-content')
     if (!content || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(() => {
@@ -181,9 +153,9 @@ export function PipelineCard({
             <span className="pipeline-card-title">{title}</span>
             {cardIndex > 1 && focus.pageLabel ? (
               <span className="pipeline-page-label">{focus.pageLabel}</span>
-            ) : (
+            ) : hint ? (
               <span className="pipeline-card-hint">{hint}</span>
-            )}
+            ) : null}
           </span>
         </button>
         <button

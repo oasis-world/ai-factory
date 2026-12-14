@@ -47,8 +47,7 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
         <PipelineCard
           cardId="overview"
           step={2}
-          title="漫画项目与故事"
-          hint={selected.contributionFor ? '确认故事 · 从投稿开始' : '确认故事 · 从创建第一页开始'}
+          title="漫画故事"
           expanded={open('overview')}
           onToggle={() => toggle('overview')}
         >
@@ -136,6 +135,7 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
           cardId="images"
           expanded={open('images')}
           onToggle={() => toggle('images')}
+          onStartNewPage={onStartNewPage}
         />
       )}
     </div>
