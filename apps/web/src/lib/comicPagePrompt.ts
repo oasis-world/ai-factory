@@ -32,18 +32,27 @@ export function pagePromptOf(base: S4Base, project: ComicProject): string {
     base.setError('已通过的提示词为空，请回提示词卡填写内容后重新通过。', 'images')
     return ''
   }
-  return withSeriesStyle(composePagePrompt(
+  const composed = composePagePrompt(
     panelPrompts as ImagePrompt[], page.layout,
     page.panels.map((panel) => panel.shape),
-  ), project.title)
+  )
+  // An approved prompt reaches the workflow verbatim: the series lock was
+  // already baked into englishPrompt at S3 polish time. Re-applying it here
+  // (stripLegacyCores + insert) silently rewrote a hand-pasted prompt that
+  // rendered correctly in ComfyUI directly (the Anima_00224 tail paragraph
+  // was stripped as a "legacy core" and a generic block was spliced into
+  // the middle), which changed the image beyond recognition. Only fall
+  // back to the lock for structured-only prompts with no finished English.
+  const hasFinishedEnglish = panelPrompts.every((prompt) => prompt?.englishPrompt?.trim())
+  return hasFinishedEnglish ? composed : withSeriesStyle(composed, project.title)
 }
 
 /**
  * The negative prompt that must reach the image workflow for this page:
- * the approved panel's stored negative (already series-polished at S3
- * time), re-checked here so hand-written prompts also carry the series
- * negative core. Falls back to the shared Anima negative when the stored
- * field is empty.
+ * the approved panel's stored negative verbatim (already series-polished
+ * at S3 time for generated prompts; hand-written negatives are the user's
+ * own). Falls back to the series-polished shared Anima negative only when
+ * the stored field is empty.
  */
 export function pageNegativeOf(project: ComicProject): string {
   const page = project.pages.find((item) => item.status === 'approved')
@@ -52,5 +61,5 @@ export function pageNegativeOf(project: ComicProject): string {
     ? project.prompts.find((prompt) =>
         prompt.panelId === panel.id && prompt.status === 'approved')?.negativePrompt?.trim()
     : ''
-  return withSeriesNegative(stored || ANIMA_NEGATIVE, project.title)
+  return stored || withSeriesNegative(ANIMA_NEGATIVE, project.title)
 }

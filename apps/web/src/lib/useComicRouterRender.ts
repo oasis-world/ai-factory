@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
-import { newId, type ComicRenderImage, type ComicProject } from './comicStore'
+import {
+  appendPageCandidate, latestPageRender, newId, type ComicRenderImage, type ComicProject,
+} from './comicStore'
 import { cacheRemoteImage } from './imageCache'
 import { wait } from './comfyRender'
 import { patchJob } from './comicJobs'
@@ -57,8 +59,7 @@ export function useComicRouterRender(base: S4Base) {
             subfolder: 'router', type: 'output',
           }
           await cacheRemoteImage(ref, url)
-          const previous = project.images.find((item) =>
-            item.scope === 'page' && item.panelId === page.id)
+          const previous = latestPageRender(project, page)
           const created: ComicRenderImage = {
             id: newId(), panelId: page.id, scope: 'page',
             promptId: submitted.request_id, workflowName: model, prompt,
@@ -68,14 +69,11 @@ export function useComicRouterRender(base: S4Base) {
             version: (previous?.version ?? 0) + 1,
             createdAt: Date.now(), durationMs: Date.now() - started,
           }
-          base.update(base.projects.map((item) => item.id === project.id ? {
-            ...item,
-            images: [
-              ...item.images.filter((image) =>
-                !(image.scope === 'page' && image.panelId === page.id)),
-              created,
-            ],
-          } : item))
+          // Appended in review like the local path: the approved formal
+          // render survives until this candidate is approved.
+          base.update(base.projects.map((item) => item.id === project.id
+            ? appendPageCandidate(item, created)
+            : item))
           setProgress({ done: 1, total: 1 })
           break
         }

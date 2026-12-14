@@ -77,10 +77,12 @@ export function useCardFocusMode(visibleIds: readonly string[]) {
   const next = useCallback(() => step(1), [step])
   const prev = useCallback(() => step(-1), [step])
 
-  // Clicking the empty space beside an enlarged card, or pressing Escape,
+  // Clicking the empty space beside an enlarged card used to restore it;
+  // that behaviour is temporarily disabled below. Pressing Escape still
   // restores it.
   useEffect(() => {
     if (!focusedId) return
+    /* Temporarily disabled: clicking blank space no longer restores the card.
     const onClick = (event: MouseEvent) => {
       // An open image lightbox owns backdrop clicks: closing the preview must
       // not also restore the card. The lightbox is portaled to <body>, so its
@@ -106,6 +108,7 @@ export function useCardFocusMode(visibleIds: readonly string[]) {
       if (element?.closest('.pipeline-card.is-focused')) return
       restore()
     }
+    */
     const onKeyDown = (event: KeyboardEvent) => {
       // An open lightbox owns Escape and the arrow keys; don't move the card.
       if (document.body.classList.contains('has-lightbox')) return
@@ -122,10 +125,10 @@ export function useCardFocusMode(visibleIds: readonly string[]) {
       if (active && active !== document.body) active.blur()
       restore()
     }
-    document.addEventListener('click', onClick, true)
+    // document.addEventListener('click', onClick, true) // temporarily disabled
     document.addEventListener('keydown', onKeyDown)
     return () => {
-      document.removeEventListener('click', onClick, true)
+      // document.removeEventListener('click', onClick, true) // temporarily disabled
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [focusedId, restore, next, prev])

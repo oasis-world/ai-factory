@@ -1,4 +1,5 @@
 import type { useComicS1 } from '../lib/useComicS1'
+import { useCardFocus } from './CardFocus'
 import { ComicRender } from './ComicRender'
 import { PipelineCard } from './PipelineCard'
 
@@ -13,14 +14,29 @@ interface Props {
 /** S4 card: whole-page comic generation plus the merged S5 export. */
 export function ComicRenderStage({ s1, cardId, expanded, onToggle, onStartNewPage }: Props) {
   const selected = s1.selected
+  const focus = useCardFocus()
   const pageImages = selected?.images.filter((image) => image.scope === 'page') ?? []
-  const approved = pageImages.filter((image) => image.status === 'approved').length
+  // A page can hold several candidates (formal + pending regenerates);
+  // count distinct pages, not records.
+  const candidatePages = new Set(pageImages.map((image) => image.panelId))
+  const approved = new Set(pageImages
+    .filter((image) => image.status === 'approved').map((image) => image.panelId)).size
+  const approveImage = (imageId: string) => {
+    if (!selected) return
+    s1.approveImage(selected.id, imageId)
+    // Shrunk view: after approving, reveal what follows at the page bottom.
+    if (!focus.focusedId) {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+      })
+    }
+  }
   return (
     <PipelineCard
       cardId={cardId}
       step={5}
-      title="出图与导出"
-      hint={`已通过 ${approved}/${pageImages.length} 页 · 固定正方形 · PDF / CBZ / PNG`}
+      title="生成漫画"
+      hint={`已通过 ${approved}/${candidatePages.size} 页 · 固定正方形 · PDF / CBZ / PNG`}
       expanded={expanded}
       onToggle={onToggle}
     >
@@ -39,7 +55,7 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle, onStartNewPag
         onStop={s1.stopRender}
         onRenderPage={() => { if (selected) s1.renderPage(selected) }}
         onRenderPageCloud={() => { if (selected) s1.renderPageCloud(selected) }}
-        onApproveImage={(imageId) => { if (selected) s1.approveImage(selected.id, imageId) }}
+        onApproveImage={approveImage}
         onUploadLocal={(file) => { if (selected) s1.uploadLocalImage(selected, file) }}
         uploadingLocal={s1.uploadingLocal}
         onExport={(format) => { if (selected) void s1.exportBook(selected, format) }}

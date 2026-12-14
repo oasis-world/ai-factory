@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { pageExportable } from '../lib/comicDeliver'
-import type { ComicProject } from '../lib/comicStore'
+import { latestPageRender, type ComicProject } from '../lib/comicStore'
 import { isSupabaseConfigured } from '../lib/supabaseConfig'
 import { useComicPublish } from '../lib/useComicPublish'
 import type { ExportFormat } from '../lib/useComicExport'
@@ -23,6 +23,14 @@ export function ComicExport({ project, busy, working, error, onExport, onStartNe
   if (!project) return null
 
   const exportable = project.pages.some((page) => pageExportable(project, page))
+  // A regenerated/replaced image awaiting 下一步 hides the whole row —
+  // format select, export and publish alike — even though the previous
+  // formal render still exists underneath. Approving the newest candidate
+  // (or discarding it on reload) brings the row back.
+  const hasPendingCandidate = project.pages.some((page) => {
+    const latest = latestPageRender(project, page)
+    return Boolean(latest && latest.status !== 'approved')
+  })
   // 续写投稿项目：同一位置改成投稿，不直接发布成另一本同名漫画。
   const isContribution = Boolean(project.contributionFor)
 
@@ -32,9 +40,9 @@ export function ComicExport({ project, busy, working, error, onExport, onStartNe
 
   return (
     <div className="deliver-body">
-      {/* No exportable image yet (nothing generated/approved): the format
-          select and both action buttons stay hidden instead of disabled. */}
-      {exportable && (
+      {/* Hidden instead of disabled when nothing is exportable yet, or when
+          the newest image is still awaiting approval in card 05. */}
+      {exportable && !hasPendingCandidate && (
       <div className="deliver-actions">
         <label className="field-label">
           <select

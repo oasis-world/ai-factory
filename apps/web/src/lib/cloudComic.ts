@@ -1,4 +1,5 @@
 import { uploadPlazaPage, COMIC_BUCKET } from './cloudPageUpload'
+import { currentPageIndex } from './comicPageNumbers'
 import { plazaPages } from './comicPlaza'
 import type { ComicProject } from './comicStore'
 import { getSupabaseClient } from './supabaseClient'
@@ -15,7 +16,9 @@ export { COMIC_BUCKET } from './cloudPageUpload'
  * - Images go to the dedicated `comic-pages` bucket, NEVER the
  *   `chat-images` bucket: one-hour's purge-chat-images Edge Function
  *   sweeps that bucket for orphaned photos and would delete comics.
- * - Only finished plaza pages are published; drafts stay in localStorage.
+ * - Nothing about a page is uploaded before the 05 card's publish
+ *   action: stories, prompt data and images stay in localStorage until
+ *   that page is published, then they upload together.
  * - New tables carry no expires_at, so one-hour's 1-hour purge cannot
  *   touch published comics.
  */
@@ -44,13 +47,21 @@ function toUserMessage(cause: unknown): string {
   if (/anonymous/i.test(message)) {
     return '共享项目未开启匿名登录：请在 Supabase Authentication → Providers 启用 Anonymous sign-ins。'
   }
+  if (/Tainted canvases/i.test(message)) {
+    return '有一张页面图片来自跨域地址、无法读取像素，请重新生成该页图片后再发布。'
+  }
   return message
 }
 
-/** Copy every finished page of a local project to Storage + Postgres. */
+/**
+ * Publish the page currently open in the creator: upload that page's image
+ * and thumbnail to Storage and its story / prompt provenance to Postgres in
+ * one go. Archived pages publish from their own slot the same way, so a
+ * publish never re-uploads (or overwrites) pages that already went up.
+ */
 export async function publishComicProject(project: ComicProject): Promise<number> {
   if (!isSupabaseConfigured()) throw new Error('未配置云端 Supabase（.env.local 的 VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY）。')
-  const finished = plazaPages(project)
+  const finished = plazaPages(project).filter((entry) => entry.index === currentPageIndex(project))
   if (!finished.length) throw new Error('没有可发布的页面：先生成整页并审核通过。')
   const client = await getSupabaseClient()
   const ownerId = await ensureCloudUserId()
@@ -96,37 +107,6 @@ export async function publishComicProject(project: ComicProject): Promise<number
   )
   if (pagesError) throw pagesError
   return rows.length
-}
-
-/**
- * Upload one approved page story the moment it passes review, before its
- * image exists. The project row starts private and only becomes public when
- * finished pages are published; republishing rewrites story_text from the
- * local copy, so this is a best-effort early upload, never the only copy.
- */
-export async function uploadApprovedStory(
-  project: ComicProject, pageIndex: number, storyText: string,
-): Promise<void> {
-  if (!isSupabaseConfigured() || !storyText.trim()) return
-  const client = await getSupabaseClient()
-  const ownerId = await ensureCloudUserId()
-  const now = new Date().toISOString()
-  // Preserve visibility: an already-published comic must not go private again.
-  const { data: existing } = await client.from('comic_projects')
-    .select('visibility').eq('id', project.id).maybeSingle()
-  const { error: projectError } = await client.from('comic_projects').upsert({
-    id: project.id, owner_id: ownerId, title: project.title, outline: project.outline,
-    style: project.style ?? null,
-    visibility: (existing?.visibility as string | undefined) ?? 'private',
-    updated_at: now,
-  }, { onConflict: 'id' })
-  if (projectError) throw projectError
-  // Only story_text is written, so an already-published image stays untouched.
-  const { error: pageError } = await client.from('comic_pages').upsert({
-    project_id: project.id, owner_id: ownerId, page_index: pageIndex,
-    story_text: storyText.trim(), story_source: 'author',
-  }, { onConflict: 'project_id,page_index' })
-  if (pageError) throw pageError
 }
 
 /**

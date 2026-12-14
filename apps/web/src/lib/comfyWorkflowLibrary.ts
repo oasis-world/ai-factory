@@ -4,6 +4,21 @@ export function slotKey(slot: PromptSlot): string {
   return `${slot.nodeId}::${slot.inputName}`
 }
 
+/**
+ * Replace every numeric seed input with a fresh random value so a regenerate
+ * run produces a different image. First-time renders keep the workflow's saved
+ * seed untouched; callers decide when to apply this.
+ */
+export function randomizeSeeds(graph: ComfyApiGraph): void {
+  for (const node of Object.values(graph)) {
+    for (const name of ['seed', 'noise_seed']) {
+      if (typeof node.inputs?.[name] === 'number') {
+        node.inputs[name] = Math.floor(Math.random() * 0xffffffff)
+      }
+    }
+  }
+}
+
 function isLink(value: unknown): value is [string, number] {
   return Array.isArray(value) && value.length === 2
     && typeof value[0] === 'string' && typeof value[1] === 'number'

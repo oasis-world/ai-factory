@@ -50,12 +50,6 @@ export function ComicProjectOverview({
   // A page is in progress when the active one is unfinished or an unfinished
   // page was set aside (draft) while a finished page is being re-edited.
   const pageInProgress = activeCreating || !!draft
-  // While re-editing an older page, advancing returns to the latest archived
-  // page (the mainline) instead of minting a brand-new page number.
-  const latestArchivedIndex = archived.length
-    ? Math.max(...archived.map((snapshot) => snapshot.index))
-    : 0
-  const backToIndex = latestArchivedIndex > currentIndex ? latestArchivedIndex : null
   const editorOpen = cardFocus.visibleIds.includes('story')
   // The create button only appears once the current page is finished AND no
   // other page is still in progress; starting a new page while one is being
@@ -87,10 +81,12 @@ export function ComicProjectOverview({
     if (cardFocus.focusedId === 'overview') cardFocus.advanceTo('story')
     else cardFocus.focus('story')
   }
-  // Contribution workspaces never say 创建第一页/下一页: their one action is 投稿.
+  // The advance button always creates the next page (startNextPage archives
+  // a finished re-edited page back and mints the next number directly);
+  // there is no separate "back to page N" state for it to announce.
   const createLabel = isContribution
-    ? (hasStarted ? (backToIndex ? `回到第 ${backToIndex} 页` : '投稿下一页') : '投稿')
-    : (hasStarted ? (backToIndex ? `回到第 ${backToIndex} 页` : '创建下一页') : '创建第一页')
+    ? (hasStarted ? '投稿下一页' : '投稿')
+    : (hasStarted ? '创建下一页' : '创建第一页')
 
   // Every thumbnail is one tile in page order. Reopening a finished page makes
   // it the active one, but it must not jump behind the other pages.
@@ -148,7 +144,14 @@ export function ComicProjectOverview({
       ),
     })
   }
-  if (draft && !activeCreating) {
+  // The set-aside page keeps its placeholder whenever it exists. Gating it
+  // on !activeCreating hid it exactly when the active page was mid-re-edit
+  // (e.g. its story was just regenerated and pages were cleared), which —
+  // together with the active placeholder below being gated on !draft —
+  // made BOTH pages vanish from the overview after a reload even though
+  // their data was intact. Each page gets its own numbered tile; clicking
+  // the draft tile swaps it back in without losing the active page.
+  if (draft && draft.index !== currentIndex) {
     thumbs.push({
       index: draft.index,
       node: (
@@ -161,7 +164,7 @@ export function ComicProjectOverview({
       ),
     })
   }
-  if (!lastPage && showPreview && !draft) {
+  if (!lastPage && showPreview) {
     thumbs.push({
       index: currentIndex,
       node: (

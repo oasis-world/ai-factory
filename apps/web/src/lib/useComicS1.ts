@@ -1,11 +1,11 @@
-import { useCallback, useState } from 'react'
-import { currentPageIndex, newId, type ComicProject, type ComicSegment } from './comicStore'
-import { uploadApprovedStory } from './cloudComic'
-import { singlePageFromStory } from './comicSinglePage'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { newId, type ComicProject, type ComicSegment } from './comicStore'
+import { applyApprovedStory, applyRegeneratedSegment, invalidateSegmentDownstream } from './comicSinglePage'
 import { useComicJobRecovery } from './useComicJobRecovery'
 import { useComicJobResume } from './useComicJobResume'
 import { useComicPageSwitch } from './useComicPageSwitch'
 import { useComicProjects } from './useComicProjects'
+import { useComicCloudRestore } from './useComicCloudRestore'
 import { useComicProvider } from './useComicProvider'
 import { useComicLog, type ComicLogEntry } from './useComicLog'
 import { useComicSegmentActions } from './useComicSegmentActions'
@@ -46,7 +46,17 @@ export function useComicS1() {
 
   // No implicit selection: the overview card only appears after an explicit click.
   const selected = projects.find((p) => p.id === selectedId) ?? null
-  const { startNewPage, reopenPage, resumeDraft } = useComicPageSwitch(projects, update)
+  // Latest-state mirrors for async completions: a generation that finishes
+  // must apply onto the newest projects (applying onto the click-time
+  // snapshot would roll back page switches, draft set-asides and edits
+  // made while it ran — i.e. touch pages other than the one being edited).
+  const projectsRef = useRef(projects)
+  useEffect(() => { projectsRef.current = projects }, [projects])
+  const busyRef = useRef(busy)
+  useEffect(() => { busyRef.current = busy }, [busy])
+  const { startNewPage, reopenPage, resumeDraft } = useComicPageSwitch(
+    projects, update, () => busyRef.current,
+  )
 
   const createProject = useCallback((title: string, outline: string) => {
     const id = addProject(title, outline)
@@ -72,9 +82,10 @@ export function useComicS1() {
         id: newId(), text: result.text, status: 'review', version: 1,
         createdAt: Date.now(), model: result.model, provider: result.provider,
       }
-      // Base on the passed project: it may already carry freshly saved title/idea.
-      update(projects.map((p) => p.id === project.id
-        ? { ...project, segments: [segment] }
+      // Apply onto the latest state, never the click-time snapshot: only
+      // this project's segments change, every page slot stays as-is.
+      update(projectsRef.current.map((p) => p.id === project.id
+        ? { ...p, segments: [segment] }
         : p))
       addLog({
         operation: 's1-expand', provider: providerId, model,
@@ -94,11 +105,10 @@ export function useComicS1() {
     } finally {
       setBusy(false)
     }
-  }, [makeEngine, model, pm.providerKind, beginRun, projects, update, addLog, setError])
+  }, [makeEngine, model, pm.providerKind, beginRun, update, addLog, setError])
 
   const regenerateStory = useCallback(async (project: ComicProject, segmentId: string) => {
-    const index = project.segments.findIndex((s) => s.id === segmentId)
-    if (index < 0) return
+    if (!project.segments.some((s) => s.id === segmentId)) return
     const providerId = pm.providerKind === 'cloud' ? 'google' : 'ollama'
     const engine = makeEngine('story')
     if (!engine) return
@@ -107,11 +117,13 @@ export function useComicS1() {
     })
     setRegeneratingId(segmentId)
     // The story is about to be rewritten, so everything built from the old
-    // text is stale: clear the approved page (which hides card 04, since it
-    // unlocks on pageApproved) together with its prompts and renders right
-    // away, not only after the new text arrives.
-    update(projects.map((p) => p.id === project.id
-      ? { ...p, pages: [], prompts: [], images: [], composed: [] }
+    // text of THIS page is stale: clear only its downstream (which hides
+    // card 04, since it unlocks on pageApproved) right away, not only
+    // after the new text arrives. Other pages — active, draft or archived
+    // — are never touched: invalidateSegmentDownstream scopes the clear
+    // to the slot owning this segment.
+    update(projectsRef.current.map((p) => p.id === project.id
+      ? invalidateSegmentDownstream(p, segmentId)
       : p))
     const idea = (project.pageIdea ?? '').trim()
     const inputChars = project.title.length + idea.length
@@ -120,19 +132,12 @@ export function useComicS1() {
       const result = await engine.expand({
         title: project.title.trim(), outline: idea, signal,
       }, model)
-      update(projects.map((p) => p.id === project.id
-        ? {
-            ...project,
-            // Keep the downstream cleared above: spreading the pre-regenerate
-            // snapshot would otherwise resurrect the old page/prompts/renders.
-            pages: [], prompts: [], images: [], composed: [],
-            segments: project.segments.map((s) => s.id === segmentId
-              ? {
-                  ...s, text: result.text, version: s.version + 1,
-                  status: 'review' as const, model: result.model, provider: result.provider,
-                }
-              : s),
-          }
+      // Apply onto the LATEST state (never the click-time snapshot, whose
+      // spread used to roll back page switches made during generation):
+      // the new text lands on the segment's owning page only, and that
+      // page's downstream stays cleared.
+      update(projectsRef.current.map((p) => p.id === project.id
+        ? applyRegeneratedSegment(p, segmentId, result.text, result.model, result.provider)
         : p))
       addLog({
         operation: 's1-regenerate', provider: providerId, model,
@@ -153,45 +158,23 @@ export function useComicS1() {
       setBusy(false)
       setRegeneratingId(null)
     }
-  }, [makeEngine, model, pm.providerKind, beginRun, projects, update, addLog, setError])
+  }, [makeEngine, model, pm.providerKind, beginRun, update, addLog, setError])
 
   const { approveSegment, editSegment, removeSegment } = useComicSegmentActions(projects, update)
 
   // TEMP: story approval also creates the page card 04 used to produce. Keeping
   // both writes in one update avoids a half-approved story with no page.
-  /** 小说玩法：故事一通过就上传云端（best effort，发布时还会以本地为准重写）。
-   *  续写投稿项目不走这条：它不拥有目标漫画，通过审核也绝不能改原作的故事行。 */
-  const uploadStory = useCallback((project: ComicProject, storyText: string) => {
-    if (project.contributionFor) return
-    void uploadApprovedStory(project, currentPageIndex(project), storyText)
-      .catch(() => { /* 云端未配置/未建表时不打断创作，发布时会再次同步 */ })
-  }, [])
-
   // Approving also saves the textarea's current text in the same update
   // (a separate edit-then-approve pair would let the second update, built
-  // from the pre-edit snapshot, overwrite the edit). The approved text is
-  // then uploaded exactly like a normal approval.
+  // from the pre-edit snapshot, overwrite the edit). The story stays local
+  // only: nothing about this page reaches the cloud until the 05 card's
+  // publish action uploads story, prompt data and image together.
   const approveStory = useCallback((projectId: string, segmentId: string, textOverride?: string) => {
     const project = projects.find((p) => p.id === projectId)
     if (!project) return
-    const text = textOverride?.trim()
-    const segments = project.segments.map((item) =>
-      item.id === segmentId
-        ? {
-            ...item,
-            ...(text && text !== item.text ? { text, version: item.version + 1 } : {}),
-            status: 'approved' as const,
-          }
-        : item)
-    const pages = project.pages.length
-      ? project.pages.map((p) => p.status === 'approved' ? p : { ...p, status: 'approved' as const })
-      : [singlePageFromStory({ ...project, segments }, segmentId)]
-    const next = projects.map((p) => p.id === projectId ? { ...p, segments, pages } : p)
-    update(next)
-    const updated = next.find((p) => p.id === projectId)
-    const approved = updated?.segments.find((item) => item.id === segmentId)
-    if (updated && approved) uploadStory(updated, approved.text)
-  }, [projects, update, uploadStory])
+    const updated = applyApprovedStory(project, segmentId, textOverride)
+    update(projects.map((p) => p.id === projectId ? updated : p))
+  }, [projects, update])
 
   const base = {
     projects, selected, setSelectedId, busy, regeneratingId, errors, providerError: pm.error,
@@ -210,6 +193,7 @@ export function useComicS1() {
   const s4 = useComicS4(base)
   const exporter = useComicExport(base)
   const recovery = useComicJobRecovery({ projects, update })
+  useComicCloudRestore(projects, selectedId, update)
 
   const resumeJob = useComicJobResume({
     projects, setSelectedId, generate, regenerateStory, s2, s3, s4,

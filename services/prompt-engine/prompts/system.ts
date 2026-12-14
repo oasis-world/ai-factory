@@ -21,9 +21,15 @@ Rules:
   setting, mood), lowercase, no sentences.
 - "composition" is the camera/framing in natural English and must fill the
   whole square frame edge to edge: no inset panel, no empty margins, no black
-  border. "lighting" and "colorPalette" are concrete natural phrases. Write
-  them descriptively: a short prompt gives Anima unpredictable results, so be
-  thorough.
+  border. When the scene has a towering structure, machine or screen, use a
+  low-angle view with vast scale contrast (a small figure against a
+  monumental backdrop, a bright screen interior against dark surroundings)
+  and a cracked wet reflective foreground such as puddles mirroring the key
+  light. "lighting" and "colorPalette" are concrete natural phrases: name
+  one cold primary light source (for example a white-silver screen glow
+  lighting half a face from above) and keep saturated color to small glowing
+  accents only. Write them descriptively: a short prompt gives Anima
+  unpredictable results, so be thorough.
 - No art style names, no artist names, no lettering, dialogue or speech balloons.
 - Return ONLY one JSON object. No markdown, no code fences, no commentary.
 - The JSON must have exactly these keys:

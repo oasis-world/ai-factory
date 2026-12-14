@@ -75,7 +75,7 @@ export function ComicPrompts({
       )}
       {project.prompts.length === 0 ? (
         <div className="detail-empty prompts-empty">
-          <p>还没有提示词</p>
+          <p>创建AI模型提示词</p>
           <span>点「生成提示词」自动生成。</span>
           <button
             type="button"

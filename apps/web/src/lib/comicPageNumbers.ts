@@ -59,6 +59,12 @@ function rollbackMistakenMint(project: ComicProject): ComicProject | null {
   if (!noStoryNoImage) return null
   if (currentPageIndex(project) < last.index) return null
   if (snapshotFinished(last)) return null
+  // A completely empty snapshot (cloud-seeded numbering placeholders from
+  // usePlazaNewPage) holds no stranded work to merge back — rolling it into
+  // the active page would renumber the next page onto a published one.
+  const lastHasContent = last.segments.length > 0 || last.pages.length > 0
+    || last.prompts.length > 0 || last.images.length > 0 || last.composed.length > 0
+  if (!lastHasContent) return null
 
   const activePanels = project.pages.flatMap((page) => page.panels)
   const lastPanels = last.pages.flatMap((page) => page.panels)
@@ -97,9 +103,14 @@ function rollbackMistakenMint(project: ComicProject): ComicProject | null {
  * number after a page was reopened, which made the active page look like a
  * later one and made its thumbnail jump when a draft was set aside/restored.
  *
- * The archive is kept in creation order, so its array position is the reliable
- * source of truth; a reopened page keeps its own number, everything else gets
- * the next free one.
+ * Page numbers are minted sequentially and never reused, so every started
+ * page owns exactly one of 1..total: an archived snapshot, the draft set
+ * aside while an older page is re-edited, or the active page. A reopened
+ * page leaves a gap in the archive at its own number, and the draft can sit
+ * below the active mainline page — so when the stored numbers already form
+ * exactly 1..total they are kept as-is. Anything else (duplicated or stale
+ * counters from older saves) is rebuilt in archive order around the draft
+ * and active numbers that are still in range.
  */
 export function normalizeProject(project: ComicProject): ComicProject {
   const effective = rollbackMistakenMint(project) ?? project
@@ -111,26 +122,46 @@ export function normalizeProject(project: ComicProject): ComicProject {
   // create button would disappear from a brand-new project.
   if (!archived.length && !draft && !hasContent && !(effective.pageSeq ?? 0)) return effective
 
-  const count = archived.length
-  const raw = effective.pageIndex ?? count + 1
-  // A higher number is a stale counter, not a real page: the active page is
-  // either one of the kept pages (reopened) or the next one after them.
-  const active = raw >= 1 && raw <= count ? raw : count + 1
+  const total = archived.length + (draft ? 1 : 0) + 1
+  const rawActive = effective.pageIndex
+  const inRange = (value: number | undefined): value is number =>
+    value != null && Number.isInteger(value) && value >= 1 && value <= total
+  const stored = [
+    ...archived.map((item) => item.index),
+    ...(draft ? [draft.index] : []),
+    rawActive ?? -1,
+  ]
+  const intact = inRange(rawActive)
+    && stored.every((value) => Number.isInteger(value) && value >= 1)
+    && new Set(stored).size === total
+    && Math.max(...stored) === total
+  if (intact) {
+    return {
+      ...effective, archivedPages: archived, pageIndex: rawActive, pageSeq: total,
+    }
+  }
+
+  const reserved = new Set<number>()
+  const draftIndex = inRange(draft?.index) ? draft.index : undefined
+  if (draftIndex != null) reserved.add(draftIndex)
+  let activeIndex = inRange(rawActive) && !reserved.has(rawActive) ? rawActive : undefined
+  if (activeIndex != null) reserved.add(activeIndex)
   let next = 1
-  const pages = archived.map((snapshot) => {
-    while (next === active) next++
-    return { ...snapshot, index: next++ }
-  })
-  const used = new Set([active, ...pages.map((item) => item.index)])
+  const takeSlot = (): number => {
+    while (reserved.has(next)) next++
+    reserved.add(next)
+    return next++
+  }
+  const pages = archived.map((snapshot) => ({ ...snapshot, index: takeSlot() }))
   const fixedDraft = draft
-    ? { ...draft, index: Math.max(0, ...used) + 1 }
+    ? { ...draft, index: draftIndex ?? takeSlot() }
     : undefined
-  if (fixedDraft) used.add(fixedDraft.index)
+  if (activeIndex == null) activeIndex = takeSlot()
   return {
     ...effective,
     archivedPages: pages,
     draftPage: fixedDraft,
-    pageIndex: active,
-    pageSeq: Math.max(0, ...used),
+    pageIndex: activeIndex,
+    pageSeq: total,
   }
 }

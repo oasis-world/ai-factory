@@ -28,6 +28,7 @@ export function buildUserPrompt(request: PromptRequest): string {
     'put a character-count tag (1girl / 1boy / 1other) and basic appearance first, then general tags.',
     'Describe ONLY the visible scene in detail: characters, actions, setting, composition, lighting and colors.',
     'Composition must fill the whole square frame edge to edge; no empty margins, no inset panel or border.',
+    'For towering structures, machines or screens: low-angle scale contrast, bright screen interior against dark surroundings, cracked wet ground with puddle reflections; name one cold primary light source and keep saturated color to small glowing accents.',
     'Do NOT name any art style, school, medium, artist or render technique; do NOT add stylistic adjectives.',
     `Aspect ratio: ${request.aspectRatio}`,
     `Detail level: ${detail}`,

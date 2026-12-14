@@ -1,4 +1,7 @@
-import { TOKEN_BUDGET, type ChatMessage, type LLMOptions, type LLMProvider, type LLMResult } from '@llm'
+import {
+  TOKEN_BUDGET, stripReasoningBlocks,
+  type ChatMessage, type LLMOptions, type LLMProvider, type LLMResult,
+} from '@llm'
 
 export const GOOGLE_OPENAI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai'
 
@@ -17,15 +20,12 @@ export interface OpenAICompatibleOptions {
 }
 
 /**
- * Reasoning models often wrap their thinking in these tags. We do NOT send
- * `reasoning_effort`: Gemma 4 on Gemini's OpenAI-compatible endpoint rejects it
- * with HTTP 400. Strip the block after the response instead.
+ * Reasoning models often wrap their thinking in tags (or leak a stray closing
+ * tag). We do NOT send `reasoning_effort`: Gemma 4 on Gemini's OpenAI-compatible
+ * endpoint rejects it with HTTP 400. Strip the markers after the response.
  */
 export function stripThoughtBlocks(text: string): string {
-  return text
-    .replace(/<thought>[\s\S]*?<\/thought>/gi, '')
-    .replace(/<reasoning>[\s\S]*?<\/reasoning>/gi, '')
-    .trim()
+  return stripReasoningBlocks(text)
 }
 
 /** Any OpenAI-compatible chat endpoint, including Google Gemini / Gemma 4. */

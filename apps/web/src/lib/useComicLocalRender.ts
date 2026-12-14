@@ -4,13 +4,14 @@ import {
   stopPrompt, submitPrompt, watchProgress,
 } from './comfyClient'
 import { validateCheckpoint } from './comfyValidate'
-import { pickNegativeSlot, pickPositiveSlot } from './comfyWorkflowLibrary'
+import { pickNegativeSlot, pickPositiveSlot, randomizeSeeds } from './comfyWorkflowLibrary'
 import { wait } from './comfyRender'
 import { cacheImages } from './imageCache'
 import { patchJob } from './comicJobs'
 import type { ComfyApiGraph } from './comfyTypes'
 import {
-  newId, type ComicProject, type ComicRenderImage, type ComicRenderImageRef,
+  appendPageCandidate, approvePageImage, latestPageRender, newId,
+  type ComicProject, type ComicRenderImage, type ComicRenderImageRef,
 } from './comicStore'
 import type { ComicLogEntry } from './useComicLog'
 import { useComfyWorkflows } from './useComfyWorkflows'
@@ -63,8 +64,7 @@ export function useComicLocalRender(base: S4Base) {
       base.setError('工作流里没有找到可写入的正向提示词输入。', 'images')
       return
     }
-    const previous = project.images.find((image) =>
-      image.scope === 'page' && image.panelId === page.id)
+    const previous = latestPageRender(project, page)
     const operation: ComicLogEntry['operation'] = previous ? 's4-regenerate' : 's4-render'
     if (!clientId.current) {
       clientId.current = `ai-factory-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -94,6 +94,9 @@ export function useComicLocalRender(base: S4Base) {
       // Positive and negative prompt texts are written into their slots;
       // every other workflow setting (size, seed, switches) stays as saved.
       graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = pagePrompt
+      // First render keeps the workflow's saved seed; a regenerate uses a
+      // random one so clicking the button again yields a different image.
+      if (previous) randomizeSeeds(graph)
       const negativeSlot = pickNegativeSlot(converted.slots, positiveSlot, converted.graph)
       if (negativeSlot && pageNegative) {
         graph[negativeSlot.nodeId].inputs[negativeSlot.inputName] = pageNegative
@@ -131,16 +134,11 @@ export function useComicLocalRender(base: S4Base) {
         images, status: 'review', version: (previous?.version ?? 0) + 1,
         createdAt: Date.now(), durationMs: Date.now() - startedAt,
       }
-      // One whole-page render per page: a new generation replaces the old one.
+      // The new candidate is appended in review; the previously approved
+      // render stays the formal page until this one is approved, so a
+      // regenerate (or a reload before approving) never un-finishes the page.
       base.update(base.projects.map((item) => item.id === project.id
-        ? {
-            ...item,
-            images: [
-              ...item.images.filter((image) =>
-                !(image.scope === 'page' && image.panelId === page.id)),
-              created,
-            ],
-          }
+        ? appendPageCandidate(item, created)
         : item))
       setProgress((prev) => prev ? { ...prev, done: 1 } : prev)
     } catch (cause) {
@@ -164,11 +162,7 @@ export function useComicLocalRender(base: S4Base) {
 
   const approveImage = useCallback((projectId: string, imageId: string) => {
     base.update(base.projects.map((project) => project.id === projectId
-      ? {
-          ...project,
-          images: project.images.map((image) =>
-            image.id === imageId ? { ...image, status: 'approved' as const } : image),
-        }
+      ? approvePageImage(project, imageId)
       : project))
   }, [base])
 

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { ComicProject } from '../lib/comicStore'
 import { cacheImages } from '../lib/imageCache'
 import type { RenderProgress as ProgressState } from '../lib/useComicS4'
+import { latestPageRender } from '../lib/comicStore'
 import type { ExportFormat } from '../lib/useComicExport'
 import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
 import type { RenderProvider } from '../lib/imageProviders'
@@ -53,9 +54,9 @@ export function ComicRender({
   }, [comfy.status, project])
 
   const page = project?.pages.find((item) => item.status === 'approved')
-  const pageRender = project && page
-    ? project.images.find((image) => image.scope === 'page' && image.panelId === page.id)
-    : undefined
+  // Show the newest candidate for review; the approved formal render (which
+  // thumbnails, export and publishing keep using) may be an older record.
+  const pageRender = project && page ? latestPageRender(project, page) : undefined
   const approvedPrompts = project && page
     ? page.panels.map((panel) => project.prompts.find((prompt) =>
         prompt.panelId === panel.id && prompt.status === 'approved'))

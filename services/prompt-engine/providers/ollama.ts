@@ -1,5 +1,5 @@
 import {
-  OLLAMA_CONTEXT_TOKENS, TOKEN_BUDGET,
+  OLLAMA_CONTEXT_TOKENS, TOKEN_BUDGET, stripReasoningBlocks,
   type ChatMessage, type LLMOptions, type LLMProvider, type LLMResult,
 } from '@llm'
 import type { GenerateOptions, PromptProvider } from '@prompt-types'
@@ -63,8 +63,9 @@ export function createOllamaProvider(options: OllamaOptions = {}): PromptProvide
         throw new Error(`Ollama 生成失败（HTTP ${response.status}）：${detail.slice(0, 160)}`)
       }
       const data = await response.json() as { response?: string }
-      if (!data.response?.trim()) throw new Error('Ollama 返回了空结果，请重试或换一个模型')
-      return data.response
+      const text = stripReasoningBlocks(data.response ?? '')
+      if (!text) throw new Error('Ollama 返回了空结果，请重试或换一个模型')
+      return text
     },
   }
 }
@@ -129,9 +130,10 @@ export function createOllamaChatProvider(options: OllamaOptions = {}): LLMProvid
         prompt_eval_count?: number
         eval_count?: number
       }
-      if (!data.response?.trim()) throw new Error('模型返回空内容，请重试或换一个模型')
+      const content = stripReasoningBlocks(data.response ?? '')
+      if (!content) throw new Error('模型返回空内容，请重试或换一个模型')
       return {
-        text: data.response,
+        text: content,
         usage: {
           promptTokens: data.prompt_eval_count,
           completionTokens: data.eval_count,

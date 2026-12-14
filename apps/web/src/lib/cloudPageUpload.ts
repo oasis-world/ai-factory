@@ -1,5 +1,6 @@
 import { composePage, loadPageImage, COMPOSE_SIZE } from './comicDeliver'
 import { imageUrl } from './comfyClient'
+import { getCachedImage } from './imageCache'
 import type { PlazaPage } from './comicPlaza'
 import { getSupabaseClient } from './supabaseClient'
 
@@ -23,7 +24,18 @@ async function makeThumb(jpeg: Uint8Array): Promise<Blob> {
 
 /** Full-page bytes for one finished plaza page (model render or legacy compose). */
 async function pageImageOf(entry: PlazaPage) {
-  if (entry.image) return loadPageImage(imageUrl(entry.image))
+  if (entry.image) {
+    try {
+      return await loadPageImage(imageUrl(entry.image))
+    } catch (cause) {
+      // Router renders exist only as cached copies (no file in ComfyUI), and
+      // a ComfyUI file can be gone — fall back to the local cache instead of
+      // failing the whole publish.
+      const cached = getCachedImage(entry.image)
+      if (!cached) throw cause
+      return loadPageImage(cached)
+    }
+  }
   if (entry.legacy) return composePage({ images: entry.legacy.images }, entry.legacy.page, COMPOSE_SIZE)
   return null
 }

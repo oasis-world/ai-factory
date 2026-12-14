@@ -3,7 +3,7 @@ import { extractImages, findHistoryError, getHistory } from './comfyClient'
 import { cacheImages } from './imageCache'
 import { loadJobs, removeJob, type ComicJob } from './comicJobs'
 import {
-  newId, type ComicProject, type ComicRenderImage, type ComicRenderImageRef,
+  appendPageCandidate, newId, type ComicProject, type ComicRenderImage, type ComicRenderImageRef,
 } from './comicStore'
 
 /** Stop auto-recovering a ComfyUI job after this long; offer a manual retry. */
@@ -21,7 +21,7 @@ function adoptImage(
   const project = projects.find((item) => item.id === job.projectId)
   if (!project || !job.panelId || !job.promptId) return
   const scope = job.imageScope ?? 'panel'
-  const previous = project.images.find((item) =>
+  const previous = [...project.images].reverse().find((item) =>
     (item.scope ?? 'panel') === scope && item.panelId === job.panelId)
   const image: ComicRenderImage = {
     id: newId(), panelId: job.panelId, scope, promptId: job.promptId,
@@ -30,12 +30,10 @@ function adoptImage(
     version: (previous?.version ?? 0) + 1,
     createdAt: Date.now(), durationMs: Date.now() - job.startedAt,
   }
+  // Appended in review: an interrupted regenerate must not delete the
+  // previously approved render before the recovered candidate is approved.
   update(projects.map((item) => item.id === project.id
-    ? {
-        ...item,
-        images: [...item.images.filter((old) =>
-          !((old.scope ?? 'panel') === scope && old.panelId === job.panelId)), image],
-      }
+    ? appendPageCandidate(item, image)
     : item))
 }
 

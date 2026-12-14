@@ -29,6 +29,10 @@ export function ComicSegmentCard({
   const [text, setText] = useState(segment.text)
   const [confirmRegen, setConfirmRegen] = useState(false)
   const approved = segment.status === 'approved'
+  // Re-editing an approved story: the textarea starts from the approved text,
+  // so 下一步 stays disabled until the text actually differs — then it
+  // re-approves the edit and advances, same as a first approval.
+  const dirty = text !== segment.text
 
   return (
     <li className="comic-segment">
@@ -47,7 +51,7 @@ export function ComicSegmentCard({
         </button>
         <button
           type="button" className="btn small segment-action-equal"
-          disabled={busy || approved || !text.trim()}
+          disabled={busy || !text.trim() || (approved && !dirty)}
           onClick={() => onApprove(segment.id, text.trim())}
         >
           下一步
@@ -55,7 +59,7 @@ export function ComicSegmentCard({
       </div>
       {confirmRegen && (
         <div className="regen-confirm" role="alert">
-          <span>重新生成将清空下游的提示词和已生成图片，确定继续吗？</span>
+          <span>重新生成将清空本页下游的提示词和已生成图片，其他页面不受影响，确定继续吗？</span>
           <button type="button" className="btn small ghost" disabled={busy} onClick={() => setConfirmRegen(false)}>
             取消
           </button>

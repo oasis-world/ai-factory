@@ -1,6 +1,8 @@
 import type { ArtisticStyle } from '@prompt-types'
 import { currentPageIndex, normalizeProject } from './comicPageNumbers'
-import { readJson, STORAGE_KEYS, writeJson } from './storage'
+import { discardReviewCandidates, reviewPageCandidates } from './comicRenderImages'
+import { forgetCachedImages } from './imageCache'
+import { readJson, STORAGE_KEYS, storage, writeJson } from './storage'
 
 export { currentPageIndex, normalizeProject }
 
@@ -182,17 +184,31 @@ export function newId(): string {
 export function loadProjects(): ComicProject[] {
   const parsed = readJson<unknown>(STORAGE_KEYS.projects, [])
   if (!Array.isArray(parsed)) return []
-  return (parsed as ComicProject[]).map((project) => normalizeProject({
-    ...project,
-    pages: Array.isArray(project.pages) ? project.pages : [],
-    prompts: Array.isArray(project.prompts) ? project.prompts : [],
-    images: Array.isArray(project.images) ? project.images : [],
-    composed: Array.isArray(project.composed) ? project.composed : [],
-    exports: Array.isArray(project.exports) ? project.exports : [],
-  }))
+  return (parsed as ComicProject[]).map((raw) => {
+    const project = normalizeProject({
+      ...raw,
+      pages: Array.isArray(raw.pages) ? raw.pages : [],
+      prompts: Array.isArray(raw.prompts) ? raw.prompts : [],
+      images: Array.isArray(raw.images) ? raw.images : [],
+      composed: Array.isArray(raw.composed) ? raw.composed : [],
+      exports: Array.isArray(raw.exports) ? raw.exports : [],
+    })
+    // A card-05 candidate that was regenerated/uploaded but never passed
+    // （下一步） is discarded on reload, with its cached copy evicted; the
+    // approved formal render is the page image again.
+    const discarded = reviewPageCandidates(project)
+    if (!discarded.length) return project
+    forgetCachedImages(discarded.flatMap((image) => image.images))
+    return discardReviewCandidates(project)
+  })
 }
 
 export function saveProjects(projects: ComicProject[]): void {
+  if (writeJson(STORAGE_KEYS.projects, projects)) return
+  // Quota full: the thumbnail cache is disposable derived data — evict it
+  // and retry, so a replacement image or approval is never silently lost
+  // on the next reload while the cache kept the bytes.
+  storage.remove(STORAGE_KEYS.imageCache)
   writeJson(STORAGE_KEYS.projects, projects)
 }
 
@@ -218,17 +234,7 @@ export function prunePrompts(pages: ComicPage[], prompts: ComicPanelPrompt[]): C
   return prompts.filter((prompt) => ids.has(prompt.panelId))
 }
 
-/** Whole-page renders produced by S4; legacy per-panel images have no scope. */
-export function pageRenders(project: ComicProject): ComicRenderImage[] {
-  return project.images.filter((image) => image.scope === 'page')
-}
-
-/** The approved whole-page render of one page, if there is one. */
-export function approvedPageRender(
-  project: ComicProject, page: ComicPage,
-): ComicRenderImage | undefined {
-  // A page sent back to review by an S2 edit makes its old render stale.
-  if (page.status !== 'approved') return undefined
-  return project.images.find((image) => image.scope === 'page'
-    && image.panelId === page.id && image.status === 'approved' && image.images[0])
-}
+export {
+  appendPageCandidate, approvePageImage, approvedPageRender, discardReviewCandidates,
+  latestPageRender, pageRenders, reviewPageCandidates,
+} from './comicRenderImages'

@@ -52,6 +52,18 @@ async function toDataUrl(url: string): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.72)
 }
 
+/** Evict cached copies of the given image refs (discarded candidates). */
+export function forgetCachedImages(images: ComfyOutputImage[]): void {
+  if (!images.length) return
+  const cache = { ...read() }
+  let changed = false
+  for (const image of images) {
+    const key = keyOf(image)
+    if (key in cache) { delete cache[key]; changed = true }
+  }
+  if (changed) write(cache)
+}
+
 /** Cache finished images; failures are ignored so rendering never blocks. */
 export async function cacheImages(images: ComfyOutputImage[]): Promise<void> {
   if (!images.length) return

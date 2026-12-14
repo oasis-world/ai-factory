@@ -23,6 +23,20 @@ export interface LLMOptions {
  * Generous output budgets shared by every provider. Reasoning models can spend
  * a large part of their output on hidden thinking, which we strip afterwards.
  */
+/**
+ * Reasoning models sometimes leak their thinking markers into the visible
+ * content (Qwen, for example, can start prose with a stray `</thinking>`).
+ * Strip complete blocks and stray tags so generated text never begins with
+ * markup. Safe to call repeatedly.
+ */
+export function stripReasoningBlocks(text: string): string {
+  return text
+    .replace(/<(thinking|thought|reasoning)>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<\/(?:thinking|thought|reasoning)>/gi, '')
+    .replace(/<(?:thinking|thought|reasoning)>/gi, '')
+    .trim()
+}
+
 export const TOKEN_BUDGET = {
   outlinePolish: 8192,
   proseExpand: 8192,

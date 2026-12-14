@@ -65,23 +65,38 @@ export function pageExportable(project: ComicProject, page: ComicPage): boolean 
   return pageReadiness(project, page).ready
 }
 
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image()
-    image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('分页图片加载失败，请确认本机 ComfyUI 仍在运行。'))
-    image.src = url
-  })
+/**
+ * Decode via fetch + createImageBitmap instead of an <img> element: page
+ * images come from three origins (same-origin /comfy proxy, data URLs, and
+ * cross-origin plaza copies restored from the cloud). Drawing a cross-origin
+ * <img> without CORS taints the canvas and makes toDataURL throw, while a
+ * bitmap decoded from fetched bytes can always be exported.
+ */
+async function loadImage(url: string): Promise<ImageBitmap> {
+  let response: Response
+  try {
+    response = await fetch(url)
+  } catch {
+    throw new Error('分页图片加载失败，请确认本机 ComfyUI 仍在运行，且云端图片可访问。')
+  }
+  if (!response.ok) {
+    throw new Error('分页图片加载失败，请确认本机 ComfyUI 仍在运行，且云端图片可访问。')
+  }
+  try {
+    return await createImageBitmap(await response.blob())
+  } catch {
+    throw new Error('分页图片加载失败：图片数据无法解码。')
+  }
 }
 
 /** Fill the whole cell with the image, centre-cropping the overflow. */
 function drawCover(
-  context: CanvasRenderingContext2D, image: HTMLImageElement,
+  context: CanvasRenderingContext2D, image: ImageBitmap,
   x: number, y: number, width: number, height: number,
 ): void {
-  const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight)
-  const drawWidth = image.naturalWidth * scale
-  const drawHeight = image.naturalHeight * scale
+  const scale = Math.max(width / image.width, height / image.height)
+  const drawWidth = image.width * scale
+  const drawHeight = image.height * scale
   context.save()
   context.beginPath()
   context.rect(x, y, width, height)
@@ -116,7 +131,7 @@ export interface ComposedImage {
 export async function composePage(
   project: Pick<ComicProject, 'images'>, page: ComicPage, size = COMPOSE_SIZE,
 ): Promise<ComposedImage> {
-  const sources: HTMLImageElement[] = []
+  const sources: ImageBitmap[] = []
   for (const panel of page.panels) {
     const image = project.images.find((item) =>
       item.panelId === panel.id && item.status === 'approved' && item.images[0])
@@ -148,6 +163,7 @@ export async function composePage(
   })
   const dataUrl = canvas.toDataURL('image/jpeg', 0.92)
   const pngDataUrl = canvas.toDataURL('image/png')
+  sources.forEach((source) => source.close())
   return { dataUrl, jpeg: toBytes(dataUrl), png: toBytes(pngDataUrl), width: size, height: size }
 }
 
@@ -155,11 +171,12 @@ export async function composePage(
 export async function loadPageImage(url: string): Promise<ComposedImage> {
   const image = await loadImage(url)
   const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, image.naturalWidth)
-  canvas.height = Math.max(1, image.naturalHeight)
+  canvas.width = Math.max(1, image.width)
+  canvas.height = Math.max(1, image.height)
   const context = canvas.getContext('2d')
   if (!context) throw new Error('当前浏览器不支持 Canvas，无法导出漫画页。')
   context.drawImage(image, 0, 0)
+  image.close()
   const dataUrl = canvas.toDataURL('image/jpeg', 0.92)
   const pngDataUrl = canvas.toDataURL('image/png')
   return {

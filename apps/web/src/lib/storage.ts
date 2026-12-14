@@ -15,7 +15,9 @@
  */
 export interface StorageAdapter {
   get(key: string): string | null
-  set(key: string, value: string): void
+  /** False when the write failed (quota exceeded or disabled) — callers
+   *  holding irreplaceable data must not treat the save as done. */
+  set(key: string, value: string): boolean
   remove(key: string): void
 }
 
@@ -24,7 +26,7 @@ const localAdapter: StorageAdapter = {
     try { return localStorage.getItem(key) } catch { return null }
   },
   set(key, value) {
-    try { localStorage.setItem(key, value) } catch { /* quota exceeded or disabled */ }
+    try { localStorage.setItem(key, value); return true } catch { return false }
   },
   remove(key) {
     try { localStorage.removeItem(key) } catch { /* ignore */ }
@@ -56,10 +58,10 @@ export function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-export function writeJson(key: string, value: unknown): void {
+export function writeJson(key: string, value: unknown): boolean {
   try {
-    storage.set(key, JSON.stringify(value))
+    return storage.set(key, JSON.stringify(value))
   } catch {
-    /* callers treat persistence as best effort */
+    return false
   }
 }

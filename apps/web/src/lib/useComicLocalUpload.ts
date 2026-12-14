@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import {
-  newId, type ComicProject, type ComicRenderImage, type ComicRenderImageRef,
+  appendPageCandidate, latestPageRender, newId,
+  type ComicProject, type ComicRenderImage, type ComicRenderImageRef,
 } from './comicStore'
 import type { S4Base } from './comicRenderTypes'
 
@@ -37,8 +38,8 @@ async function fileToDataUrl(file: File): Promise<string> {
 }
 
 /**
- * 05 card: upload a local image as the whole-page render, replacing any
- * generated one. The record keeps the usual shape and returns to review, so
+ * 05 card: upload a local image as a whole-page candidate in review. The
+ * previous formal image stays in place until the upload is approved, then
  * 通过 / 导出 / 发布到广场 all work exactly as for a generated image.
  */
 export function useComicLocalUpload(base: Pick<S4Base, 'projects' | 'update' | 'setError'>) {
@@ -57,8 +58,7 @@ export function useComicLocalUpload(base: Pick<S4Base, 'projects' | 'update' | '
     setUploading(true)
     try {
       const dataUrl = await fileToDataUrl(file)
-      const previous = project.images.find((image) =>
-        image.scope === 'page' && image.panelId === page.id)
+      const previous = latestPageRender(project, page)
       const ref: ComicRenderImageRef = {
         filename: `local-upload-${newId()}.jpg`, subfolder: 'local-upload', type: 'local', dataUrl,
       }
@@ -70,16 +70,10 @@ export function useComicLocalUpload(base: Pick<S4Base, 'projects' | 'update' | '
         images: [ref], status: 'review', version: (previous?.version ?? 0) + 1,
         createdAt: Date.now(), durationMs: 0,
       }
-      // One whole-page image per page: the upload replaces the generated one.
+      // Appended in review like a generated candidate: the previous formal
+      // image survives until this upload is approved.
       base.update(base.projects.map((item) => item.id === project.id
-        ? {
-            ...item,
-            images: [
-              ...item.images.filter((image) =>
-                !(image.scope === 'page' && image.panelId === page.id)),
-              created,
-            ],
-          }
+        ? appendPageCandidate(item, created)
         : item))
       base.setError('', 'images')
     } catch (cause) {

@@ -138,6 +138,10 @@ export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonc
               if (selected) {
                 s1.startNewPage(selected.id)
                 setEditingProjectId(selected.id)
+                // From an enlarged card (e.g. 05 发布成功后点「创建新一页」),
+                // land on the new page's story card enlarged: 'images' is
+                // about to leave visibleIds, so move focus to 'story' first.
+                if (focusedId) advanceTo('story')
               }
             }}
           />
