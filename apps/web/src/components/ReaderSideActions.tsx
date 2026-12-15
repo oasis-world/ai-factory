@@ -14,9 +14,10 @@ interface SideAction {
   icon: IconName
 }
 
-/** 同一部漫画的其它呈现方式：小说 / 视频 / 动画片 / 影视剧。 */
+/** 同一部漫画的其它呈现方式：小说 / 游戏 / 视频 / 动画片 / 影视剧。 */
 const ACTIONS: SideAction[] = [
   { key: 'novel', label: '小说', icon: 'comic' },
+  { key: 'game', label: '游戏', icon: 'game' },
   { key: 'video', label: '视频', icon: 'video' },
   { key: 'animation', label: '动画片', icon: 'play' },
   { key: 'series', label: '影视剧', icon: 'clapper' },

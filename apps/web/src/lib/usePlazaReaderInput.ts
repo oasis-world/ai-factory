@@ -46,9 +46,9 @@ export function usePlazaReaderInput(
       const onControl = (event.target as HTMLElement | null)
         ?.closest('button, input, select, textarea')
       if (event.key === ' ' && onControl) return
-      if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === ' ') {
         event.preventDefault(); go(1)
-      } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp' || event.key === 'PageUp') {
         event.preventDefault(); go(-1)
       } else if (event.key === 'Home') {
         jumpTo(0)

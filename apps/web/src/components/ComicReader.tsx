@@ -43,11 +43,11 @@ export function ComicReader({ comic, startPageId, origin, paused = false, onProg
   const [leaving, setLeaving] = useState<PlazaPage | null>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
-  const pointerStart = useRef<{ x: number; y: number } | null>(null)
+  const pointerStart = useRef<{ x: number; y: number; t: number } | null>(null)
   const previousFocus = useRef<HTMLElement | null>(null)
   const progressRef = useRef(onProgress)
   const fadeTimer = useRef(0)
-  const { visible, wake } = useReaderChrome(overlayRef)
+  const { visible, wake, toggle } = useReaderChrome(overlayRef)
   const page = pages[index]
 
   useEffect(() => { progressRef.current = onProgress })
@@ -117,7 +117,7 @@ export function ComicReader({ comic, startPageId, origin, paused = false, onProg
   }, [index, pages])
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    pointerStart.current = { x: event.clientX, y: event.clientY }
+    pointerStart.current = { x: event.clientX, y: event.clientY, t: Date.now() }
   }
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     const start = pointerStart.current
@@ -126,7 +126,17 @@ export function ComicReader({ comic, startPageId, origin, paused = false, onProg
     const dx = event.clientX - start.x
     const dy = event.clientY - start.y
     if (Math.abs(dx) > SWIPE_MIN && Math.abs(dx) > Math.abs(dy)) {
+      wake()
       go(dx < 0 ? 1 : -1)
+    } else if (Math.abs(dy) > SWIPE_MIN && Math.abs(dy) > Math.abs(dx)) {
+      // Vertical swipe: up = next page, down = previous page.
+      wake()
+      go(dy < 0 ? 1 : -1)
+    } else if (
+      Math.abs(dx) <= SWIPE_MIN && Math.abs(dy) <= 12 && Date.now() - start.t < 600
+    ) {
+      // A tap (not a swipe or a long press) toggles the reader chrome.
+      toggle()
     }
   }
 
@@ -140,6 +150,12 @@ export function ComicReader({ comic, startPageId, origin, paused = false, onProg
       aria-modal="true"
       aria-label={`阅读《${comic.title}》`}
       tabIndex={-1}
+      onClick={(event) => {
+        // Backdrop taps (above/below the page) toggle the chrome too; stage
+        // taps toggle via pointerup, so only react when the overlay itself
+        // was the click target to avoid toggling twice.
+        if (event.target === event.currentTarget) toggle()
+      }}
     >
       <div ref={cardRef} className="plaza-focus-card">
         <header className="plaza-focus-bar">
@@ -176,7 +192,7 @@ export function ComicReader({ comic, startPageId, origin, paused = false, onProg
         <footer className="plaza-focus-bar plaza-focus-bottom">
           <button
             type="button" className="plaza-focus-btn" disabled={index === 0}
-            onClick={() => go(-1)}
+            onClick={() => { wake(); go(-1) }}
           >
             ‹ 上一页
           </button>
@@ -185,7 +201,7 @@ export function ComicReader({ comic, startPageId, origin, paused = false, onProg
           </div>
           <button
             type="button" className="plaza-focus-btn" disabled={index === total - 1}
-            onClick={() => go(1)}
+            onClick={() => { wake(); go(1) }}
           >
             下一页 ›
           </button>
