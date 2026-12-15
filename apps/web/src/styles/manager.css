@@ -155,4 +155,5 @@
 }
 @media (hover: none), (pointer: coarse) {
   .chip:hover { border-color: var(--line); color: #4a5450; }
+  .clear-btn { width: 32px; height: 32px; }
 }

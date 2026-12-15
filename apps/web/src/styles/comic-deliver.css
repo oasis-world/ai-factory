@@ -40,6 +40,13 @@
   border: 1px dashed var(--line); border-radius: 8px;
   font-size: 11px; color: var(--muted);
 }
+/* 窄屏/放大窄卡里三连排会把格式下拉挤扁，允许发布按钮换到第二行整宽。
+   选择器要压过 comic-render.css 里 images 卡的同类规则。 */
+@media (max-width: 560px) {
+  .deliver-actions { flex-wrap: wrap; }
+  .pipeline-card[data-card-id='images'] .deliver-actions .field-label { flex: 1 1 120px; }
+  .pipeline-card[data-card-id='images'] .deliver-actions .btn { flex: 1 1 96px; }
+}
 @media (hover: none), (pointer: coarse) {
   .deliver-page-zoom { cursor: pointer; }
 }

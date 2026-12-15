@@ -57,6 +57,7 @@
    slightly tighter cap than the standalone /comic page to stay on screen. */
 .home-create .comic-pipeline.has-focused-card .pipeline-card {
   max-height: calc(100vh - 160px);
+  max-height: calc(100dvh - 160px);
 }
 .comic-embedded-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;

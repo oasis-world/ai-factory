@@ -36,8 +36,8 @@
 }
 .render-lightbox-close {
   position: absolute;
-  top: 18px;
-  right: 22px;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(22px, env(safe-area-inset-right));
   width: 38px;
   height: 38px;
   border: 0;
@@ -49,7 +49,18 @@
 }
 .render-lightbox-close:hover { background: rgba(255, 255, 255, 0.28); }
 
+/* 手机上图片按内容区宽度收，别让 94vw 顶穿两侧 padding 溢出屏幕。 */
+@media (max-width: 640px) {
+  .render-lightbox { padding: 14px; }
+  .render-lightbox img {
+    max-width: 100%;
+    max-height: calc(100vh - 28px);
+    max-height: calc(100dvh - 28px);
+  }
+}
+
 @media (hover: none), (pointer: coarse) {
   .render-image-zoom:hover img { transform: none; }
   .render-lightbox-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .render-lightbox-close { width: 44px; height: 44px; }
 }

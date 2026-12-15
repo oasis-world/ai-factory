@@ -148,6 +148,7 @@
   .comic-creator.has-focused-card > .page-head { transition: none; }
 }
 @media (hover: none), (pointer: coarse) {
+  .pipeline-focus-btn, .pipeline-card-chevron-btn { width: 36px; height: 36px; }
   .pipeline-card:hover { box-shadow: var(--shadow); }
   .pipeline-card-chevron-btn:hover .pipeline-chevron { stroke: var(--muted); }
   .pipeline-card.is-expanded .pipeline-chevron { stroke: var(--accent); }

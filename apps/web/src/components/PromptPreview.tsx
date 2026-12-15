@@ -44,7 +44,7 @@ export function PromptPreview({
       <section className="panel studio-preview">
         <div className="preview-empty">
           <h2>英文 Prompt 预览</h2>
-          <p>在左边输入中文创意并点击生成，结构化结果与最终英文 Prompt 会显示在这里。</p>
+          <p>输入中文创意并点击生成，结构化结果与最终英文 Prompt 会显示在这里。</p>
           {error && <p className="studio-error">{error}</p>}
         </div>
       </section>

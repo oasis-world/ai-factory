@@ -92,6 +92,9 @@
 
 .studio-preview { padding: 22px 24px; }
 .preview-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+/* 页头按钮（关闭等）不被长标题挤压，标题区自己收缩换行。 */
+.preview-head > div { min-width: 0; }
+.preview-head .btn, .preview-head .pill { flex-shrink: 0; white-space: nowrap; }
 .preview-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

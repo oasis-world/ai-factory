@@ -11,6 +11,7 @@
    incoming card's grid row and making it jump down at the last moment. */
 .comic-pipeline.has-focused-card .pipeline-card {
   max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
 }
 .comic-pipeline.has-focused-card .pipeline-card:not(.is-focused) {
   opacity: 0;
@@ -23,6 +24,7 @@
   z-index: 90;
   width: min(720px, calc(100vw - 40px));
   max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
   display: flex;
   flex-direction: column;
   box-shadow: 0 26px 70px rgba(31, 45, 42, 0.16);
@@ -75,8 +77,16 @@
 .pipeline-nav-next { right: -104px; }
 
 @media (max-width: 900px) {
-  .pipeline-nav-prev { left: 8px; }
-  .pipeline-nav-next { right: 8px; }
+  /* 手机上卡片收窄，两侧留出空隙放箭头，箭头不再盖住卡片内容。 */
+  .pipeline-card.is-focused {
+    width: min(640px, calc(100vw - 112px));
+    justify-self: center;
+  }
+  .pipeline-nav-prev { left: -54px; }
+  .pipeline-nav-next { right: -54px; }
+  .comic-pipeline.has-focused-card .pipeline-card:not(.is-focused) {
+    transform: translateX(28px) scale(0.95);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .comic-creator.has-focused-card > .page-head,

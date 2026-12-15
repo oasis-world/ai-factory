@@ -182,7 +182,10 @@
 }
 
 @media (max-width: 640px) {
-  .plaza-focus { padding: 50px 10px; }
+  .plaza-focus {
+    padding: max(50px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(50px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
   .plaza-focus-side { right: 6px; }
   .plaza-focus-side-btn { width: 46px; padding: 7px 2px; }
   .plaza-focus-side-icon { width: 26px; height: 26px; }

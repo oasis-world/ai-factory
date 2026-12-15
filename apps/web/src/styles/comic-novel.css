@@ -244,7 +244,10 @@
 }
 
 @media (max-width: 560px) {
-  .novel-overlay { padding: 24px 8px; }
+  .novel-overlay {
+    padding: max(24px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(24px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
   .novel-card { width: calc(100vw - 16px); max-height: calc(100dvh - 48px); }
   .novel-scroll { padding: 18px 18px 28px; }
 }
@@ -252,6 +255,9 @@
   /* Touch has no hover: keep the fill-in controls visible. */
   .novel-fillin-reveal { max-height: none; opacity: 1; margin-top: 12px; overflow: visible; }
   .novel-fillin:hover { box-shadow: none; }
+  .novel-close { width: 40px; height: 40px; }
+  /* 与同行 .btn.small（触屏 min-height 36px）保持等高。 */
+  .novel-chapter-actions .novel-write-btn { min-height: 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .novel-overlay, .novel-card { animation: none; }
