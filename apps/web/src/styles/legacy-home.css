@@ -2,24 +2,6 @@
 
 .home-hero { text-align: center; padding: 10px 0 34px; }
 
-.home-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.brand-mark {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 11px;
-  background: var(--accent);
-  color: #fff;
-}
-
-.brand-name { font-weight: 700; letter-spacing: 0.02em; }
-
 .hero-badge {
   flex-shrink: 0;
   white-space: nowrap;

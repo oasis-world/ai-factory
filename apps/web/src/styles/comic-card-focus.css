@@ -31,6 +31,11 @@
 }
 /* Head stays put; only the body scrolls, with 50px above and below the card. */
 .pipeline-card.is-focused .pipeline-card-head { flex-shrink: 0; }
+/* Form controls must not swallow touch gestures (caret/text drags cancel
+   the pointer stream): swipes anywhere on the enlarged card switch cards. */
+.pipeline-card.is-focused input,
+.pipeline-card.is-focused textarea,
+.pipeline-card.is-focused select { touch-action: none; }
 .pipeline-card.is-focused .pipeline-card-toggle { cursor: default; }
 .pipeline-card.is-focused .pipeline-card-chevron-btn { display: none; }
 .pipeline-card.is-focused .pipeline-card-fold {
@@ -77,13 +82,8 @@
 .pipeline-nav-next { right: -104px; }
 
 @media (max-width: 900px) {
-  /* 手机上卡片收窄，两侧留出空隙放箭头，箭头不再盖住卡片内容。 */
-  .pipeline-card.is-focused {
-    width: min(640px, calc(100vw - 112px));
-    justify-self: center;
-  }
-  .pipeline-nav-prev { left: -54px; }
-  .pipeline-nav-next { right: -54px; }
+  /* 手机上不显示左右箭头，改用在卡片上左右滑动切换卡片（见 PipelineCard）。 */
+  .pipeline-nav { display: none; }
   .comic-pipeline.has-focused-card .pipeline-card:not(.is-focused) {
     transform: translateX(28px) scale(0.95);
   }

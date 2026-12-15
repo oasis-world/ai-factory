@@ -65,7 +65,7 @@
 ## Comic Factory 卡片内容区 · 强制规则
 
 - **普通（未放大）卡片的内容区不出现纵向滚动条**：内容有多长就把卡片撑多高，不设 `max-height` / `overflow-y: auto`，由页面本身滚动。
-- **放大到屏幕中央的卡片例外**：上下各留 50px 间距（`FOCUS_MAX_HEIGHT = calc(100vh - 100px)`）；卡片标题固定在顶部，只有内容区 `.pipeline-card-fold` 内部滚动；左右切换箭头位于卡片 50% 高度处（即视口中央），滚动时不随之移动；放大期间锁 `body.overflow`，让滚轮作用于卡片内容。
+- **放大到屏幕中央的卡片例外**：上下各留 50px 间距（`FOCUS_MAX_HEIGHT = calc(100vh - 100px)`）；卡片标题固定在顶部，只有内容区 `.pipeline-card-fold` 内部滚动；桌面端左右切换箭头位于卡片 50% 高度处（即视口中央），滚动时不随之移动；≤900px 不显示箭头，改用手指在卡片上左右滑动切换卡片（`PipelineCard` 的触摸手势；上下滑动只滚动卡片内容、不切卡，卡片外空白处不响应）；放大期间锁 `body.overflow`，让滚轮作用于卡片内容。
 - **放大态必须限制所有卡片的高度**：`.comic-pipeline.has-focused-card .pipeline-card` 统一加 `max-height: calc(100vh - 100px)`。否则切换时旧卡片因为 `leaving` 仍带 `is-focused`，要等动画结束才恢复原高度，会把新卡片的网格行顶下去，造成"居中后闪一下跳到屏幕底部"的 bug。
 - **卡片内每个"格子"的展开/收起交互统一**：标题区整条可点击切换；箭头统一放在**最右侧**。统一使用 `src/components/ItemHead.tsx`，不要在各卡片里各写一套按钮/箭头。
 - **顶部带操作按钮时**：按钮必须放在 `ItemHead` 的 `actions` 里，作为标题按钮的**兄弟节点**（绝不能把 `<button>` 嵌套进 `<button>`），因此按钮点击天然不会触发展开/收起，不需要靠 `stopPropagation` 兜底。

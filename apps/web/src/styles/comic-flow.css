@@ -120,6 +120,15 @@
   flex-basis: calc((100% - 40px) / 5);
   width: calc((100% - 40px) / 5);
 }
+/* …except on narrow screens, where the enlarged card is no wider than a
+   shrunk one: keep the same three-per-row thumbnail size as the grid. */
+@media (max-width: 900px) {
+  .pipeline-card.is-focused .overview-page-preview .page-thumb-wrap,
+  .pipeline-card.is-focused .overview-page-preview > .deliver-page-empty {
+    flex-basis: calc((100% - 20px) / 3);
+    width: calc((100% - 20px) / 3);
+  }
+}
 .page-thumb-badge {
   position: absolute;
   right: 6px;

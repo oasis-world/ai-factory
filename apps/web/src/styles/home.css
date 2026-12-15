@@ -13,19 +13,6 @@
   transition: opacity 0.28s ease;
 }
 
-.home-brand { display: inline-flex; align-items: center; gap: 10px; }
-.home-brand .brand-mark {
-  width: 34px; height: 34px; display: grid; place-items: center;
-  border-radius: 11px; background: var(--accent); color: #fff;
-}
-.home-brand .brand-name { font-weight: 700; letter-spacing: 0.02em; }
-.home-brand-tag {
-  margin-left: 2px; padding: 3px 9px;
-  border: 1px solid #cfe0d9; border-radius: 999px;
-  color: var(--accent); background: rgba(232, 244, 240, 0.7);
-  font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-}
-
 .home-switch {
   display: inline-flex;
   gap: 4px;
@@ -61,11 +48,9 @@
 }
 .comic-embedded-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 0 2px 14px;
+  padding: 0 2px 16px;
   transition: opacity 0.28s ease;
 }
-.comic-embedded-head .page-kicker { font-size: 12px; }
-
 /* Enlarged-card mode owns the screen: fade the surrounding chrome but keep its
    space so the centred card does not jump. */
 .home-shell:has(.comic-creator.has-focused-card) .home-bar { opacity: 0; pointer-events: none; }

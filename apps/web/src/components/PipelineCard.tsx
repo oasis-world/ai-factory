@@ -1,4 +1,6 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import {
+  useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode,
+} from 'react'
 import { enlargedTransform } from '../lib/cardFocusPosition'
 import { useCardFocus } from './CardFocus'
 import { ModelChip } from './ModelPicker'
@@ -8,6 +10,9 @@ const MODEL_CARD_IDS = ['story', 'pages', 'prompts']
 
 /** Slower transition used only while switching between enlarged cards. */
 const SWITCH_TRANSITION = 'transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease'
+
+/** Touch swipe distance that switches enlarged cards on narrow screens. */
+const CARD_SWIPE_MIN = 60
 
 interface CardProps {
   cardId: string
@@ -29,6 +34,7 @@ export function PipelineCard({
   const positioned = useRef(false)
   const positionedExpanded = useRef(false)
   const handledMotion = useRef('')
+  const swipeStart = useRef<{ x: number; y: number } | null>(null)
   const focused = focus.focusedId === cardId
   const motion = focus.motion
   const leaving = motion?.from === cardId
@@ -40,6 +46,37 @@ export function PipelineCard({
     expanded || focused || leaving ? 'is-expanded' : '',
     focused || leaving ? 'is-focused' : '',
   ].filter(Boolean).join(' ')
+
+  // On narrow screens the enlarged card has no prev/next arrows: a
+  // horizontal touch swipe on the card switches cards instead (left =
+  // next, right = previous). Vertical drags keep scrolling the card body.
+  // The switch fires mid-drag once the threshold is crossed: over some
+  // controls the browser cancels the gesture right after, before
+  // pointerup ever fires.
+  const onSwipeStart = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!focused || event.pointerType === 'mouse') return
+    swipeStart.current = { x: event.clientX, y: event.clientY }
+  }
+  const onSwipeMove = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!focused || event.pointerType === 'mouse' || !swipeStart.current) return
+    const dx = event.clientX - swipeStart.current.x
+    const dy = event.clientY - swipeStart.current.y
+    if (Math.abs(dx) > CARD_SWIPE_MIN && Math.abs(dx) > Math.abs(dy)) {
+      swipeStart.current = null
+      if (dx < 0) focus.next()
+      else focus.prev()
+    }
+  }
+  const onSwipeEnd = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!focused || event.pointerType === 'mouse' || !swipeStart.current) return
+    const dx = event.clientX - swipeStart.current.x
+    const dy = event.clientY - swipeStart.current.y
+    swipeStart.current = null
+    if (Math.abs(dx) > CARD_SWIPE_MIN && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) focus.next()
+      else focus.prev()
+    }
+  }
 
   // Enlarging always reveals the content first.
   useLayoutEffect(() => {
@@ -140,7 +177,13 @@ export function PipelineCard({
   }, [focused, leaving, motion, expanded, cardId])
 
   return (
-    <section ref={cardRef} className={classes} data-card-id={cardId}>
+    <section
+      ref={cardRef} className={classes} data-card-id={cardId}
+      onPointerDown={onSwipeStart}
+      onPointerMove={onSwipeMove}
+      onPointerUp={onSwipeEnd}
+      onPointerCancel={() => { swipeStart.current = null }}
+    >
       <div className="pipeline-card-head">
         <button
           type="button"

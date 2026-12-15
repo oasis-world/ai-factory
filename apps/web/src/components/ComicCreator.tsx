@@ -23,6 +23,9 @@ interface Props {
   onBackToPlaza?: () => void
 }
 
+/** The model-call log is a local-dev diagnostic; never show it in production. */
+const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
+
 /** The six-card Comic Factory flow, shared by /comic and the home page. */
 export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonce, onBackToPlaza }: Props) {
   const selected = s1.selected
@@ -79,11 +82,11 @@ export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonc
     [focusedId, motion, visibleIds, pageLabel, focus, advanceTo, restore, next, prev],
   )
 
-  const logButton = (
+  const logButton = IS_LOCALHOST ? (
     <button type="button" className="btn small ghost" onClick={() => setShowLogs(true)}>
       查看调用日志
     </button>
-  )
+  ) : null
 
   return (
     <ModelPickerProvider s1={s1}>
@@ -95,7 +98,6 @@ export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonc
                 <RouteLink className="back-link" to="/">
                   <Icon name="back" size={16} /> 返回首页
                 </RouteLink>
-                <div className="page-kicker">Comic Factory · 一次只做一页</div>
                 <h1 className="page-title">漫画工坊 · 先建项目，再写一页</h1>
                 <p className="page-subtitle">
                   建好漫画项目 → 创建第一页 → 写下这一页的故事。后面的分格、提示词、出图与导出（PDF / CBZ / PNG）会按审核进度逐张出现；模型设置集中在弹窗里，默认 qwen4:35b。
@@ -108,7 +110,7 @@ export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonc
             </header>
           ) : (
             <div className="comic-embedded-head">
-              <span className="page-kicker">Comic Factory · 一次只做一页</span>
+              <h2 className="plaza-title">漫画创作</h2>
               {logButton}
             </div>
           )}

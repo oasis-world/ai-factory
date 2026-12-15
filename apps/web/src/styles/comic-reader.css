@@ -186,13 +186,16 @@
 
 @media (max-width: 640px) {
   .plaza-focus {
-    padding: max(12px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
-      max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    padding: max(12px, env(safe-area-inset-top)) 0 max(12px, env(safe-area-inset-bottom));
   }
   /* 手机端两栏固定在视口边缘：顶栏贴顶、底栏贴底。
      卡片入场动画的 transform 会让 fixed 后代改以卡片为参照系并在结束时跳位，
-     故在手机上关掉该动画（只保留遮罩淡入）。 */
-  .plaza-focus-card { width: 100%; transform: none !important; }
+     故在手机上关掉该动画（只保留遮罩淡入）。
+     图片外围的圆角卡框去掉，图片宽度放满屏幕。 */
+  .plaza-focus-card {
+    width: 100%; transform: none !important;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  }
   .plaza-focus-bar {
     position: fixed; left: 0; right: 0; z-index: 6;
     gap: 10px; padding: 8px 10px;
@@ -214,6 +217,8 @@
   .plaza-focus-page.comic-page-image {
     max-height: calc(100vh - 196px);
     max-height: calc(100dvh - 196px);
+    border-radius: 0;
+    box-shadow: none;
   }
   /* 侧栏（小说/游戏/视频/动画片/影视剧）变成底栏上方的一排横排按钮。 */
   .plaza-focus-side {
@@ -238,7 +243,7 @@
   .plaza-focus-title { align-items: flex-start; text-align: left; }
   .plaza-focus-count { min-width: 0; }
   .plaza-focus-btn { padding: 6px 10px; font-size: 11px; }
-  .plaza-focus-stage { padding: 4px 8px; }
+  .plaza-focus-stage { padding: 4px 0; }
 }
 @keyframes side-hint-in-mobile {
   from { opacity: 0; transform: translate(-50%, 6px); }

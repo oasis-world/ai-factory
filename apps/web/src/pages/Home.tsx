@@ -98,11 +98,6 @@ export default function Home() {
   return (
     <main className="page-shell home-shell">
       <header className="home-bar">
-        <span className="home-brand">
-          <span className="brand-mark"><Icon name="spark" size={18} /></span>
-          <span className="brand-name">AI Factory</span>
-          <span className="home-brand-tag">Comic</span>
-        </span>
         <nav className="home-switch" aria-label="首页功能">
           <button
             type="button"
