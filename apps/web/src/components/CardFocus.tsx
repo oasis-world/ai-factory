@@ -14,6 +14,15 @@ export interface CardMotion {
   direction: 1 | -1
 }
 
+/** Later-card subtitle: comic name + current page. The name truncates in the
+ *  middle when too long; the tail (closing bracket + page) always stays. */
+export interface PageLabel {
+  /** Comic name incl. opening bracket, e.g. `「…`. Truncates when too long. */
+  title: string
+  /** Always-visible tail, e.g. `」第 3 页`; empty for 投稿. */
+  tail: string
+}
+
 /** Which pipeline card is enlarged, shared by the page and every card. */
 export interface CardFocus {
   focusedId: string
@@ -21,7 +30,7 @@ export interface CardFocus {
   /** Cards currently revealed by the progressive flow (prev/next skips hidden ones). */
   visibleIds: readonly string[]
   /** Short label shown on later cards: which project and page is in progress. */
-  pageLabel: string
+  pageLabel: PageLabel | null
   focus: (id: string) => void
   /** Advance after approval with the same left-out / right-in slide as next(). */
   advanceTo: (id: string) => void
@@ -34,7 +43,7 @@ export const CardFocusContext = createContext<CardFocus>({
   focusedId: '',
   motion: null,
   visibleIds: CARD_IDS,
-  pageLabel: '',
+  pageLabel: null,
   focus: () => {},
   advanceTo: () => {},
   restore: () => {},

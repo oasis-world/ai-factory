@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CardFocusContext } from './CardFocus'
+import { CardFocusContext, type PageLabel } from './CardFocus'
 import { Icon } from './Icon'
 import { ComicLogPanel } from './ComicLogPanel'
 import { ComicPipeline } from './ComicPipeline'
@@ -50,12 +50,17 @@ export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonc
     setEditingProjectId(focusProjectId)
   }
   const storyOpen = !!selected && editingProjectId === selected.id
-  const pageLabel = useMemo(() => {
-    if (!selected) return ''
+  const pageLabel = useMemo<PageLabel | null>(() => {
+    if (!selected) return null
     // Contribution workspaces are temporary by definition: later cards say
     // 投稿 instead of borrowing the target comic's title/page number.
-    if (selected.contributionFor) return '投稿'
-    return `「${selected.title}」第 ${currentPageIndex(selected)} 页`
+    if (selected.contributionFor) return { title: '投稿', tail: '' }
+    // The closing bracket rides with the page tail so a long name reads
+    // 「long name…」第 N 页 instead of swallowing the bracket (and the page).
+    return {
+      title: `「${selected.title}`,
+      tail: `」第 ${currentPageIndex(selected)} 页`,
+    }
   }, [selected])
   const pageApproved = !!selected?.pages.some((page) => page.status === 'approved')
   const promptApproved = !!selected?.prompts.some((prompt) => prompt.status === 'approved')

@@ -4,6 +4,7 @@ import {
 import { enlargedTransform } from '../lib/cardFocusPosition'
 import { useCardFocus } from './CardFocus'
 import { ModelChip } from './ModelPicker'
+import { PipelinePageLabel } from './PipelinePageLabel'
 
 /** Model selection lives in a modal; LLM stages show a chip (S4 uses ComfyUI). */
 const MODEL_CARD_IDS = ['story', 'pages', 'prompts']
@@ -195,7 +196,7 @@ export function PipelineCard({
           <span className="pipeline-card-titles">
             <span className="pipeline-card-title">{title}</span>
             {cardIndex > 1 && focus.pageLabel ? (
-              <span className="pipeline-page-label">{focus.pageLabel}</span>
+              <PipelinePageLabel label={focus.pageLabel} />
             ) : hint ? (
               <span className="pipeline-card-hint">{hint}</span>
             ) : null}

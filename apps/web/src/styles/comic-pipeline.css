@@ -33,9 +33,12 @@
   padding: 0;
   text-align: left;
 }
+/* Long comic names ellipsize in the middle: the title span shrinks with an
+   ellipsis while the closing-bracket + page tail never shrinks away. */
 .pipeline-page-label {
   align-self: flex-start;
-  display: inline-block;
+  display: inline-flex;
+  align-items: baseline;
   max-width: min(240px, 100%);
   margin-top: 2px;
   padding: 3px 9px;
@@ -45,10 +48,14 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 1.5;
-  white-space: nowrap;
+}
+.pipeline-page-label-title {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
+.pipeline-page-label-tail { flex-shrink: 0; white-space: nowrap; }
 .pipeline-focus-btn,
 .pipeline-card-chevron-btn {
   flex-shrink: 0;
