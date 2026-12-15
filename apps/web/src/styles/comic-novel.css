@@ -148,6 +148,10 @@
 .novel-write-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 /* 留白区块里的写故事按钮需要更大的上方留白；编辑器里的提交按钮不需要。 */
 .novel-gap .novel-write-btn { margin-top: 10px; }
+/* 已定稿章节底部的双按钮行：写故事（暖色强调）+ 社区投稿（ghost，只算未入选）。
+   行内写故事与社区投稿（.btn.small）同 padding、同圆角，两按钮等高。 */
+.novel-chapter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.novel-chapter-actions .novel-write-btn { padding: 6px 11px; border-radius: 8px; }
 .novel-editor-actions .novel-cancel-btn { margin-left: auto; }
 /* 编辑器里的提交按钮与取消按钮保持相同的圆角。 */
 .novel-editor-actions .novel-write-btn { border-radius: 8px; }
@@ -217,7 +221,7 @@
 
 /* 暗色弹窗里，沿用全局亮色主题的控件也要跟着换色。 */
 .novel-card .btn.ghost { color: #f3f5f4; border-color: rgba(255, 255, 255, 0.24); }
-.novel-card .btn.ghost:hover { background: rgba(255, 255, 255, 0.1); }
+.novel-card .btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
 .novel-card .novel-fillin-author { color: #f0b866; }
 .novel-card .novel-fillin-date { color: rgba(255, 255, 255, 0.5); }
 .novel-card .novel-fillin-actions .novel-delete-btn {

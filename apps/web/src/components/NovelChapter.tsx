@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import {
   FILLIN_ADOPT_THRESHOLD, type CommunityFillin,
 } from '../lib/comicFillins'
 import type { PlazaComic, PlazaPage } from '../lib/comicPlaza'
 import type { FillinAi } from '../lib/novelFillinAi'
 import { Icon } from './Icon'
+import { NovelFillinArchive } from './NovelFillinArchive'
 import { NovelFillinEditor } from './NovelFillinEditor'
 import { NovelFillinList, Paragraphs } from './NovelFillinList'
 import { PlazaPageImage } from './PlazaPageImage'
@@ -31,8 +33,12 @@ export function NovelChapter({
   comic, page, draft, fillins, fillinsError, published, ai, previousStory, editing,
   onStartEdit, onCancelEdit, onSave, onVote, onDelete, onClearDraft,
 }: ChapterProps) {
+  const [archiveOpen, setArchiveOpen] = useState(false)
   const hasThumb = Boolean(page.url || page.image || page.legacy)
   const winner = fillins.find((fillin) => fillin.status === 'adopted')
+  // 「社区投稿（x）」 counts only the not-adopted submissions: the adopted
+  // winner is already the chapter text above.
+  const othersCount = fillins.filter((fillin) => fillin.status !== 'adopted').length
 
   return (
     <section className="novel-chapter" aria-label={`第 ${page.index} 页`}>
@@ -78,12 +84,37 @@ export function NovelChapter({
             </>
           )}
 
-          {fillins.length > 0 && (
+          {!page.story && fillins.length > 0 && (
             <NovelFillinList
               fillins={fillins}
               pageSettled={Boolean(page.story)}
               onVote={onVote}
               onDelete={onDelete}
+            />
+          )}
+
+          {page.story && !editing && (
+            <div className="novel-chapter-actions">
+              <button type="button" className="novel-write-btn" onClick={onStartEdit}>
+                <Icon name="spark" size={14} />
+                写故事
+              </button>
+              <button
+                type="button" className="btn small ghost novel-archive-btn"
+                disabled={othersCount === 0}
+                onClick={() => setArchiveOpen(true)}
+              >
+                社区投稿（{othersCount}）
+              </button>
+            </div>
+          )}
+
+          {page.story && (
+            <NovelFillinArchive
+              fillins={fillins}
+              open={archiveOpen}
+              onClose={() => setArchiveOpen(false)}
+              onVote={onVote}
             />
           )}
 

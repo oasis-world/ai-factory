@@ -3,7 +3,6 @@ import {
   FILLIN_ADOPT_THRESHOLD, type CommunityFillin,
 } from '../lib/comicFillins'
 import { NovelDeleteConfirm } from './NovelDeleteConfirm'
-import { NovelFillinArchive } from './NovelFillinArchive'
 import '../styles/comic-novel-fillins.css'
 
 export function Paragraphs({ text }: { text: string }) {
@@ -163,9 +162,9 @@ interface ListProps {
 }
 
 /** Community submissions for one blank page, best-voted first. Once the page
- *  has an official story the cards retire behind the discreet archive entry. */
+ *  has an official story the cards retire behind the chapter's bottom
+ *  「社区投稿（x）」 entry (NovelChapter + NovelFillinArchive). */
 export function NovelFillinList({ fillins, pageSettled, onVote, onDelete }: ListProps) {
-  if (pageSettled) return <NovelFillinArchive fillins={fillins} />
   const sorted = [...fillins].sort((a, b) =>
     (b.status === 'adopted' ? 1 : 0) - (a.status === 'adopted' ? 1 : 0)
     || b.voteCount - a.voteCount
