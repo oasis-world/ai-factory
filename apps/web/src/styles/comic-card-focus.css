@@ -32,9 +32,12 @@
 /* Head stays put; only the body scrolls, with 50px above and below the card. */
 .pipeline-card.is-focused .pipeline-card-head { flex-shrink: 0; }
 /* Form controls must not swallow touch gestures (caret/text drags cancel
-   the pointer stream): swipes anywhere on the enlarged card switch cards. */
+   the pointer stream): swipes anywhere on the enlarged card switch cards.
+   Multiline fields are the exception: they keep vertical panning so long text
+   can be scrolled inside the textarea, while horizontal drags still reach the
+   swipe-to-switch handler. */
+.pipeline-card.is-focused textarea { touch-action: pan-y; }
 .pipeline-card.is-focused input,
-.pipeline-card.is-focused textarea,
 .pipeline-card.is-focused select { touch-action: none; }
 .pipeline-card.is-focused .pipeline-card-toggle { cursor: default; }
 .pipeline-card.is-focused .pipeline-card-chevron-btn { display: none; }
