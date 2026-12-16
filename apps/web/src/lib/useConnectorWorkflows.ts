@@ -94,11 +94,17 @@ export function useConnectorWorkflows() {
     void Promise.resolve().then(() => { void refresh() })
   }, [refresh])
 
-  /** Heartbeat-only re-check for polling while the 05 card is visible. */
-  const refreshHeartbeat = useCallback(async () => {
+  /**
+   * Heartbeat-only re-check for polling while the 05 card is visible.
+   * Returns the fresh online state (null when the read failed) so the caller
+   * can spot an offline → online reconnect and re-pull the workflow list.
+   */
+  const refreshHeartbeat = useCallback(async (): Promise<boolean | null> => {
     try {
-      setHeartbeat(await fetchLatestConnector())
-    } catch { /* offline reads as offline; the card shows the hint */ }
+      const next = await fetchLatestConnector()
+      setHeartbeat(next)
+      return isConnectorOnline(next)
+    } catch { return null } /* offline reads as offline; the card shows the hint */
   }, [])
 
   return {

@@ -87,6 +87,12 @@
   .comic-pipeline.has-focused-card .pipeline-card:not(.is-focused) {
     transform: translateX(28px) scale(0.95);
   }
+  /* 放大卡片在竖向上居中：高度上限只留出安全区（上下取同一值保证一致），
+     内容再长也由卡片内部滚动，不会出现一边边距大、一边贴边的情况。 */
+  .comic-pipeline.has-focused-card .pipeline-card {
+    max-height: calc(100vh - 2 * max(20px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+    max-height: calc(100dvh - 2 * max(20px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .comic-creator.has-focused-card > .page-head,

@@ -63,3 +63,8 @@
 @media (hover: none), (pointer: coarse) {
   .prompt-list { touch-action: pan-y; }
 }
+
+/* 手机上 04 卡提示词输入框内的字号小一点；桌面端保持原样。 */
+@media (max-width: 900px) {
+  .prompt-input-wrap textarea { font-size: 11px; }
+}

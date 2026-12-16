@@ -41,6 +41,7 @@
 .plaza-focus.is-idle .plaza-focus-stage { cursor: none; }
 .plaza-focus-title { flex: 1; min-width: 0; text-align: center; }
 .plaza-focus-title strong {
+  display: block;
   max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 14px; letter-spacing: 0.01em;
@@ -172,10 +173,10 @@
 
 .plaza-focus-side-hint {
   position: absolute; right: calc(100% + 10px); top: 50%;
-  width: max-content; max-width: 170px;
-  padding: 7px 10px;
+  width: max-content; max-width: none; white-space: nowrap;
+  padding: 7px 12px;
   border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
+  background: #141a18;
   color: #fff; font-size: 11px; line-height: 1.5;
   animation: side-hint-in 0.2s ease both;
 }

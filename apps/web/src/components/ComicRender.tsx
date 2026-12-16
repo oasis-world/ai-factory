@@ -58,16 +58,26 @@ export function ComicRender({
     void cacheImages(project.images.flatMap((item) => item.images))
   }, [comfy.status, project])
 
-  // While this card is visible in connector mode, re-check the connector
-  // heartbeat every 3 s (and once immediately) so it flips online by itself
-  // when the local connector starts. Collapsing the card stops the polling.
+  // While this card is visible in connector mode, re-check the heartbeat every
+  // 3 s (and once immediately) so it flips online by itself. Collapsing the
+  // card stops the polling. An offline → online flip means the connector
+  // (re)started, so re-pull the synced workflow list for the dropdown too.
   const refreshHeartbeat = connector.refreshHeartbeat
+  const refreshWorkflows = connector.refresh
+  const online = connector.online
   useEffect(() => {
     if (provider !== 'connector' || !connectorPolling) return
-    void Promise.resolve().then(() => { void refreshHeartbeat() })
-    const timer = window.setInterval(() => { void refreshHeartbeat() }, 3000)
+    let wasOnline = online
+    const tick = async () => {
+      const next = await refreshHeartbeat()
+      if (next === null) return
+      if (next && !wasOnline) void refreshWorkflows()
+      wasOnline = next
+    }
+    void tick()
+    const timer = window.setInterval(() => void tick(), 3000)
     return () => window.clearInterval(timer)
-  }, [provider, connectorPolling, refreshHeartbeat])
+  }, [provider, connectorPolling, online, refreshHeartbeat, refreshWorkflows])
 
   const page = project?.pages.find((item) => item.status === 'approved')
   // Show the newest candidate for review; the approved formal render (which

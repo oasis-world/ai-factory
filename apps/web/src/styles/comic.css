@@ -177,7 +177,7 @@
   font-size: 12px;
   color: #a33e37;
 }
-.project-delete-confirm span { flex: 1; min-width: 160px; }
+.project-delete-confirm span { flex: 1 1 100%; }
 .btn.danger { background: #b4443c; color: #fff; }
 
 .novel-preview { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
@@ -212,4 +212,10 @@
   .item-head-toggle:hover .collapse-arrow,
   .item-head-arrow:hover .collapse-arrow { color: var(--muted); }
   .item-head-arrow:hover { background: transparent; }
+}
+
+/* 手机上 03 卡输入框内的字号小一点；桌面端保持原样。 */
+@media (max-width: 900px) {
+  .comic-outline-body .textarea-wrap textarea,
+  .comic-segment textarea { font-size: 12px; }
 }

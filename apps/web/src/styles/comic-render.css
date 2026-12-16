@@ -156,4 +156,10 @@
 .pipeline-card[data-card-id='images'] .deliver-actions .field-label { flex: 1 0 0; min-width: 72px; width: auto; }
 .pipeline-card[data-card-id='images'] .deliver-actions .btn { flex: 1 0 0; min-width: 0; }
 
+/* 手机上 05 卡下拉框的字号小一点；桌面端保持原样。 */
+@media (max-width: 900px) {
+  .field-label.render-field select,
+  .field-label.render-field input { font-size: 11px; }
+}
+
 
