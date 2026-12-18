@@ -5,7 +5,8 @@ import type { Plugin } from 'vite'
  * Dev-only OpenCode Go proxy, counterpart of supabase/functions/opencode-llm.
  * The Go API key stays in Node (OPENCODE_API_KEY from .env.local) and never
  * reaches browser JS. Production calls the same /api/opencode/* paths,
- * rewritten by vercel.json to the Supabase Edge Function holding the secret.
+ * rewritten by vercel.json or/and forwarded by workers/opencode-proxy.js
+ * to the Supabase Edge Function holding the secret.
  */
 const DEFAULT_BASE = 'https://opencode.ai/inference/go/openai/v1'
 const DEFAULT_MODEL = 'hy4-flash'

@@ -47,7 +47,11 @@ npm install
 npm run dev
 npm run build   # tsc + vite build
 npm run lint    # ESLint
+npm run deploy:cf     # 构建并部署到 Cloudflare Workers
+npm run deploy:pages  # 构建并部署到 Cloudflare Pages
 ```
+
+Cloudflare Workers 部署使用 Workers 静态资源（`wrangler.jsonc`，SPA 路由回退到 `index.html`）；`workers/opencode-proxy.js` 把同源 `/api/opencode/*` 转发到持有 `OPENCODE_API_KEY` 的 Supabase Edge Function `opencode-llm`。Cloudflare Pages 部署由 `functions/api/opencode/[[path]].js`（Pages Functions）做同样的转发，并由 Pages 自动处理 SPA 回退；项目名为 `ai-factory-lunarx`（`https://ai-factory-lunarx.pages.dev`）。Vite 在构建时从 `.env.local`（或 CI 环境变量）内联 `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`；`OPENCODE_API_KEY` 只留在服务端。
 
 打开开发地址即可看到首页功能图。点击 **AI Factory Manager** 体验任务原型；点击 **Comic Factory** 进入我们自研的漫画工作台。卡片按进度出现：一开始只有「漫画项目」；创建项目后出现「漫画项目与故事」；点「创建第一页」后才出现「本页故事」（S1）；之后随审核进度依次出现分页分格（S2）、分镜提示词（S3）与整页出图加导出（S4）。「模型调用」改为弹窗，每张后续卡片都有模型选择按钮，默认 qwen4:35b。本地生成需保持 `ollama serve` 运行，开发服务器把 `/ollama` 代理到 `127.0.0.1:11434`，自动识别 `qwen4:35b`、`qwen3:8b`、`qwen3:14b`、`qwen3.8:latest` 等模型。部署到 Vercel 后浏览器连不到本机 ComfyUI：05 卡切到**连接器**模式，在本机运行 `npm run connector`（先在 SQL Editor 执行 `supabase/schema.sql`），连接器领取队列任务、用本地 ComfyUI 出图并上传结果；队列管理页在本地开发的 `http://localhost:5173/admin`。云端生成切到 **OpenCode Go（Hy4 flash）**：Go API Key 只存服务端（本地开发填 `.env.local` 的 `OPENCODE_API_KEY` 走 Vite 代理；生产用 `supabase secrets set OPENCODE_API_KEY=…` 存进 Vault，由 `opencode-llm` Edge Function 转发，绝不进 `VITE_` 变量）。本地 Ollama 不可用时（如部署到 Vercel 后没有 localhost 模型服务），模型选择会自动切到云端并显示 `hy4-flash`。
 

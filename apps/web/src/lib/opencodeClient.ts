@@ -5,7 +5,10 @@ import { SUPABASE_ANON_KEY } from './supabaseConfig'
  * API key never appears here: `/api/opencode/*` is backed by the Vite dev
  * middleware locally and, in production, by the Supabase Edge Function
  * (`supabase/functions/opencode-llm`) holding the key as a server secret.
- * On Vercel, `vercel.json` rewrites `/api/opencode/*` to that Edge Function.
+ * In production, Vercel (`vercel.json` rewrites), Cloudflare Workers
+ * (`workers/opencode-proxy.js`) and Cloudflare Pages
+ * (`functions/api/opencode/[[path]].js`) all forward `/api/opencode/*` to
+ * that Edge Function.
  */
 export const OPENCODE_PROXY_BASE = '/api/opencode'
 

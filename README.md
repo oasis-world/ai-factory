@@ -47,7 +47,11 @@ npm install
 npm run dev
 npm run build   # tsc + vite build
 npm run lint    # ESLint
+npm run deploy:cf     # build + deploy to Cloudflare Workers
+npm run deploy:pages  # build + deploy to Cloudflare Pages
 ```
+
+Cloudflare Workers deployment uses Workers static assets (`wrangler.jsonc`) with SPA fallback to `index.html`; `workers/opencode-proxy.js` forwards same-origin `/api/opencode/*` to the Supabase `opencode-llm` Edge Function that holds `OPENCODE_API_KEY`. Cloudflare Pages deployment uses `functions/api/opencode/[[path]].js` (Pages Functions) for the same forwarding, with automatic SPA fallback; the project is `ai-factory-lunarx` (`https://ai-factory-lunarx.pages.dev`). Vite inlines `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` at build time from `.env.local` (or CI env vars); `OPENCODE_API_KEY` stays server-side only.
 
 Open the dev URL to see the factory map. Click **AI Factory Manager** for the task prototype, or **Comic Factory** for the S1–S4 pipeline. For local generation, keep `ollama serve` running; the dev server proxies `/ollama` to `127.0.0.1:11434`. Local models are detected automatically (`qwen4:35b`, `qwen3:8b`, `qwen3:14b`, `qwen3.8:latest`), with `qwen4:35b` selected by default. For image generation from the deployed (Vercel) site, a browser cannot reach a ComfyUI on your own machine — use the **connector** mode in card 05: run `npm run connector` locally (after applying `supabase/schema.sql`), it claims queued jobs, renders on your local ComfyUI and uploads results; manage the queue at `http://localhost:5173/admin` (local dev only). For cloud generation, switch to **OpenCode Go (Hy4 flash)**. The Go API key lives server-side only — `.env.local` for the dev proxy, or a Supabase secret (`supabase secrets set OPENCODE_API_KEY=…`) for the `opencode-llm` Edge Function in production; never a `VITE_` variable. When local Ollama is unreachable (e.g. on Vercel), the model picker auto-switches to the cloud model and shows `hy4-flash`.
 

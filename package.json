@@ -8,6 +8,10 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "deploy:cf": "npm run build && wrangler deploy",
+    "preview:cf": "npm run build && wrangler dev",
+    "deploy:pages": "npm run build && wrangler pages deploy dist --project-name ai-factory-lunarx --branch main --commit-dirty=true",
+    "preview:pages": "npm run build && wrangler pages dev dist --port 8788",
     "connector": "node scripts/comfy-connector/main.mjs"
   },
   "dependencies": {
@@ -27,6 +31,7 @@
     "globals": "^17.13.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "wrangler": "^4.176.0"
   }
 }
