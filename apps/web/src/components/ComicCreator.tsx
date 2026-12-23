@@ -8,7 +8,8 @@ import { RouteLink } from './RouteLink'
 import { useCardFocusMode } from '../lib/useCardFocusMode'
 import { PAGE_SUBMISSION_ADOPT_THRESHOLD } from '../lib/comicPageSubmissions'
 import type { useComicS1 } from '../lib/useComicS1'
-import { currentPageIndex } from '../lib/comicStore'
+import { approvedPageRender, currentPageIndex } from '../lib/comicStore'
+import { latestVideo } from '../lib/comicVideos'
 import '../styles/comic.css'
 import '../styles/comic-contribution.css'
 
@@ -26,7 +27,7 @@ interface Props {
 /** The model-call log is a local-dev diagnostic; never show it in production. */
 const IS_LOCALHOST = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
 
-/** The six-card Comic Factory flow, shared by /comic and the home page. */
+/** The seven-card Comic Factory flow, shared by /comic and the home page. */
 export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonce, onBackToPlaza }: Props) {
   const selected = s1.selected
   const [showLogs, setShowLogs] = useState(false)
@@ -64,6 +65,12 @@ export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonc
   }, [selected])
   const pageApproved = !!selected?.pages.some((page) => page.status === 'approved')
   const promptApproved = !!selected?.prompts.some((prompt) => prompt.status === 'approved')
+  // Card 06 animates the approved card-05 image, so it unlocks on that approval.
+  const imageApproved = !!selected && selected.pages.some((page) =>
+    approvedPageRender(selected, page))
+  // Card 07 dubs the card-06 clip, so it unlocks once a video exists.
+  const videoReady = !!selected && selected.pages.some((page) =>
+    latestVideo(selected, page.id))
 
   // Cards appear only when their input is ready; prev/next arrows follow this list.
   const visibleIds = useMemo(() => {
@@ -76,8 +83,10 @@ export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonc
     // page at story approval, so prompts still unlock on pageApproved.
     if (pageApproved) ids.push('prompts')
     if (promptApproved) ids.push('images')
+    if (imageApproved) ids.push('video')
+    if (videoReady) ids.push('voice')
     return ids
-  }, [selected, storyOpen, pageApproved, promptApproved])
+  }, [selected, storyOpen, pageApproved, promptApproved, imageApproved, videoReady])
 
   const { focusedId, motion, focus, advanceTo, restore, next, prev } =
     useCardFocusMode(visibleIds)
@@ -105,11 +114,11 @@ export function ComicCreator({ s1, standalone = false, focusProjectId, focusNonc
                 </RouteLink>
                 <h1 className="page-title">漫画工坊 · 先建项目，再写一页</h1>
                 <p className="page-subtitle">
-                  建好漫画项目 → 创建第一页 → 写下这一页的故事。后面的分格、提示词、出图与导出（PDF / CBZ / PNG）会按审核进度逐张出现；模型设置集中在弹窗里，默认 qwen4:35b。
+                  建好漫画项目 → 创建第一页 → 写下这一页的故事。后面的分格、提示词、出图与导出（PDF / CBZ / PNG）、视频、配音会按审核进度逐张出现；模型设置集中在弹窗里，默认 qwen4:35b。
                 </p>
               </div>
               <div className="comic-head-actions">
-                <span className="hero-badge">S1–S4 · 本地优先</span>
+                <span className="hero-badge">S1–S7 · 本地优先</span>
                 {logButton}
               </div>
             </header>

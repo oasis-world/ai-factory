@@ -25,6 +25,23 @@ export interface ComicJob {
 
 export type NewJob = Omit<ComicJob, 'id' | 'startedAt'>
 
+/** Video renders run longer than stills, so their recovery window is wider. */
+export const VIDEO_RECOVERY_WINDOW = 25 * 60 * 1000
+
+/** A card-06 image-to-video job that may still be running in ComfyUI. */
+export function isActiveVideoJob(job: ComicJob): boolean {
+  const videoOp = job.operation === 's6-video' || job.operation === 's6-regenerate'
+  return job.kind === 'comfy' && videoOp && Boolean(job.promptId)
+    && Date.now() - job.startedAt < VIDEO_RECOVERY_WINDOW
+}
+
+/** A card-07 voiceover or mux job that may still be running in ComfyUI. */
+export function isActiveVoiceJob(job: ComicJob): boolean {
+  const voiceOp = job.operation === 's7-voice' || job.operation === 's7-mux'
+  return job.kind === 'comfy' && voiceOp && Boolean(job.promptId)
+    && Date.now() - job.startedAt < VIDEO_RECOVERY_WINDOW
+}
+
 export function loadJobs(): ComicJob[] {
   const parsed = readJson<unknown>(STORAGE_KEYS.jobs, [])
   return Array.isArray(parsed) ? (parsed as ComicJob[]) : []

@@ -5,11 +5,13 @@ interface Props {
   disabled?: boolean
   ghost?: boolean
   title?: string
+  /** File-picker filter; defaults to images (card 06 passes video types). */
+  accept?: string
   onFile: (file: File) => void
 }
 
 /** Button that opens the local file picker and hands the chosen image up. */
-export function LocalImageUploadButton({ label, disabled, ghost, title, onFile }: Props) {
+export function LocalImageUploadButton({ label, disabled, ghost, title, accept = 'image/*', onFile }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   return (
@@ -26,7 +28,7 @@ export function LocalImageUploadButton({ label, disabled, ghost, title, onFile }
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept={accept}
         hidden
         aria-hidden="true"
         tabIndex={-1}

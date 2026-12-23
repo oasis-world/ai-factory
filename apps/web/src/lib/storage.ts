@@ -43,6 +43,7 @@ export const STORAGE_KEYS = {
   readingProgress: 'ai-factory-comic-reading-v1',
   cloudConfig: 'ai-factory-comic-cloud-v1',
   renderProvider: 'ai-factory-render-provider-v1',
+  renderResolution: 'ai-factory-render-resolution-v1',
   connectorWorkflow: 'ai-factory-connector-workflow-v1',
   novelDrafts: 'ai-factory-novel-drafts-v1',
   managerTasks: 'ai-factory-tasks-v1',

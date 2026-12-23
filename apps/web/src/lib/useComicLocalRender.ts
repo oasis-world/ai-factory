@@ -17,6 +17,8 @@ import type { ComicLogEntry } from './useComicLog'
 import { useComfyWorkflows } from './useComfyWorkflows'
 import { convertWorkflow } from './workflowConvert'
 import { pageNegativeOf, pagePromptOf } from './comicPagePrompt'
+import { applyResolutionToGraph, RESOLUTION_UNSUPPORTED_MESSAGE } from './comfyResolution'
+import type { OutputResolution } from './outputResolution'
 import type { RenderProgress, S4Base } from './comicRenderTypes'
 
 /** Local ComfyUI render path for the 05 card. */
@@ -29,7 +31,7 @@ export function useComicLocalRender(base: S4Base) {
   // Set when the user stops before the submitted prompt id is known.
   const stopRequested = useRef(false)
 
-  const render = useCallback(async (project: ComicProject) => {
+  const render = useCallback(async (project: ComicProject, resolution: OutputResolution) => {
     stopRequested.current = false
     if (!comfy.status) {
       base.setError('连接不到本机 ComfyUI，请先启动它并点击「刷新连接」。', 'images')
@@ -65,6 +67,23 @@ export function useComicLocalRender(base: S4Base) {
       return
     }
     const previous = latestPageRender(project, page)
+    // Build the graph before flipping `busy` so an unsupported workflow (no
+    // size inputs) reports a clear error without flashing a progress bar.
+    const graph = structuredClone(converted.graph) as ComfyApiGraph
+    // Positive and negative prompt texts are written into their slots;
+    // the selected output size overwrites the workflow's own resolution.
+    graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = pagePrompt
+    // First render keeps the workflow's saved seed; a regenerate uses a
+    // random one so clicking the button again yields a different image.
+    if (previous) randomizeSeeds(graph)
+    const negativeSlot = pickNegativeSlot(converted.slots, positiveSlot, converted.graph)
+    if (negativeSlot && pageNegative) {
+      graph[negativeSlot.nodeId].inputs[negativeSlot.inputName] = pageNegative
+    }
+    if (!applyResolutionToGraph(graph, resolution).applied) {
+      base.setError(RESOLUTION_UNSUPPORTED_MESSAGE, 'images')
+      return
+    }
     const operation: ComicLogEntry['operation'] = previous ? 's4-regenerate' : 's4-render'
     if (!clientId.current) {
       clientId.current = `ai-factory-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -74,7 +93,9 @@ export function useComicLocalRender(base: S4Base) {
       '生成中…', 'images',
       {
         projectId: project.id, kind: 'comfy', imageScope: 'page',
-        detail: JSON.stringify({ pageId: page.id }),
+        detail: JSON.stringify({
+          pageId: page.id, width: resolution.width, height: resolution.height,
+        }),
         workflowName: workflowFile, promptText: pagePrompt,
       },
     )
@@ -90,17 +111,6 @@ export function useComicLocalRender(base: S4Base) {
     setRendering(true)
     try {
       await validateCheckpoint(converted.graph, signal)
-      const graph = structuredClone(converted.graph) as ComfyApiGraph
-      // Positive and negative prompt texts are written into their slots;
-      // every other workflow setting (size, seed, switches) stays as saved.
-      graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = pagePrompt
-      // First render keeps the workflow's saved seed; a regenerate uses a
-      // random one so clicking the button again yields a different image.
-      if (previous) randomizeSeeds(graph)
-      const negativeSlot = pickNegativeSlot(converted.slots, positiveSlot, converted.graph)
-      if (negativeSlot && pageNegative) {
-        graph[negativeSlot.nodeId].inputs[negativeSlot.inputName] = pageNegative
-      }
       const promptId = await submitPrompt(graph, clientId.current, signal)
       activePromptId.current = promptId
       // Stop clicked while submitting: cancel it now that its id is known.

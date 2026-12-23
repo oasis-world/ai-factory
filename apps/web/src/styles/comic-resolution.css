@@ -1,0 +1,186 @@
+/* 05 card output resolution selector: ratio dropdown + MP stepper + W×H. */
+.resolution-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid #d5e5de;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(47, 110, 100, 0.08), transparent 44%),
+    linear-gradient(150deg, #f6fbf9 0%, #ffffff 58%, #f8f6fc 100%);
+  box-shadow: 0 4px 16px rgba(31, 45, 42, 0.04);
+}
+.resolution-card-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.resolution-card-icon {
+  flex: none; width: 28px; height: 28px; display: grid; place-items: center;
+  border-radius: 9px; background: var(--accent-soft); color: var(--accent);
+}
+.resolution-card-icon svg {
+  width: 16px; height: 16px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.resolution-card-title strong { font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+
+/* Ratio picker */
+.resolution-ratio-picker { position: relative; }
+.resolution-ratio-trigger {
+  width: 100%; display: flex; align-items: center; gap: 9px;
+  padding: 7px 9px; border: 1px solid var(--line); border-radius: 10px;
+  background: #fff; text-align: left;
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+}
+.resolution-ratio-trigger:hover { border-color: #b9d3ca; }
+.resolution-ratio-trigger.is-open {
+  border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 110, 100, 0.1);
+}
+.resolution-glyph {
+  flex: none; width: 30px; height: 26px; display: grid; place-items: center;
+  border-radius: 7px; background: var(--accent-soft); color: var(--accent);
+}
+.resolution-glyph > span {
+  display: block; border: 1.8px solid currentColor; border-radius: 2.5px;
+  background: rgba(255, 255, 255, 0.55);
+}
+.resolution-ratio-value { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.resolution-ratio-value strong {
+  font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.resolution-ratio-value span {
+  font-size: 10.5px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.resolution-ratio-chevron {
+  flex: none; width: 15px; height: 15px; fill: none; stroke: var(--muted);
+  stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform 0.2s, stroke 0.2s;
+}
+.resolution-ratio-trigger.is-open .resolution-ratio-chevron {
+  transform: rotate(180deg); stroke: var(--accent);
+}
+
+.resolution-ratio-panel {
+  margin-top: 6px; padding: 7px; border: 1px solid #d5e5de; border-radius: 12px;
+  background: #fff; box-shadow: 0 10px 26px rgba(31, 45, 42, 0.1);
+}
+.resolution-ratio-search { position: relative; margin-bottom: 6px; }
+.resolution-ratio-search svg {
+  position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+  width: 14px; height: 14px; fill: none; stroke: var(--muted);
+  stroke-width: 2; stroke-linecap: round; pointer-events: none;
+}
+.resolution-ratio-search input {
+  width: 100%; height: 34px; padding: 0 10px 0 29px;
+  border: 1px solid var(--line); border-radius: 9px;
+  background: #f6f8f7; font-size: 12px; outline: none;
+  transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
+}
+.resolution-ratio-search input:focus {
+  border-color: #9fc8bb; background: #fff; box-shadow: 0 0 0 3px rgba(47, 110, 100, 0.08);
+}
+.resolution-ratio-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.resolution-ratio-option {
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  padding: 6px 7px; border: 0; border-radius: 8px;
+  background: transparent; text-align: left; transition: background 0.15s;
+}
+.resolution-ratio-option.is-active { background: #f1f6f4; }
+.resolution-ratio-option.is-selected { background: var(--accent-soft); }
+.resolution-ratio-option.is-selected.is-active { background: #dcefe8; }
+.resolution-ratio-option-main {
+  flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px;
+  white-space: nowrap; overflow: hidden;
+}
+.resolution-ratio-option-main strong {
+  font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.resolution-ratio-option-main span {
+  font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis;
+}
+.resolution-ratio-option.is-selected .resolution-ratio-option-main strong { color: var(--accent); }
+.resolution-ratio-option-en { flex: none; font-size: 9.5px; color: #9aa3a0; white-space: nowrap; }
+.resolution-ratio-check {
+  flex: none; width: 15px; height: 15px; fill: none; stroke: var(--accent);
+  stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+}
+.resolution-ratio-empty { padding: 14px 8px; text-align: center; font-size: 11.5px; color: var(--muted); }
+
+/* Megapixel stepper + linked width × height on one line */
+.resolution-controls { display: flex; align-items: flex-end; gap: 5px; margin-top: 4px; }
+.resolution-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.resolution-field-label {
+  padding-left: 2px; font-size: 10px; font-weight: 600; line-height: 1.2;
+  color: var(--muted); white-space: nowrap;
+}
+.resolution-mp-field-group { flex: none; margin-right: 5px; }
+.resolution-size-field { flex: 1; }
+.resolution-stepper {
+  display: inline-flex; align-items: center; gap: 1px; padding: 2px;
+  border: 1px solid #d9e7e1; border-radius: 10px; background: #edf5f2;
+}
+.resolution-step-btn {
+  width: 24px; height: 28px; display: grid; place-items: center;
+  border: 0; border-radius: 7px; background: transparent; color: var(--accent);
+  font-size: 15px; font-weight: 600; line-height: 1;
+  transition: background 0.15s, box-shadow 0.15s, opacity 0.15s;
+}
+.resolution-step-btn:hover:not(:disabled) {
+  background: #fff; box-shadow: 0 1px 4px rgba(31, 45, 42, 0.08);
+}
+.resolution-step-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+.resolution-mp-field { display: inline-flex; align-items: center; gap: 1px; padding: 0 1px; }
+.resolution-mp-input {
+  width: 38px; height: 28px; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; text-align: center; font-size: 12.5px; font-weight: 700;
+  font-variant-numeric: tabular-nums; outline: none;
+}
+.resolution-mp-input:focus { background: #fff; box-shadow: 0 0 0 2px rgba(47, 110, 100, 0.16); }
+.resolution-mp-field em {
+  font-style: normal; font-size: 9px; font-weight: 650;
+  letter-spacing: 0.01em; color: var(--muted);
+}
+
+/* Linked width × height */
+.resolution-size-box {
+  display: flex; align-items: center; gap: 3px;
+  height: 34px; padding: 0 6px;
+  border: 1px solid var(--line); border-radius: 9px; background: #fff;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.resolution-size-box:focus-within {
+  border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 110, 100, 0.1);
+}
+.resolution-size-input {
+  flex: 1; min-width: 0; width: 100%; height: 30px; padding: 0;
+  border: 0; background: transparent; font-size: 12.5px; font-weight: 700;
+  font-variant-numeric: tabular-nums; outline: none;
+}
+.resolution-size-box em { flex: none; font-style: normal; font-size: 9px; color: var(--muted); }
+.resolution-size-x {
+  flex: none; height: 34px; display: grid; place-items: center;
+  font-size: 12px; font-weight: 600; color: #98a39f;
+}
+
+@media (max-width: 360px) {
+  .resolution-ratio-option-en { display: none; }
+}
+@media (hover: none), (pointer: coarse) {
+  .resolution-ratio-trigger:hover { border-color: var(--line); }
+  .resolution-ratio-trigger.is-open:hover { border-color: var(--accent); }
+  .resolution-ratio-option,
+  .resolution-ratio-option:hover,
+  .resolution-ratio-option.is-active,
+  .resolution-ratio-option.is-active:hover { background: transparent; }
+  .resolution-ratio-option.is-selected,
+  .resolution-ratio-option.is-selected:hover,
+  .resolution-ratio-option.is-selected.is-active { background: var(--accent-soft); }
+  .resolution-ratio-option { min-height: 42px; padding: 8px 7px; }
+  .resolution-ratio-search input { height: 38px; }
+  .resolution-step-btn { width: 26px; height: 34px; }
+  .resolution-step-btn:hover:not(:disabled) { background: transparent; box-shadow: none; }
+  .resolution-size-box { height: 38px; padding: 0 5px; }
+  .resolution-size-x { height: 38px; }
+}

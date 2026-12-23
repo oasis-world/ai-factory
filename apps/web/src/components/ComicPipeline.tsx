@@ -6,6 +6,8 @@ import { ComicProjectOverview } from './ComicProjectOverview'
 import { ComicProjectStage } from './ComicProjectStage'
 import { ComicPrompts } from './ComicPrompts'
 import { ComicRenderStage } from './ComicRenderStage'
+import { ComicVideoStage } from './ComicVideoStage'
+import { ComicVoiceStage } from './ComicVoiceStage'
 import { PipelineCard } from './PipelineCard'
 import '../styles/manager.css'
 import '../styles/manager-list.css'
@@ -110,6 +112,7 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
         >
           <ComicPrompts
             project={selected}
+            style={selected.style}
             busy={s1.busy}
             error={s1.errors.prompts ?? ''}
             progress={s1.progress}
@@ -119,6 +122,7 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
             showProgress={s1.busy && (
               s1.operation === 's3-prompts' || s1.operation === 's3-regenerate'
             )}
+            onStyleChange={(style) => s1.setStyle(selected.id, style, 'prompts')}
             onStop={s1.stop}
             onGenerate={s1.generatePrompts}
             onRegenerate={s1.regeneratePrompt}
@@ -136,6 +140,24 @@ export function ComicPipeline({ s1, visibleIds, onOpenEditor, onStartNewPage }: 
           expanded={open('images')}
           onToggle={() => toggle('images')}
           onStartNewPage={onStartNewPage}
+        />
+      )}
+
+      {visible('video') && selected && (
+        <ComicVideoStage
+          s1={s1}
+          cardId="video"
+          expanded={open('video')}
+          onToggle={() => toggle('video')}
+        />
+      )}
+
+      {visible('voice') && selected && (
+        <ComicVoiceStage
+          s1={s1}
+          cardId="voice"
+          expanded={open('voice')}
+          onToggle={() => toggle('voice')}
         />
       )}
     </div>

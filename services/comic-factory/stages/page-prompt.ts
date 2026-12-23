@@ -67,12 +67,13 @@ export function composePagePrompt(
   // TEMP: fallback to one panel while manual pagination is hidden.
   const spec = LAYOUTS[layout] ?? LAYOUTS.single
   if (spec.count === 1) {
-    // Send the approved prompt exactly as written. Any framing text added
-    // here (full-bleed/continuous-scene/no-text boilerplate, a "Panel 1"
-    // prefix) changes the conditioning versus typing the same prompt into
-    // the workflow directly, which visibly changes the result.
+    // Send the approved prompt exactly as written, including its Anima prefix
+    // and selected style block. Composing a scene-only fallback here would
+    // silently drop the style that card 04/05 selected.
     const [first] = prompts
-    return first ? sceneOf(first) : ''
+    if (!first) return ''
+    const english = first.englishPrompt?.trim()
+    return english || composeEnglishPrompt(first)
   }
   const panels = prompts.slice(0, spec.count).map((prompt, index) => {
     // Shapes only guide the full-width rows of stacked layouts; in a 2x2 grid

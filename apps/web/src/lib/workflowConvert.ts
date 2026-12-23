@@ -16,6 +16,10 @@ const WIDGET_NAMES: Record<string, string[]> = {
   KSampler: ['seed', 'control_after_generate', 'steps', 'cfg', 'sampler_name', 'scheduler', 'denoise'],
   SaveImage: ['filename_prefix'],
   PreviewImage: [],
+  SaveAudio: ['filename_prefix'],
+  SaveAudioMP3: ['filename_prefix', 'quality'],
+  PreviewAudio: [],
+  LoadAudio: ['audio'],
   VAEDecode: [],
   LoraLoaderModelOnly: ['lora_name', 'strength_model'],
   LoraLoader: ['lora_name', 'strength_model', 'strength_clip'],
@@ -24,6 +28,18 @@ const WIDGET_NAMES: Record<string, string[]> = {
   UNETLoader: ['unet_name', 'weight_dtype'],
   KSamplerSelect: ['sampler_name'],
   BasicScheduler: ['scheduler', 'steps', 'denoise'],
+  // Qwen3-TTS node pack (1038lab/ComfyUI-QwenTTS): widget-only inputs
+  // (text/speaker/instruct) live solely in widgets_values, in this order.
+  AILab_Qwen3TTSCustomVoice: ['text', 'speaker', 'model_size', 'language', 'instruct', 'unload_models', 'seed', 'control_after_generate'],
+  AILab_Qwen3TTSCustomVoice_Advanced: ['text', 'speaker', 'model_size', 'device', 'precision', 'language', 'instruct', 'max_new_tokens', 'do_sample', 'top_p', 'top_k', 'temperature', 'repetition_penalty', 'attention', 'unload_models', 'seed', 'control_after_generate'],
+  AILab_Qwen3TTSVoiceDesign: ['text', 'instruct', 'model_size', 'language', 'unload_models', 'seed', 'control_after_generate'],
+  AILab_Qwen3TTSVoiceDesign_Advanced: ['text', 'instruct', 'model_size', 'device', 'precision', 'language', 'max_new_tokens', 'do_sample', 'top_p', 'top_k', 'temperature', 'repetition_penalty', 'attention', 'unload_models', 'seed', 'control_after_generate'],
+  AILab_Qwen3TTSVoiceClone: ['target_text', 'model_size', 'language', 'reference_text', 'x_vector_only', 'unload_models', 'seed', 'control_after_generate'],
+  AILab_Qwen3TTSVoiceClone_Advanced: ['target_text', 'model_size', 'device', 'precision', 'language', 'reference_text', 'x_vector_only', 'max_new_tokens', 'do_sample', 'top_p', 'top_k', 'temperature', 'repetition_penalty', 'attention', 'unload_models', 'seed', 'control_after_generate'],
+  // VoxCPM2 nodes (Saganaki22/ComfyUI-VoxCPM2). The Clone node's
+  // reference_audio is an AUDIO socket, not a widget, so it is absent here.
+  VoxCPM2_TTS: ['model_name', 'lora_name', 'voice_description', 'text', 'cfg_value', 'inference_timesteps', 'max_tokens', 'normalize_text', 'seed', 'control_after_generate', 'force_offload', 'dtype', 'device', 'torch_compile'],
+  VoxCPM2_Clone: ['model_name', 'lora_name', 'voice_description', 'text', 'prompt_text', 'cfg_value', 'inference_timesteps', 'max_tokens', 'normalize_text', 'enable_denoiser', 'seed', 'control_after_generate', 'force_offload', 'dtype', 'device', 'enable_asr', 'retry_max_attempts', 'retry_threshold', 'torch_compile'],
 }
 
 function isNote(type: string): boolean {
@@ -36,7 +52,7 @@ function isNote(type: string): boolean {
  * ComfyUI fail with `string index out of range` in convert_cond.
  */
 function looksLikePrompt(name: string, type?: string): boolean {
-  if (/^(prompt|text|caption)$/i.test(name)) return true
+  if (/^(prompt|text|caption|target_text)$/i.test(name)) return true
   if (/negative.?prompt/i.test(name)) return true
   return type === 'STRING' && /prompt|text|caption|negative/i.test(name)
 }

@@ -64,6 +64,7 @@ function rollbackMistakenMint(project: ComicProject): ComicProject | null {
   // the active page would renumber the next page onto a published one.
   const lastHasContent = last.segments.length > 0 || last.pages.length > 0
     || last.prompts.length > 0 || last.images.length > 0 || last.composed.length > 0
+    || (last.videos?.length ?? 0) > 0 || (last.voiceovers?.length ?? 0) > 0
   if (!lastHasContent) return null
 
   const activePanels = project.pages.flatMap((page) => page.panels)
@@ -95,6 +96,9 @@ function rollbackMistakenMint(project: ComicProject): ComicProject | null {
     prompts,
     images: project.images,
     composed: project.composed,
+    videos: project.videos?.length ? project.videos : (last.videos ?? []),
+    voiceovers: project.voiceovers?.length ? project.voiceovers : (last.voiceovers ?? []),
+    videoReference: project.videoReference ?? last.videoReference,
   }
 }
 

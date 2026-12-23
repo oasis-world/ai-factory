@@ -1,0 +1,22 @@
+.comic-style-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.comic-style-label {
+  display: flex; flex-direction: column; gap: 6px;
+  margin: 0; font-size: 12px; font-weight: 650; color: var(--text);
+}
+.comic-style-label select {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 30px 7px 10px;
+  background: #fff var(--select-arrow) no-repeat right 10px center;
+  -webkit-appearance: none;
+  appearance: none;
+  color: var(--text);
+  font-size: 12px;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .comic-style-label select { font-size: 11px; }
+}

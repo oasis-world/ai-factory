@@ -10,6 +10,8 @@ export interface ComicLogEntry {
     | 's2-paginate' | 's2-regenerate' | 's3-prompts' | 's3-regenerate'
     | 's4-render' | 's4-regenerate'
     | 's5-compose' | 's5-export'
+    | 's6-video' | 's6-regenerate'
+    | 's7-voice' | 's7-mux'
   mode?: 'start' | 'continue'
   provider: string
   model: string

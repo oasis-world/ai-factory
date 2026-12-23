@@ -7,10 +7,14 @@ import type { ExportFormat } from '../lib/useComicExport'
 import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
 import type { ConnectorWorkflows } from '../lib/useConnectorWorkflows'
 import type { RenderProvider } from '../lib/imageProviders'
+import type { OutputResolution } from '../lib/outputResolution'
+import type { ResolutionActions } from '../lib/useOutputResolution'
 import { ComicExport } from './ComicExport'
+import { ComicRenderActions } from './ComicRenderActions'
 import { ComicRenderImageCard } from './ComicRenderImageCard'
 import { ComicRenderSetup } from './ComicRenderSetup'
 import { LocalImageUploadButton } from './LocalImageUploadButton'
+import { OutputResolutionCard } from './OutputResolutionCard'
 import { RenderProgress } from './RenderProgress'
 import '../styles/comic-render.css'
 import '../styles/comic-deliver.css'
@@ -27,6 +31,8 @@ interface Props {
   workingExport: boolean
   exportError: string
   provider: RenderProvider
+  resolution: OutputResolution
+  resolutionActions: ResolutionActions
   /** True while the card is expanded or enlarged: drives connector polling. */
   connectorPolling: boolean
   onProviderChange: (next: RenderProvider) => void
@@ -43,7 +49,7 @@ interface Props {
 /** 05 card body: flat setup + whole-page render + merged export row. */
 export function ComicRender({
   project, comfy, connector, busy, error, progress, rendering, operationLabel, provider,
-  connectorPolling,
+  resolution, resolutionActions, connectorPolling,
   onProviderChange, workingExport, exportError, onStop, onRenderPage,
   onRenderPageConnector, onApproveImage, onUploadLocal, uploadingLocal, onExport,
   onStartNewPage,
@@ -89,12 +95,6 @@ export function ComicRender({
     : []
   const promptsReady = approvedPrompts.length > 0 && approvedPrompts.every(Boolean)
   const activeWorkflows = provider === 'connector' ? connector : comfy
-  const folders = new Map<string, typeof activeWorkflows.workflows>()
-  activeWorkflows.workflows.forEach((item) => {
-    const list = folders.get(item.folder) ?? []
-    list.push(item)
-    folders.set(item.folder, list)
-  })
   const canRender = busy || !page || !promptsReady
     || (provider === 'local' && (!comfy.status || !comfy.selectedPath))
     || (provider === 'connector' && !connector.selectedPath)
@@ -107,38 +107,19 @@ export function ComicRender({
           provider={provider} onProviderChange={onProviderChange}
         />
 
+        {provider !== 'router' && (
+          <OutputResolutionCard resolution={resolution} actions={resolutionActions} />
+        )}
+
         {project && (
-          <div className="render-actions">
-            {provider !== 'router' && (
-              <label className="field-label render-field render-workflow-select">
-                <select
-                  aria-label="出图工作流"
-                  value={activeWorkflows.selectedPath}
-                  disabled={activeWorkflows.loading}
-                  onChange={(event) => void activeWorkflows.selectWorkflow(event.target.value)}
-                >
-                  <option value="">请选择出图工作流</option>
-                  {[...folders].map(([folder, items]) => (
-                    <optgroup key={folder} label={folder}>
-                      {items.map((item) => (
-                        <option key={item.path} value={item.path}>{item.name}</option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </label>
-            )}
-            {provider === 'router' ? (
-              <p className="render-setup-hint">云端生图功能，敬请期待。</p>
-            ) : (
-              <button
-                type="button" className="btn small" disabled={canRender}
-                onClick={provider === 'connector' ? onRenderPageConnector : onRenderPage}
-              >
-                {pageRender ? '重新生成图片' : '生成图片'}
-              </button>
-            )}
-          </div>
+          <ComicRenderActions
+            provider={provider}
+            activeWorkflows={activeWorkflows}
+            canRender={canRender}
+            hasRender={Boolean(pageRender)}
+            onRenderPage={onRenderPage}
+            onRenderPageConnector={onRenderPageConnector}
+          />
         )}
         {error && !busy && !rendering && <p className="comic-error-inline">{error}</p>}
       </div>

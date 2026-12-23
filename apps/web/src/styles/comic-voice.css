@@ -1,0 +1,26 @@
+/* 07 card: TTS workflow + voice preset/upload, narration text, audio preview. */
+.comic-voice-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.voice-workflow-select select,
+.voice-preset-select select,
+.voice-wide-field select { width: 100%; margin-top: 6px; }
+.voice-wide-field { display: block; margin: 0; }
+.voice-text-input {
+  display: block; width: 100%; box-sizing: border-box;
+  height: var(--card-control-height, 34px); padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: #fff; font-size: 12px; color: inherit;
+}
+.voice-text-input:focus { outline: none; border-color: var(--accent); }
+.voice-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.voice-preset-select { flex: 1 1 200px; min-width: 0; margin: 0; }
+.voice-hint { margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.voice-text-field { display: block; margin: 0; }
+.voice-text-field textarea {
+  display: block; width: 100%; margin-top: 6px; resize: vertical;
+  line-height: 1.6; font-size: 12px;
+}
+.voice-actions { justify-content: flex-start; flex-wrap: wrap; }
+.voice-result { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.voice-result audio { width: 100%; }
+.voice-result figcaption { font-size: 12px; color: var(--muted); }
+.pipeline-card[data-card-id='voice'] .render-empty { min-height: 0; }

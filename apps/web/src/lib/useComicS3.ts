@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react'
-import { composeEnglishPrompt, composeNegativePrompt } from '@prompt-engine'
+import { composeEnglishPrompt, composeNegativePrompt, resolveAnimaStyleId } from '@prompt-engine'
 import { createS3Engine, type S3PanelInput } from '@comic'
 import { approvedPages, newId, type ComicPanelPrompt, type ComicProject } from './comicStore'
 import { hasPromptText } from './comicPagePrompt'
 import { withSeriesNegative, withSeriesStyle } from './seriesStyle'
 import type { S2Base } from './useComicS2'
 import { useComicS3Translate } from './useComicS3Translate'
+import { useComicStyle } from './useComicStyle'
 
 export type S3Base = S2Base
 
@@ -29,6 +30,7 @@ export function useComicS3(base: S3Base) {
   const providerId = providerKind === 'cloud' ? 'opencode' : 'ollama'
   const [progress, setProgress] = useState<PromptProgress | null>(null)
   const translate = useComicS3Translate(base)
+  const setStyle = useComicStyle({ projects, update, setError })
 
   const run = useCallback(async (
     project: ComicProject,
@@ -61,7 +63,7 @@ export function useComicS3(base: S3Base) {
     try {
       const result = await engine.generate({
         title: project.title, outline: project.pageIdea ?? '',
-        panels, style: project.style, signal,
+        panels, style: resolveAnimaStyleId(project.style), signal,
         onProgress: (done, total) => setProgress({ done, total, panelId }),
       }, model)
       const drafts: ComicPanelPrompt[] = result.prompts.map(({ panelId, prompt }) => {
@@ -87,7 +89,7 @@ export function useComicS3(base: S3Base) {
         // keep the clearing done at click time instead of resurrecting them
         // from this closure's snapshot.
         return operation === 's3-regenerate'
-          ? { ...item, prompts, images: [], composed: [] }
+          ? { ...item, prompts, images: [], composed: [], videos: [], videoReference: undefined }
           : { ...item, prompts }
       }))
       addLog({
@@ -143,7 +145,7 @@ export function useComicS3(base: S3Base) {
       update(projects.map((item) => item.id === project.id
         ? {
             ...item,
-            images: [], composed: [],
+            images: [], composed: [], videos: [], videoReference: undefined,
             prompts: item.prompts.map((prompt) => prompt.panelId === panelId
               ? { ...prompt, status: 'review' as const }
               : prompt),
@@ -188,6 +190,6 @@ export function useComicS3(base: S3Base) {
 
   return {
     ...translate,
-    progress, generatePrompts, regeneratePrompt, approvePrompt, editPrompt,
+    progress, generatePrompts, regeneratePrompt, approvePrompt, editPrompt, setStyle,
   }
 }

@@ -64,7 +64,10 @@ export function applyApprovedStory(
 export function invalidateSegmentDownstream(
   project: ComicProject, segmentId: string,
 ): ComicProject {
-  const cleared = { pages: [], prompts: [], images: [], composed: [] }
+  const cleared = {
+    pages: [], prompts: [], images: [], composed: [], videos: [], voiceovers: [],
+    videoReference: undefined,
+  }
   if (project.segments.some((item) => item.id === segmentId)) {
     return { ...project, ...cleared }
   }
@@ -94,7 +97,10 @@ export function applyRegeneratedSegment(
     ...segment, text, version: segment.version + 1,
     status: 'review' as const, model, provider,
   })
-  const cleared = { pages: [], prompts: [], images: [], composed: [] }
+  const cleared = {
+    pages: [], prompts: [], images: [], composed: [], videos: [], voiceovers: [],
+    videoReference: undefined,
+  }
   if (project.segments.some((item) => item.id === segmentId)) {
     return {
       ...project,

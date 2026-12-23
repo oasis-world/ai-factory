@@ -4,12 +4,16 @@ import { approvedPageRender, type ComicPageSnapshot, type ComicProject } from '.
 export function pageSnapshot(project: ComicProject, index: number): ComicPageSnapshot {
   return {
     index,
+    style: project.style,
     pageIdea: project.pageIdea,
     segments: project.segments,
     pages: project.pages,
     prompts: project.prompts,
     images: project.images,
     composed: project.composed,
+    videos: project.videos ?? [],
+    videoReference: project.videoReference,
+    voiceovers: project.voiceovers ?? [],
   }
 }
 
@@ -24,6 +28,8 @@ export function nextPageIndex(project: ComicProject): number {
 export function hasPageContent(project: ComicProject): boolean {
   return project.segments.length > 0 || project.pages.length > 0
     || project.prompts.length > 0 || project.images.length > 0 || project.composed.length > 0
+    || (project.videos?.length ?? 0) > 0
+    || (project.voiceovers?.length ?? 0) > 0
 }
 
 export function pageIsComplete(project: ComicProject): boolean {
@@ -53,6 +59,7 @@ export function pickReopenTarget(
 export function restoreSnapshot(project: ComicProject, snapshot: ComicPageSnapshot): ComicProject {
   return {
     ...project,
+    style: snapshot.style ?? project.style,
     pageIndex: snapshot.index,
     pageIdea: snapshot.pageIdea ?? '',
     segments: snapshot.segments,
@@ -60,5 +67,8 @@ export function restoreSnapshot(project: ComicProject, snapshot: ComicPageSnapsh
     prompts: snapshot.prompts,
     images: snapshot.images,
     composed: snapshot.composed,
+    videos: snapshot.videos ?? [],
+    videoReference: snapshot.videoReference,
+    voiceovers: snapshot.voiceovers ?? [],
   }
 }

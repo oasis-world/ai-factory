@@ -155,7 +155,14 @@ export function flattenSubgraphs(raw: RawWorkflow): FlatGraph {
             inner.links.push(merged)
             input.link = merged.id
           } else {
-            input.widgetValue = node.widgets_values_named?.[name] ?? node.widgets_values?.[link.slot]
+            // Named widgets are authoritative when present: a subgraph input
+            // with no named value is link-only (e.g. MiniMax's last_frame),
+            // and falling back to the positional list fills it with an
+            // unrelated widget's value. Positional fallback is only for
+            // workflows that carry no named values at all.
+            input.widgetValue = node.widgets_values_named
+              ? node.widgets_values_named[name]
+              : node.widgets_values?.[link.slot]
             input.link = null
           }
         }

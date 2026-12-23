@@ -1,4 +1,6 @@
 import type { ArtisticStyle } from '@prompt-types'
+import type { ComicVideo } from './comicVideoTypes'
+import type { ComicVoiceover } from './comicVoiceTypes'
 import { currentPageIndex, normalizeProject } from './comicPageNumbers'
 import { discardReviewCandidates, reviewPageCandidates } from './comicRenderImages'
 import { forgetCachedImages } from './imageCache'
@@ -57,6 +59,8 @@ export interface ComicPanelPrompt {
   lighting: string
   colorPalette: string
   details: string[]
+  /** Anima output style this prompt was composed with. */
+  styleId?: ArtisticStyle
   negativePrompt: string
   englishPrompt: string
   /** Chinese counterpart of englishPrompt; absent on prompts saved before bilingual support. */
@@ -107,9 +111,17 @@ export interface ComicComposedPage {
   createdAt: number
 }
 
+/** Card-06 only: a locally uploaded first frame replacing the card-05 image. */
+export interface ComicVideoReference {
+  pageId: string
+  ref: ComicRenderImageRef
+}
+
 /** A finished page kept intact when the creator starts the next one. */
 export interface ComicPageSnapshot {
   index: number
+  /** Anima style in use when this page was archived (restored on reopen). */
+  style?: ArtisticStyle
   /** This page's own story idea; distinct from the project-wide outline. */
   pageIdea?: string
   segments: ComicSegment[]
@@ -117,6 +129,12 @@ export interface ComicPageSnapshot {
   prompts: ComicPanelPrompt[]
   images: ComicRenderImage[]
   composed: ComicComposedPage[]
+  /** Card-06 videos for this page; absent on saves from before card 06. */
+  videos?: ComicVideo[]
+  /** Card-06 uploaded reference override for this page, when set. */
+  videoReference?: ComicVideoReference
+  /** Card-07 voiceovers for this page; absent on saves from before card 07. */
+  voiceovers?: ComicVoiceover[]
 }
 
 export interface ComicExportRecord {
@@ -135,13 +153,19 @@ export interface ComicProject {
   /** Story idea of the page currently in progress, edited in card 03. */
   pageIdea?: string
   createdAt: number
-  /** Legacy S3 style choice carried on old saves; nothing defaults or applies it now. */
+  /** Selected Anima output style (image_anima_base_v1); legacy saves may hold old preset ids. */
   style?: ArtisticStyle
   segments: ComicSegment[]
   pages: ComicPage[]
   prompts: ComicPanelPrompt[]
   images: ComicRenderImage[]
   composed: ComicComposedPage[]
+  /** Card-06 videos of the active page; absent on saves from before card 06. */
+  videos?: ComicVideo[]
+  /** Card-06 uploaded reference override of the active page, when set. */
+  videoReference?: ComicVideoReference
+  /** Card-07 voiceovers of the active page; absent on saves from before card 07. */
+  voiceovers?: ComicVoiceover[]
   exports: ComicExportRecord[]
   /** Completed pages, preserved when a new page is started. */
   archivedPages?: ComicPageSnapshot[]
@@ -191,6 +215,8 @@ export function loadProjects(): ComicProject[] {
       prompts: Array.isArray(raw.prompts) ? raw.prompts : [],
       images: Array.isArray(raw.images) ? raw.images : [],
       composed: Array.isArray(raw.composed) ? raw.composed : [],
+      videos: Array.isArray(raw.videos) ? raw.videos : [],
+      voiceovers: Array.isArray(raw.voiceovers) ? raw.voiceovers : [],
       exports: Array.isArray(raw.exports) ? raw.exports : [],
     })
     // A card-05 candidate that was regenerated/uploaded but never passed

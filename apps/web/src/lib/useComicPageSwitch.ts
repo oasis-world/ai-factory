@@ -74,7 +74,8 @@ export function startNextPage(p: ComicProject): ComicProject {
     pageSeq: Math.max(p.pageSeq ?? 0, index),
     pageIndex: index,
     pageIdea: '',
-    segments: [], pages: [], prompts: [], images: [], composed: [],
+    segments: [], pages: [], prompts: [], images: [], composed: [], videos: [],
+    videoReference: undefined,
   }
 }
 

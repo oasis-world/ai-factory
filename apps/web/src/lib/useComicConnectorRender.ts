@@ -5,6 +5,8 @@ import {
 import { pageNegativeOf, pagePromptOf } from './comicPagePrompt'
 import { pickNegativeSlot, pickPositiveSlot, randomizeSeeds } from './comfyWorkflowLibrary'
 import { convertWorkflow } from './workflowConvert'
+import { applyResolutionToGraph, RESOLUTION_UNSUPPORTED_MESSAGE } from './comfyResolution'
+import type { OutputResolution } from './outputResolution'
 import { wait } from './comfyRender'
 import { patchJob } from './comicJobs'
 import { cacheRemoteImage } from './imageCache'
@@ -30,7 +32,7 @@ export function useComicConnectorRender(base: S4Base, connector: ConnectorWorkfl
   const [progress, setProgress] = useState<RenderProgress | null>(null)
   const jobIdRef = useRef('')
 
-  const render = useCallback(async (project: ComicProject) => {
+  const render = useCallback(async (project: ComicProject, resolution: OutputResolution) => {
     if (!isSupabaseConfigured()) {
       base.setError('未配置云端 Supabase，本地连接器模式不可用（本地模式直连本机 ComfyUI 即可）。', 'images')
       return
@@ -49,11 +51,11 @@ export function useComicConnectorRender(base: S4Base, connector: ConnectorWorkfl
 
     let graph: ComfyApiGraph
     let negativeUsed = false
+    const previous = latestPageRender(project, page)
     try {
       const converted = convertWorkflow(await fetchConnectorWorkflowRaw(workflowPath))
       const positiveSlot = pickPositiveSlot(converted.slots, converted.graph)
       if (!positiveSlot) throw new Error('工作流里没有找到可写入的正向提示词输入。')
-      const previous = latestPageRender(project, page)
       graph = structuredClone(converted.graph) as ComfyApiGraph
       graph[positiveSlot.nodeId].inputs[positiveSlot.inputName] = pagePrompt
       // Same seed rule as local mode: first render keeps the saved seed.
@@ -63,18 +65,22 @@ export function useComicConnectorRender(base: S4Base, connector: ConnectorWorkfl
         graph[negativeSlot.nodeId].inputs[negativeSlot.inputName] = pageNegative
         negativeUsed = true
       }
+      if (!applyResolutionToGraph(graph, resolution).applied) {
+        throw new Error(RESOLUTION_UNSUPPORTED_MESSAGE)
+      }
     } catch (cause: unknown) {
       base.setError(cause instanceof Error ? cause.message : String(cause), 'images')
       return
     }
 
-    const previous = latestPageRender(project, page)
     const operation = previous ? 's4-regenerate' : 's4-render'
     let failure = ''
     const started = Date.now()
     const signal = base.beginRun(operation, 'comfy-connector', '生成中…', 'images', {
       projectId: project.id, kind: 'comfy', imageScope: 'page',
-      detail: JSON.stringify({ pageId: page.id }),
+      detail: JSON.stringify({
+        pageId: page.id, width: resolution.width, height: resolution.height,
+      }),
       workflowName, promptText: pagePrompt,
     })
     setRendering(true)

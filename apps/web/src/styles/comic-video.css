@@ -1,0 +1,154 @@
+/* 06 card: top split (left reference, right settings+prompt+generate) and
+   the video result full-width below. Shrunk/narrow stacks into one column. */
+.comic-video-body { display: flex; flex-direction: column; gap: 14px; }
+.video-top { display: flex; flex-direction: column; gap: 14px; }
+.video-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.video-bottom { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.video-bottom-actions { display: flex; justify-content: center; width: 100%; }
+.video-ref-actions { display: flex; }
+
+.video-workflow-select { width: 100%; }
+
+.video-settings { display: flex; flex-direction: column; gap: 8px; }
+.video-settings-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+}
+.video-settings-title { font-size: 13px; font-weight: 650; color: #3e4744; }
+.video-bind-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--muted); cursor: pointer;
+}
+.video-settings-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+.video-settings-row label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--muted); white-space: nowrap;
+}
+.video-duration-label { margin-left: 12px; }
+.video-settings-row input[type='number'] {
+  min-width: 0;
+  width: 76px; height: var(--card-control-height, 34px);
+  padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: #fff; font-size: 13px; color: inherit;
+}
+/* Shrunk: the seconds box is narrower (the enlarged flex row overrides). */
+.video-duration-label input[type='number'] { width: 52px; }
+.video-settings-row input[type='number']:focus { outline: none; border-color: var(--accent); }
+.video-motion-field { display: block; margin: 0; }
+.video-motion-field textarea {
+  display: block; width: 100%; margin-top: 6px; resize: vertical;
+  line-height: 1.6; font-size: 12px;
+}
+.video-actions { justify-content: flex-start; margin-top: 2px; }
+
+/* No tall empty box in this card: the upload button hugs the hint text. */
+.pipeline-card[data-card-id='video'] .render-empty { min-height: 0; }
+
+.video-ref { margin: 0; }
+.video-ref img {
+  display: block; width: 100%; max-height: 220px; object-fit: contain;
+  border-radius: 10px; background: #f3f6f5;
+}
+
+.video-result { margin: 0; }
+.video-frame { position: relative; border-radius: 14px; overflow: hidden; background: #111; }
+.video-frame video,
+.video-frame img { display: block; width: 100%; max-height: 420px; }
+.video-frame video { background: #000; }
+/* Download lives on the frame itself: revealed at the top-right on hover
+   (always faintly visible on touch), instead of a text block below. */
+.video-download-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 2;
+  width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 999px; background: rgba(0, 0, 0, 0.55); color: #fff;
+  opacity: 0; transition: opacity 0.2s ease, background 0.2s ease;
+}
+.video-download-btn svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.video-frame:hover .video-download-btn,
+.video-frame:focus-within .video-download-btn { opacity: 1; }
+.video-download-btn:hover { background: rgba(0, 0, 0, 0.8); }
+@media (hover: none) {
+  .video-download-btn { opacity: 0.85; }
+}
+
+/* Enlarged: side-by-side top columns of equal height (prompt fills the
+   slack), video below flexes into the remaining height — the whole card
+   fits without a vertical scrollbar. */
+/* A definite card height is what lets the 100% chain below resolve and the
+   flex sections shrink to fit instead of overflowing into a scrollbar. */
+.pipeline-card.is-focused[data-card-id='video'] {
+  height: calc(100vh - 100px);
+  height: calc(100dvh - 100px);
+}
+@media (max-width: 900px) {
+  .pipeline-card.is-focused[data-card-id='video'] {
+    height: calc(100vh - 2 * max(20px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+    height: calc(100dvh - 2 * max(20px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+  }
+}
+.pipeline-card.is-focused[data-card-id='video'] .pipeline-card-fold { overflow-y: hidden; }
+.pipeline-card.is-focused[data-card-id='video'] .pipeline-card-body { height: 100%; }
+.pipeline-card.is-focused[data-card-id='video'] .pipeline-card-content {
+  height: 100%; box-sizing: border-box;
+}
+.pipeline-card.is-focused[data-card-id='video'] .comic-video-body {
+  height: 100%; min-height: 0;
+}
+.pipeline-card.is-focused[data-card-id='video'] .video-top {
+  flex: 0 1 auto; min-height: 0;
+}
+.pipeline-card.is-focused[data-card-id='video'] .video-col { min-height: 0; }
+.pipeline-card.is-focused[data-card-id='video'] .video-ref {
+  flex: 1 1 auto; min-height: 0; display: flex;
+}
+.pipeline-card.is-focused[data-card-id='video'] .video-ref img {
+  flex: 1; min-height: 0; height: 100%; max-height: none;
+}
+.pipeline-card.is-focused[data-card-id='video'] .video-motion-field {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+}
+.pipeline-card.is-focused[data-card-id='video'] .video-motion-field textarea {
+  flex: 1 1 auto; min-height: 64px;
+}
+.pipeline-card.is-focused[data-card-id='video'] .video-bottom {
+  flex: 1 1 auto; min-height: 0;
+}
+.pipeline-card.is-focused[data-card-id='video'] .video-result {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+}
+.pipeline-card.is-focused[data-card-id='video'] .video-frame {
+  flex: 1 1 auto; min-height: 0; display: flex;
+}
+.pipeline-card.is-focused[data-card-id='video'] .video-frame video,
+.pipeline-card.is-focused[data-card-id='video'] .video-frame img {
+  flex: 1; min-width: 0; min-height: 0; width: 100%; height: 100%;
+  max-height: none; object-fit: contain;
+}
+/* Empty state keeps its natural height; in the enlarged card the whole
+   lower half centres the text+button group as one block. */
+.pipeline-card.is-focused[data-card-id='video'] .render-empty {
+  flex: 0 1 auto; min-height: 0;
+}
+.pipeline-card.is-focused[data-card-id='video'] .video-bottom.is-empty {
+  justify-content: center;
+}
+/* Width × height × duration stay on one line in the narrow right column:
+   labels share the row equally and the number inputs shrink to fit. */
+.pipeline-card.is-focused[data-card-id='video'] .video-settings-row { flex-wrap: nowrap; gap: 6px; }
+.pipeline-card.is-focused[data-card-id='video'] .video-settings-row label {
+  flex: 1 1 0; min-width: 0; white-space: nowrap;
+}
+.pipeline-card.is-focused[data-card-id='video'] .video-settings-row input[type='number'] {
+  flex: 1 1 auto; min-width: 0; width: auto;
+}
+
+@media (min-width: 901px) {
+  .pipeline-card.is-focused[data-card-id='video'] .video-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 16px;
+  }
+  .pipeline-card.is-focused[data-card-id='video'] .video-col-left {
+    padding-right: 14px;
+    border-right: 1px solid var(--line);
+  }
+}

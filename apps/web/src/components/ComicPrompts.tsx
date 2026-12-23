@@ -1,8 +1,10 @@
 import {
   approvedPages, type ComicPanelPrompt, type ComicProject,
 } from '../lib/comicStore'
+import type { ArtisticStyle } from '@prompt-types'
 import { hasPromptText } from '../lib/comicPagePrompt'
 import type { PromptProgress } from '../lib/useComicS3'
+import { ComicStyleField } from './ComicStyleField'
 import { useCardFocus } from './CardFocus'
 import { ComicPromptCard } from './ComicPromptCard'
 import { GenerationProgress } from './GenerationProgress'
@@ -10,6 +12,8 @@ import '../styles/comic-prompts.css'
 
 interface Props {
   project: ComicProject
+  /** Selected Anima output style; baked into generated prompts. */
+  style?: ArtisticStyle
   busy: boolean
   error: string
   progress: PromptProgress | null
@@ -17,6 +21,7 @@ interface Props {
   estimateMs: number
   operationLabel: string
   showProgress: boolean
+  onStyleChange: (style: ArtisticStyle) => void
   onStop: () => void
   onGenerate: (project: ComicProject) => void
   onRegenerate: (project: ComicProject, panelId: string) => void
@@ -27,11 +32,11 @@ interface Props {
 
 /** S3 body: batch generation and a reviewable prompt list. */
 export function ComicPrompts({
-  project, busy, error, progress, runId, estimateMs, operationLabel, showProgress,
-  onStop, onGenerate, onRegenerate, onApprove, onTranslate, onEdit,
+  project, style, busy, error, progress, runId, estimateMs, operationLabel, showProgress,
+  onStyleChange, onStop, onGenerate, onRegenerate, onApprove, onTranslate, onEdit,
 }: Props) {
-  // No style preset is defaulted: prompts carry no style, and 05 uses the
-  // workflow the user selects there, prompted exactly as approved.
+  // The selected style is baked into generated prompts; card 05 uses the same
+  // project style and shows the same picker when the Anima workflow is active.
   const cardFocus = useCardFocus()
   // Card 05 downstream exists only once renders (or composed pages) exist;
   // prompt regeneration only needs confirmation in that case.
@@ -62,6 +67,12 @@ export function ComicPrompts({
 
   return (
     <div className="comic-prompts-body">
+      <ComicStyleField
+        value={style}
+        disabled={busy}
+        label="出图风格"
+        onChange={onStyleChange}
+      />
       {project.pages.length > approvedPagesCount && (
         <p className="comic-warning">
           还有 {project.pages.length - approvedPagesCount} 页未通过审核，生成提示词前请先通过 S2 页面审核。

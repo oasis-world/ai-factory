@@ -36,7 +36,7 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle, onStartNewPag
       cardId={cardId}
       step={5}
       title="生成漫画"
-      hint={`已通过 ${approved}/${candidatePages.size} 页 · 固定正方形 · PDF / CBZ / PNG`}
+      hint={`已通过 ${approved}/${candidatePages.size} 页 · ${s1.resolution.width}×${s1.resolution.height} · PDF / CBZ / PNG`}
       expanded={expanded}
       onToggle={onToggle}
     >
@@ -52,6 +52,8 @@ export function ComicRenderStage({ s1, cardId, expanded, onToggle, onStartNewPag
         workingExport={s1.working}
         exportError={s1.errors.export ?? ''}
         provider={s1.provider}
+        resolution={s1.resolution}
+        resolutionActions={s1.resolutionActions}
         connectorPolling={expanded || focus.focusedId === cardId}
         onProviderChange={s1.selectProvider}
         onStop={s1.stopRender}

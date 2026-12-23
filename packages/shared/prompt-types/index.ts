@@ -31,6 +31,19 @@ export type ArtisticStyle =
   | 'vintage-comic'
   | 'classic-color-comic'
   | 'indie-2000s'
+  // Anima 出图风格（image_anima_base_v1 工作流，写进提示词的风格块）
+  | 'anima-anime'
+  | 'anima-manga-bw'
+  | 'anima-watercolor'
+  | 'anima-sketch'
+  | 'anima-american-comic'
+  | 'anima-retro-comic'
+  | 'anima-ink'
+  | 'anima-painterly'
+  | 'anima-cyberpunk'
+  | 'anima-chibi'
+  | 'anima-gothic'
+  | 'anima-pixel'
 
 export type DetailLevel = 'standard' | 'detailed'
 
@@ -59,6 +72,16 @@ export interface StylePreset {
   promptPrefix?: string
   /** Optional style block appended after the scene description. */
   promptSuffix?: string
+  /** Anima style block appended by the composer (for Anima workflows). */
+  animaPrompt?: string
+  /** Anima dataset tag placed first on its own line for non-anime caption styles. */
+  datasetTag?: 'ye-pop' | 'deviantart'
+  /** Optional title line under the dataset tag (DeviantArt work title style). */
+  datasetTitle?: string
+  /** Quality/safety prefix for Anima; an empty string omits it. */
+  animaQuality?: string
+  /** Monochrome styles strip colour words from scene fields before composing. */
+  colorPolicy?: 'monochrome'
   /** ComfyUI workflow filename bound to this style. */
   workflow?: string
 }

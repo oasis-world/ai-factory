@@ -50,6 +50,7 @@ export function useComicS3Translate(base: S3Base) {
             subject: prompt.subject,
             composition: prompt.composition,
             style: prompt.style,
+            styleId: prompt.styleId,
             lighting: prompt.lighting,
             colorPalette: prompt.colorPalette,
             details: prompt.details,

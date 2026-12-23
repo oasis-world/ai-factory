@@ -65,9 +65,9 @@ export function usePlazaNewPage(
         const seeded: ComicProject = {
           id: target.id, title: target.title, outline: target.outline, style: target.style,
           createdAt: target.updatedAt || Date.now(),
-          segments: [], pages: [], prompts: [], images: [], composed: [], exports: [],
+          segments: [], pages: [], prompts: [], images: [], composed: [], videos: [], exports: [],
           archivedPages: target.pages.map((page) => ({
-            index: page.index, segments: [], pages: [], prompts: [], images: [], composed: [],
+            index: page.index, segments: [], pages: [], prompts: [], images: [], composed: [], videos: [],
           })),
           pageIndex: maxIndex + 1, pageSeq: maxIndex,
         }
@@ -83,7 +83,7 @@ export function usePlazaNewPage(
           id: newId(), title: target.title, outline: target.outline, style: target.style,
           createdAt: Date.now(), pageIdea: continuationIdea(target),
           contributionFor: target.id,
-          segments: [], pages: [], prompts: [], images: [], composed: [], exports: [],
+          segments: [], pages: [], prompts: [], images: [], composed: [], videos: [], exports: [],
         }
         comic.update([seeded, ...comic.projects])
         projectId = seeded.id

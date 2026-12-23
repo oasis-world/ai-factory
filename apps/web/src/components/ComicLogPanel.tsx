@@ -14,6 +14,10 @@ const LABELS: Record<ComicLogEntry['operation'], string> = {
   's4-regenerate': '重生成单格图片',
   's5-compose': '分页合成',
   's5-export': '导出本页',
+  's6-video': '生成视频',
+  's6-regenerate': '重生成视频',
+  's7-voice': '生成配音',
+  's7-mux': '配音合并视频',
 }
 
 interface Props {

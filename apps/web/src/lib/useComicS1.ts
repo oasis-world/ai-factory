@@ -13,6 +13,10 @@ import { useComicRun, type ComicScope } from './useComicRun'
 import { useComicS2 } from './useComicS2'
 import { useComicS3 } from './useComicS3'
 import { useComicS4 } from './useComicS4'
+import { useComicVideo } from './useComicVideo'
+import { useComicVoice } from './useComicVoice'
+import { useComicVoiceMux } from './useComicVoiceMux'
+import { useVoiceRun } from './useVoiceRun'
 import { useComicExport } from './useComicExport'
 
 function toMessage(cause: unknown): string { return cause instanceof Error ? cause.message : String(cause) }
@@ -192,20 +196,29 @@ export function useComicS1() {
   const s2 = useComicS2(base)
   const s3 = useComicS3(base)
   const s4 = useComicS4(base)
+  const s6 = useComicVideo(base)
+  const voiceRun = useVoiceRun(base)
+  const s7 = {
+    ...voiceRun,
+    ...useComicVoice(base, voiceRun),
+    ...useComicVoiceMux(base, voiceRun),
+  }
   const exporter = useComicExport(base)
   const recovery = useComicJobRecovery({ projects, update })
   useComicCloudRestore(projects, selectedId, update)
 
   const resumeJob = useComicJobResume({
-    projects, setSelectedId, generate, regenerateStory, s2, s3, s4,
+    projects, setSelectedId, generate, regenerateStory, s2, s3, s4, s6, s7,
     dismissJob: recovery.dismissJob,
   })
 
   return {
-    ...base, ...s2, ...s3, ...s4, ...exporter,
+    ...base, ...s2, ...s3, ...s4, ...s6, ...s7, ...exporter,
     pendingJobs: recovery.pendingJobs,
     recovering: recovery.recovering,
     dismissJob: recovery.dismissJob,
+    jobProgress: recovery.jobProgress,
+    stopJob: recovery.stopJob,
     resumeJob,
   }
 }

@@ -6,7 +6,7 @@ import { addJob, removeJob } from './comicJobs'
 import type { ComicLogEntry } from './useComicLog'
 
 /** Which pipeline card owns a piece of status information. */
-export type ComicScope = 'provider' | 'story' | 'pages' | 'prompts' | 'images' | 'export'
+export type ComicScope = 'provider' | 'story' | 'pages' | 'prompts' | 'images' | 'export' | 'video' | 'voice'
 
 /** Enough context to rebuild a generation after an interrupted reload. */
 export interface RunMeta {

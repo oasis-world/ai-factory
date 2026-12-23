@@ -23,7 +23,7 @@ function loadFileImage(file: File): Promise<HTMLImageElement> {
 }
 
 /** Decode a local file and re-encode it as a bounded JPEG data URL (white bg flattens transparency). */
-async function fileToDataUrl(file: File): Promise<string> {
+export async function fileToDataUrl(file: File): Promise<string> {
   const image = await loadFileImage(file)
   const scale = Math.min(1, MAX_EDGE / Math.max(image.naturalWidth, image.naturalHeight))
   const canvas = document.createElement('canvas')
