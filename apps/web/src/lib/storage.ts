@@ -47,6 +47,7 @@ export const STORAGE_KEYS = {
   connectorWorkflow: 'ai-factory-connector-workflow-v1',
   novelDrafts: 'ai-factory-novel-drafts-v1',
   managerTasks: 'ai-factory-tasks-v1',
+  voiceLibrary: 'ai-factory-voice-library-v1',
 } as const
 
 /** Parse JSON defensively: corrupt or missing entries fall back silently. */

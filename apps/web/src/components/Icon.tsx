@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 export type IconName =
   | 'robot' | 'game' | 'video' | 'comic' | 'engine' | 'assets'
   | 'play' | 'clapper' | 'frames'
+  | 'voice' | 'wave'
   | 'back' | 'spark' | 'arrow' | 'trash' | 'check' | 'copy' | 'stop' | 'refresh' | 'info' | 'close' | 'download'
 
 const SHAPES: Record<IconName, ReactNode> = {
@@ -43,6 +44,11 @@ const SHAPES: Record<IconName, ReactNode> = {
     <path d="M8 4h11a2 2 0 0 1 2 2v10" />
     <path d="M8 10l4 2-4 2V10Z" fill="currentColor" stroke="none" />
   </>,
+  voice: <>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+  </>,
+  wave: <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" />,
   back: <path d="M15 5l-7 7 7 7" />,
   spark: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />,
   arrow: <path d="M12 5v14M6 13l6 6 6-6" />,

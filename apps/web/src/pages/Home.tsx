@@ -4,6 +4,7 @@ import { ComicReader } from '../components/ComicReader'
 import { NovelReader } from '../components/NovelReader'
 import { Icon } from '../components/Icon'
 import { PlazaShelf, type CardOrigin } from '../components/PlazaShelf'
+import { VoiceStudio } from '../components/VoiceStudio'
 import { identityFor, type AnonymousIdentity } from '../lib/anonymousIdentity'
 import { buildPlaza, type PlazaComic } from '../lib/comicPlaza'
 import { COMIC_PUBLISHED_EVENT, ensureCloudUserId } from '../lib/cloudComic'
@@ -16,7 +17,7 @@ import { usePlazaNewPage } from '../lib/usePlazaNewPage'
 import '../styles/home.css'
 import '../styles/plaza.css'
 
-type Tab = 'plaza' | 'create'
+type Tab = 'plaza' | 'create' | 'voice'
 
 interface Reading {
   comicId: string
@@ -117,17 +118,28 @@ export default function Home() {
             <Icon name="spark" size={18} />
             <span>漫画创作</span>
           </button>
+          <button
+            type="button"
+            className={`home-switch-btn${tab === 'voice' ? ' is-active' : ''}`}
+            aria-pressed={tab === 'voice'}
+            onClick={() => setTab('voice')}
+          >
+            <Icon name="voice" size={18} />
+            <span>创作音色</span>
+          </button>
         </nav>
       </header>
 
-      {tab === 'plaza' ? (
+      {tab === 'plaza' && (
         <PlazaShelf
           comics={comics}
           progress={progress}
           onOpen={openComic}
           onCreate={() => setTab('create')}
         />
-      ) : (
+      )}
+
+      {tab === 'create' && (
         <section className="home-create" aria-label="漫画创作">
           <ComicCreator
             s1={comic}
@@ -137,6 +149,8 @@ export default function Home() {
           />
         </section>
       )}
+
+      {tab === 'voice' && <VoiceStudio />}
 
       {novelComic && (
         <NovelReader comic={novelComic} ai={fillinAi} onClose={() => setNovelComicId(null)} />

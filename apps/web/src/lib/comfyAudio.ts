@@ -122,6 +122,16 @@ export function setReferenceAudio(graph: ComfyApiGraph, nodeId: string, filename
 }
 
 
+/** Browser URL for a ComfyUI audio output (same `/comfy/view` route as images). */
+export function audioUrl(ref: ComicAudioRef): string {
+  const query = new URLSearchParams({
+    filename: ref.filename,
+    subfolder: ref.subfolder ?? '',
+    type: ref.type ?? 'output',
+  })
+  return `${BASE}/view?${query.toString()}`
+}
+
 interface AudioHistoryEntry {
   outputs?: Record<string, {
     audio?: ComicAudioRef[]

@@ -62,7 +62,12 @@
 @media (max-width: 640px) {
   .home-bar { flex-wrap: wrap; gap: 10px; padding-bottom: 18px; }
   .home-switch { width: 100%; }
-  .home-switch-btn { flex: 1; justify-content: center; padding: 8px 10px; }
+  .home-switch-btn { flex: 1; justify-content: center; padding: 8px 6px; }
+}
+@media (max-width: 420px) {
+  .home-switch { gap: 2px; padding: 3px; }
+  .home-switch-btn { gap: 4px; padding: 8px 3px; font-size: 12px; }
+  .home-switch-btn svg { width: 16px; height: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
