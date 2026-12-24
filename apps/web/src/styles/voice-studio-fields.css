@@ -105,7 +105,9 @@
   border: 0; border-radius: 8px; background: transparent; color: #8a9692;
   transition: background 0.2s, color 0.2s;
 }
-.vs-icon-btn:hover:not(:disabled) { background: #fdeceb; color: #a33e37; }
+.vs-icon-btn:hover:not(:disabled),
+.vs-icon-btn.is-open { background: #fdeceb; color: #a33e37; }
+.vs-icon-btn.is-open { border-radius: 50%; }
 .vs-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .vs-latest {

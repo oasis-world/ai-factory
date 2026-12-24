@@ -81,7 +81,7 @@ export async function buildStudioGraph(request: StudioRunRequest): Promise<Comfy
     if (!setReferenceAudio(graph, loadAudioId, stored)) {
       throw new Error('找不到参考音频输入，无法写入参考音频。')
     }
-    const textSlotRef = findStringSlot(graph, ['reference_text', 'prompt_text'])
+    const textSlotRef = findStringSlot(graph, ['reference_text', 'prompt_text', 'ref_text'])
     write(graph, textSlotRef, request.referenceText)
     const styleSlot = findStringSlot(graph, ['voice_description', 'instruct'])
     write(graph, styleSlot, request.description)
@@ -99,5 +99,6 @@ export interface StudioRunResult {
     type: string
   }
   promptId: string
+  seed?: number
   durationMs: number
 }

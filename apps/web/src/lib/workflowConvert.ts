@@ -28,6 +28,10 @@ const WIDGET_NAMES: Record<string, string[]> = {
   UNETLoader: ['unet_name', 'weight_dtype'],
   KSamplerSelect: ['sampler_name'],
   BasicScheduler: ['scheduler', 'steps', 'denoise'],
+  // ComfyUI-MLX-Audio MLXVoiceClone (Qwen3-TTS / VoxCPM2): widget-only inputs;
+  // ref_audio is a link-only AUDIO socket and seed's control_after_generate
+  // sits right after seed.
+  MLXVoiceClone: ['model', 'text', 'ref_text', 'instruct', 'voice', 'language', 'seed', 'control_after_generate', 'steps', 'cfg', 'temperature', 'unload_after', 'custom_model'],
   // Qwen3-TTS node pack (1038lab/ComfyUI-QwenTTS): widget-only inputs
   // (text/speaker/instruct) live solely in widgets_values, in this order.
   AILab_Qwen3TTSCustomVoice: ['text', 'speaker', 'model_size', 'language', 'instruct', 'unload_models', 'seed', 'control_after_generate'],
@@ -40,6 +44,10 @@ const WIDGET_NAMES: Record<string, string[]> = {
   // reference_audio is an AUDIO socket, not a widget, so it is absent here.
   VoxCPM2_TTS: ['model_name', 'lora_name', 'voice_description', 'text', 'cfg_value', 'inference_timesteps', 'max_tokens', 'normalize_text', 'seed', 'control_after_generate', 'force_offload', 'dtype', 'device', 'torch_compile'],
   VoxCPM2_Clone: ['model_name', 'lora_name', 'voice_description', 'text', 'prompt_text', 'cfg_value', 'inference_timesteps', 'max_tokens', 'normalize_text', 'enable_denoiser', 'seed', 'control_after_generate', 'force_offload', 'dtype', 'device', 'enable_asr', 'retry_max_attempts', 'retry_threshold', 'torch_compile'],
+  // MLX image-edit workflow (mflux): legacy UI nodes with widget-only values.
+  MfluxModelLoader: ['model', 'quantize', 'base_model', 'model_path', 'lora', 'controlnet_path', 'controlnet_strength', 'keep_loaded', 'free_comfy_first', 'bake_lora'],
+  MfluxModelSampler: ['prompt', 'params_mode', 'negative_prompt', 'seed', 'control_after_generate', 'steps', 'guidance', 'width', 'height', 'scheduler', 'preset', 'strict_caption_validation', 'image_strength', 'mask_mode', 'mask_feather', 'live_preview', 'preview_stride', 'control_type', 'pid_decode', 'pid_degrade_sigma', 'shift', 'sigma_schedule', 'mcf_max_change'],
+  MfluxImage: ['strength'],
 }
 
 function isNote(type: string): boolean {

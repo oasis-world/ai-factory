@@ -1,4 +1,5 @@
 import { audioUrl } from '../lib/comfyAudio'
+import { claimAudioPlayback } from '../lib/audioPlayback'
 import { Icon } from './Icon'
 import { modeLabel, voiceDownloadName } from '../lib/voiceStudio'
 import type { StudioVoice } from '../lib/voiceStudio'
@@ -25,7 +26,14 @@ export function VoiceResultCard({ voice }: { voice: StudioVoice }) {
           <span>{voice.text}</span>
         </div>
       </div>
-      <audio key={voice.id} controls autoPlay preload="metadata" src={src} />
+      <audio
+        key={voice.id}
+        controls
+        autoPlay
+        preload="metadata"
+        src={src}
+        onPlay={(event) => claimAudioPlayback(event.currentTarget)}
+      />
       <div className="vs-latest-foot">
         <span>已自动保存到我的音色库</span>
         <a className="vs-text-btn" href={src} download={voiceDownloadName(voice)}>

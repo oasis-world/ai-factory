@@ -8,8 +8,8 @@ const BASE = '/comfy'
 
 export const AUDIO_FILE = /\.(wav|mp3|flac|ogg|m4a)$/i
 
-/** TTS engine nodes (IndexTTS-2.5, F5-TTS, CosyVoice, Chatterbox, Qwen3-TTS…). */
-export const TTS_NODE = /tts|indextts|f5tts|cosyvoice|chatterbox|vibevoice|higgsaudio|qwen.*tts|voxcpm/i
+/** TTS engine nodes (ComfyUI-MLX-Audio, IndexTTS-2.5, F5-TTS, CosyVoice, Qwen3-TTS…). */
+export const TTS_NODE = /tts|indextts|f5tts|cosyvoice|chatterbox|vibevoice|higgsaudio|qwen.*tts|voxcpm|mlxvoiceclone/i
 const AUDIO_OUTPUT = /SaveAudio|PreviewAudio|SaveAudioAdvanced|AudioSave/i
 
 /**

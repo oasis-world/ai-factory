@@ -4,7 +4,7 @@ export type IconName =
   | 'robot' | 'game' | 'video' | 'comic' | 'engine' | 'assets'
   | 'play' | 'clapper' | 'frames'
   | 'voice' | 'wave'
-  | 'back' | 'spark' | 'arrow' | 'trash' | 'check' | 'copy' | 'stop' | 'refresh' | 'info' | 'close' | 'download'
+  | 'back' | 'spark' | 'arrow' | 'trash' | 'edit' | 'check' | 'copy' | 'stop' | 'refresh' | 'info' | 'close' | 'download'
 
 const SHAPES: Record<IconName, ReactNode> = {
   robot: <>
@@ -53,6 +53,10 @@ const SHAPES: Record<IconName, ReactNode> = {
   spark: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />,
   arrow: <path d="M12 5v14M6 13l6 6 6-6" />,
   trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
+  edit: <>
+    <path d="M4 20h4.2L19.5 8.7l-4.2-4.2L4 15.8V20Z" />
+    <path d="M13.8 6l4.2 4.2" />
+  </>,
   check: <path d="M5 12l5 5L19 7" />,
   copy: <>
     <rect x="8" y="8" width="12" height="12" rx="2" />

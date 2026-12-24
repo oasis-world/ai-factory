@@ -19,6 +19,26 @@ export function randomizeSeeds(graph: ComfyApiGraph): void {
   }
 }
 
+/** First numeric seed in a graph (after randomization, to persist for reuse). */
+export function readGraphSeed(graph: ComfyApiGraph): number | undefined {
+  for (const node of Object.values(graph)) {
+    for (const name of ['seed', 'noise_seed']) {
+      const value = node.inputs?.[name]
+      if (typeof value === 'number') return value
+    }
+  }
+  return undefined
+}
+
+/** Pin every numeric seed input to a specific value for reproducible takes. */
+export function applyGraphSeed(graph: ComfyApiGraph, seed: number): void {
+  for (const node of Object.values(graph)) {
+    for (const name of ['seed', 'noise_seed']) {
+      if (typeof node.inputs?.[name] === 'number') node.inputs[name] = seed
+    }
+  }
+}
+
 function isLink(value: unknown): value is [string, number] {
   return Array.isArray(value) && value.length === 2
     && typeof value[0] === 'string' && typeof value[1] === 'number'

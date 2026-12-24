@@ -162,3 +162,5 @@ export function useComicProvider() {
     model: providerKind === 'cloud' ? cloud.model : localModel,
   }
 }
+
+export type ProviderState = ReturnType<typeof useComicProvider>

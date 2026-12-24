@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react'
 import type { DragEvent } from 'react'
+import { claimAudioPlayback } from '../lib/audioPlayback'
 import { Icon } from './Icon'
+import { ConfirmPopover } from './ConfirmPopover'
+import { useConfirmPopover } from '../lib/useConfirmPopover'
 import type { StudioReference } from '../lib/voiceStudio'
 
 interface Props {
@@ -23,6 +26,7 @@ function isAudio(file: File): boolean {
 export function VoiceReferenceInput({ reference, onPick, onClear, disabled }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
+  const { confirm, toggle, close } = useConfirmPopover()
 
   const choose = (file: File | undefined) => {
     if (!file || disabled || !isAudio(file)) return
@@ -72,16 +76,23 @@ export function VoiceReferenceInput({ reference, onPick, onClear, disabled }: Pr
             </button>
             <button
               type="button"
-              className="vs-icon-btn"
+              className={`vs-icon-btn confirm-trigger${confirm ? ' is-open' : ''}`}
               aria-label="移除参考音频"
               title="移除参考音频"
+              aria-haspopup="dialog"
+              aria-expanded={!!confirm}
               disabled={disabled}
-              onClick={onClear}
+              onClick={(event) => toggle(event, 'reference')}
             >
               <Icon name="trash" size={15} />
             </button>
           </div>
-          <audio controls preload="metadata" src={reference.url} />
+          <audio
+            controls
+            preload="metadata"
+            src={reference.url}
+            onPlay={(event) => claimAudioPlayback(event.currentTarget)}
+          />
         </div>
       ) : (
         <div
@@ -103,6 +114,13 @@ export function VoiceReferenceInput({ reference, onPick, onClear, disabled }: Pr
           </button>
         </div>
       )}
+      <ConfirmPopover
+        state={confirm}
+        message="移除这段参考音频？"
+        confirmLabel="移除"
+        onCancel={close}
+        onConfirm={() => { close(); onClear() }}
+      />
     </>
   )
 }

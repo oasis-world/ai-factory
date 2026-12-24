@@ -94,9 +94,8 @@ export function ComicVoice({
       </label>
       {!workflows.loading && online && !workflows.workflows.length && (
         <p className="comic-error-inline">
-          未找到文字转语音工作流。推荐安装 ComfyUI-QwenTTS（Qwen3-TTS，9 个内置真人音色）或
-          ComfyUI-VoxCPM2（描述造声音），也可用 IndexTTS / F5-TTS / TTS Audio Suite；
-          在 ComfyUI 里保存一个带文本输入与 SaveAudio 节点的工作流，再点刷新。
+          未找到文字转语音工作流。推荐安装 ComfyUI-MLX-Audio（MLXVoiceClone：Qwen3-TTS MLX、VoxCPM2 MLX），
+          在 ComfyUI 里保存一个带文本输入与 SaveAudio 节点的 MLX 工作流，再点刷新。
         </p>
       )}
 

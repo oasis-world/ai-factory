@@ -1,15 +1,25 @@
 /**
- * Cloudflare Worker for the static Vite app + production OpenCode proxy.
+ * Cloudflare Worker for the static Vite app + production proxies.
  *
  * Static files are served by the ASSETS binding (with SPA fallback);
  * `/api/opencode/*` is forwarded to the Supabase Edge Function
  * `opencode-llm`, which holds OPENCODE_API_KEY as a server secret.
+ * `/api/story/page` and `/api/story/image` fetch and parse web pages /
+ * images server-side for the Story Studio tab.
  */
+import { handleStoryImage, handleStoryPage } from './story-page.js'
+
 const OPENCODE_FN_PATH = '/functions/v1/opencode-llm'
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+    if (url.pathname === '/api/story/page') {
+      return handleStoryPage(url.searchParams.get('url'))
+    }
+    if (url.pathname === '/api/story/image') {
+      return handleStoryImage(url.searchParams.get('url'))
+    }
     if (!url.pathname.startsWith('/api/opencode')) {
       return env.ASSETS.fetch(request)
     }

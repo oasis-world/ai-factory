@@ -1,0 +1,66 @@
+/* Story Studio: locally saved analyzed page list (inside a StoryCard). */
+.story-recent-toolbar { display: flex; justify-content: flex-end; }
+.story-recent-list { display: flex; flex-direction: column; gap: 8px; }
+.story-recent-item {
+  position: relative; display: flex; align-items: center; gap: 4px; min-width: 0;
+  padding: 5px 6px 5px 5px; border: 1px solid var(--line); border-radius: 14px;
+  background: #fbfcfc; transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.story-recent-item:hover { border-color: #b7d2c9; background: #f7fcfa; }
+.story-recent-item.is-active {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, #f1faf7, #e6f4ef);
+  box-shadow: inset 0 0 0 1px rgba(47, 110, 100, 0.14);
+}
+.story-recent-open {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px;
+  padding: 7px 9px; border: 0; border-radius: 10px; background: transparent;
+  text-align: left; color: var(--text);
+}
+.story-recent-title {
+  font-size: 13px; font-weight: 650; line-height: 1.45;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.story-recent-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px;
+  color: var(--muted); font-size: 11px; line-height: 1.45;
+}
+.story-recent-tag {
+  padding: 1px 6px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-weight: 650;
+}
+.story-recent-del-wrap {
+  position: relative; flex-shrink: 0; align-self: center; display: flex;
+}
+.story-recent-del {
+  width: 30px; height: 30px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: transparent; color: #9aa5a1;
+  transition: background 0.2s, color 0.2s;
+}
+.story-recent-del:hover,
+.story-recent-del.is-open { background: #fdeceb; color: #a33e37; }
+/* Rendered in a body portal so card overflow never clips the popover. */
+.story-recent-confirm {
+  position: fixed; z-index: 130;
+  display: flex; flex-direction: column; gap: 8px; width: 158px;
+  padding: 10px 11px; border: 1px solid #e3cfcb; border-radius: 12px;
+  background: #fff; box-shadow: 0 10px 26px rgba(31, 45, 42, 0.16);
+  text-align: left;
+}
+.story-recent-confirm::before {
+  content: ''; position: absolute; top: -5px; right: 12px; width: 8px; height: 8px;
+  background: #fff; border-left: 1px solid #e3cfcb; border-top: 1px solid #e3cfcb;
+  transform: rotate(45deg);
+}
+.story-recent-confirm.is-above::before {
+  top: auto; bottom: -5px; transform: rotate(225deg);
+}
+.story-recent-confirm > span { color: #4b5652; font-size: 12px; font-weight: 650; line-height: 1.4; }
+.story-recent-confirm-actions { display: flex; justify-content: flex-end; gap: 6px; }
+
+@media (hover: none), (pointer: coarse) {
+  .story-recent-item:hover { border-color: var(--line); background: #fbfcfc; }
+  .story-recent-item.is-active:hover { border-color: var(--accent); background: linear-gradient(160deg, #f1faf7, #e6f4ef); }
+  .story-recent-del:hover { background: transparent; color: #9aa5a1; }
+  .story-recent-del.is-open { background: #fdeceb; color: #a33e37; }
+}

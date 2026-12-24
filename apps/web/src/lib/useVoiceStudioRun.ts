@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { extractAudios } from './comfyAudio'
+import { readGraphSeed } from './comfyWorkflowLibrary'
 import {
   checkStatus, findHistoryError, getHistory, stopPrompt, submitPrompt, watchProgress,
 } from './comfyClient'
@@ -94,6 +95,7 @@ export function useVoiceStudioRun() {
     const startedAt = Date.now()
     try {
       const graph = await buildStudioGraph(request)
+      const seed = readGraphSeed(graph)
       if (stopRequested.current) return null
       const promptId = await submitPrompt(graph, clientId.current, abort.signal)
       activePromptId.current = promptId
@@ -121,6 +123,7 @@ export function useVoiceStudioRun() {
             return {
               audio: audios[0],
               promptId,
+              seed,
               durationMs: Date.now() - startedAt,
             }
           }

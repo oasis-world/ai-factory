@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { audioUrl } from '../lib/comfyAudio'
 import { QWEN_SPEAKERS } from '../lib/comicVoiceTypes'
+import { useVoiceDescriptionDraft } from '../lib/voiceStudioDraft'
 import { useVoiceReference } from '../lib/useVoiceReference'
 import { useVoiceStudioRun } from '../lib/useVoiceStudioRun'
 import {
-  buildVoiceTitle, loadStudioVoices, SAMPLE_TEXTS, saveStudioVoices, VOICE_IDEAS,
+  buildVoiceTitle, loadStudioVoices, SAMPLE_TEXTS, saveStudioVoices,
 } from '../lib/voiceStudio'
 import type { StudioVoice, VoiceMode } from '../lib/voiceStudio'
 import { VoiceLibrary } from './VoiceLibrary'
@@ -13,6 +14,7 @@ import { VoiceStudioHeader } from './VoiceStudioHeader'
 import '../styles/voice-studio.css'
 import '../styles/voice-studio-fields.css'
 import '../styles/voice-studio-library.css'
+import '../styles/confirm-popover.css'
 
 function newId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -26,7 +28,9 @@ export function VoiceStudio() {
   const [workflowByMode, setWorkflowByMode] = useState<Record<VoiceMode, string>>({
     design: '', clone: '', preset: '',
   })
-  const [description, setDescription] = useState<string>(VOICE_IDEAS[0].text)
+  const {
+    description, descriptionId, setDescription, selectIdea,
+  } = useVoiceDescriptionDraft()
   const [speaker, setSpeaker] = useState('Vivian')
   const [instruction, setInstruction] = useState('')
   const [referenceText, setReferenceText] = useState('')
@@ -87,6 +91,7 @@ export function VoiceStudio() {
       speakerLabel: mode === 'preset' ? speakerInfo?.label : undefined,
       referenceName: mode === 'clone' ? reference?.file.name : undefined,
       audio: result.audio,
+      seed: result.seed,
       createdAt: Date.now(),
       durationMs: result.durationMs,
     }
@@ -105,6 +110,17 @@ export function VoiceStudio() {
       return next
     })
     setLatest((prev) => (prev?.id === id ? null : prev))
+  }
+
+  const handleRename = (id: string, title: string) => {
+    const nextTitle = title.trim()
+    if (!nextTitle) return
+    setVoices((prev) => {
+      const next = prev.map((item) => (item.id === id ? { ...item, title: nextTitle } : item))
+      saveStudioVoices(next)
+      return next
+    })
+    setLatest((prev) => (prev?.id === id ? { ...prev, title: nextTitle } : prev))
   }
 
   const handleReuse = async (voice: StudioVoice) => {
@@ -151,7 +167,9 @@ export function VoiceStudio() {
           onWorkflow={(path) => setWorkflowByMode((prev) => ({ ...prev, [mode]: path }))}
           fields={{
             description,
+            descriptionId,
             onDescription: setDescription,
+            onDescriptionIdea: selectIdea,
             speaker,
             onSpeaker: setSpeaker,
             instruction,
@@ -177,6 +195,7 @@ export function VoiceStudio() {
         <VoiceLibrary
           voices={voices}
           onDelete={handleDelete}
+          onRename={handleRename}
           onReuse={(voice) => void handleReuse(voice)}
           reusingId={reusingId}
         />

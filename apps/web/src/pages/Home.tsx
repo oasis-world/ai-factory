@@ -5,6 +5,7 @@ import { NovelReader } from '../components/NovelReader'
 import { Icon } from '../components/Icon'
 import { PlazaShelf, type CardOrigin } from '../components/PlazaShelf'
 import { VoiceStudio } from '../components/VoiceStudio'
+import { StoryStudio } from '../components/StoryStudio'
 import { identityFor, type AnonymousIdentity } from '../lib/anonymousIdentity'
 import { buildPlaza, type PlazaComic } from '../lib/comicPlaza'
 import { COMIC_PUBLISHED_EVENT, ensureCloudUserId } from '../lib/cloudComic'
@@ -17,7 +18,7 @@ import { usePlazaNewPage } from '../lib/usePlazaNewPage'
 import '../styles/home.css'
 import '../styles/plaza.css'
 
-type Tab = 'plaza' | 'create' | 'voice'
+type Tab = 'plaza' | 'create' | 'voice' | 'story'
 
 interface Reading {
   comicId: string
@@ -127,6 +128,15 @@ export default function Home() {
             <Icon name="voice" size={18} />
             <span>创作音色</span>
           </button>
+          <button
+            type="button"
+            className={`home-switch-btn${tab === 'story' ? ' is-active' : ''}`}
+            aria-pressed={tab === 'story'}
+            onClick={() => setTab('story')}
+          >
+            <Icon name="clapper" size={18} />
+            <span>创作故事</span>
+          </button>
         </nav>
       </header>
 
@@ -151,6 +161,8 @@ export default function Home() {
       )}
 
       {tab === 'voice' && <VoiceStudio />}
+
+      {tab === 'story' && <StoryStudio />}
 
       {novelComic && (
         <NovelReader comic={novelComic} ai={fillinAi} onClose={() => setNovelComicId(null)} />

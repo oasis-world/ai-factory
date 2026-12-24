@@ -8,7 +8,9 @@ export interface Props {
   mode: VoiceMode
   disabled: boolean
   description: string
+  descriptionId: string
   onDescription: (value: string) => void
+  onDescriptionIdea: (id: string) => void
   speaker: string
   onSpeaker: (value: string) => void
   instruction: string
@@ -24,8 +26,12 @@ export interface Props {
   onText: (value: string) => void
 }
 
-function DesignFields({ description, onDescription, disabled }: {
-  description: string; onDescription: (value: string) => void; disabled: boolean
+function DesignFields({ description, descriptionId, onDescription, onDescriptionIdea, disabled }: {
+  description: string
+  descriptionId: string
+  onDescription: (value: string) => void
+  onDescriptionIdea: (id: string) => void
+  disabled: boolean
 }) {
   return (
     <div className="vs-field">
@@ -47,9 +53,9 @@ function DesignFields({ description, onDescription, disabled }: {
           <button
             type="button"
             key={idea.id}
-            className={`vs-chip${description === idea.text ? ' is-active' : ''}`}
+            className={`vs-chip${descriptionId === idea.id ? ' is-active' : ''}`}
             disabled={disabled}
-            onClick={() => onDescription(idea.text)}
+            onClick={() => onDescriptionIdea(idea.id)}
           >
             {idea.label}
           </button>
@@ -112,7 +118,9 @@ export function VoiceStudioFields(props: Props) {
       {mode === 'design' && (
         <DesignFields
           description={props.description}
+          descriptionId={props.descriptionId}
           onDescription={props.onDescription}
+          onDescriptionIdea={props.onDescriptionIdea}
           disabled={disabled}
         />
       )}

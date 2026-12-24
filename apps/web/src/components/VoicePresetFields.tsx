@@ -26,7 +26,7 @@ export function VoicePresetFields({
       <div className="vs-field">
         <div className="vs-field-head">
           <span className="vs-label">选择音色</span>
-          <span className="vs-count">Qwen3-TTS 内置真人音色</span>
+          <span className="vs-count">Qwen3-TTS MLX 内置真人音色</span>
         </div>
         <div className="vs-speakers" role="radiogroup" aria-label="预设音色">
           {SPEAKERS.map((item) => (

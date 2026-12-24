@@ -1,0 +1,129 @@
+/* Story Studio cards: collapsible header, expand icon, centred focus mode. */
+.story-card {
+  padding: 0; gap: 0; display: flex; flex-direction: column; position: relative;
+  transition: box-shadow 0.3s ease, border-color 0.25s ease;
+}
+.story-card.is-expanded { border-color: #d6e4df; }
+.story-card:hover { box-shadow: 0 18px 46px rgba(31, 45, 42, 0.11); }
+.story-card-head {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 18px 16px 14px 20px; flex-shrink: 0;
+}
+.story-card-toggle {
+  flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px;
+  border: 0; background: transparent; padding: 0; text-align: left; color: inherit;
+}
+.story-card-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.story-card-title {
+  display: block; font-size: 17px; font-weight: 700;
+  letter-spacing: -0.01em; color: var(--text);
+}
+.story-card-hint { display: block; margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
+.story-focus-btn, .story-card-chevron-btn {
+  flex-shrink: 0; width: 30px; height: 30px; display: grid; place-items: center;
+  border: 1px solid transparent; border-radius: 9px; background: transparent;
+  color: var(--muted); cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.story-focus-btn svg {
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.story-focus-btn:hover, .story-card-chevron-btn:hover { background: var(--accent-soft); color: var(--accent); }
+.story-chevron {
+  flex-shrink: 0; fill: none; stroke: var(--muted); stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round;
+  transition: transform 0.28s cubic-bezier(0.34, 1.4, 0.5, 1), stroke 0.2s;
+}
+.story-card.is-expanded .story-chevron { stroke: var(--accent); }
+.story-card:not(.is-expanded) .story-chevron { transform: rotate(-90deg); }
+.story-card-chevron-btn:hover .story-chevron { stroke: var(--accent); }
+
+.story-card-fold {
+  display: grid; grid-template-rows: 1fr;
+  transition: grid-template-rows 0.32s ease;
+}
+.story-card:not(.is-expanded) .story-card-fold { grid-template-rows: 0fr; }
+.story-card-body { overflow: hidden; min-height: 0; }
+.story-card-content {
+  display: flex; flex-direction: column; gap: 14px; min-width: 0;
+  padding: 0 22px 22px; opacity: 1; transition: opacity 0.22s ease;
+}
+.story-card:not(.is-expanded) .story-card-content { opacity: 0; }
+
+/* Centred focus mode: same width as the grid card, only moved to the screen centre. */
+.story-focus-backdrop {
+  position: fixed; inset: 0; z-index: 105; margin: 0;
+  background: rgba(14, 22, 20, 0.58);
+  backdrop-filter: blur(18px) saturate(0.75);
+  -webkit-backdrop-filter: blur(18px) saturate(0.75);
+  cursor: default;
+  animation: story-backdrop-in 0.25s ease;
+}
+.story-card.is-focused {
+  position: fixed; left: 50%; top: 50%; z-index: 110;
+  transform: translate(-50%, -50%);
+  width: min(587px, calc(50vw - 33px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
+  box-shadow: 0 26px 70px rgba(31, 45, 42, 0.24);
+}
+.story-card.is-focused .story-card-toggle { cursor: default; }
+.story-card.is-focused .story-card-chevron-btn { display: none; }
+.story-card.is-focused .story-card-fold {
+  display: block; flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  touch-action: pan-y; -webkit-overflow-scrolling: touch;
+}
+.story-card.is-focused .story-card-content { opacity: 1; }
+
+.story-nav {
+  position: absolute; top: 50%; width: 46px; height: 46px;
+  display: grid; place-items: center; border: 1px solid var(--line);
+  border-radius: 50%; background: rgba(255, 255, 255, 0.94); color: var(--accent);
+  box-shadow: 0 8px 24px rgba(31, 45, 42, 0.14); cursor: pointer;
+  transform: translateY(-50%);
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, color 0.2s;
+}
+.story-nav svg {
+  fill: none; stroke: currentColor; stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.story-nav:hover {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+  box-shadow: 0 10px 28px rgba(47, 110, 100, 0.3);
+}
+.story-nav-prev { left: -64px; }
+.story-nav-next { right: -64px; }
+
+@keyframes story-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 980px) {
+  .story-card.is-focused { width: min(1192px, calc(100vw - 48px)); }
+  .story-nav { display: none; }
+}
+@media (max-width: 900px) {
+  .story-card.is-focused {
+    max-height: calc(100vh - 2 * max(20px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+    max-height: calc(100dvh - 2 * max(20px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+  }
+}
+@media (max-width: 560px) {
+  .story-card-head { padding: 15px 10px 12px 14px; }
+  .story-card-toggle { gap: 10px; }
+  .story-card-content { padding: 0 14px 18px; }
+  .story-card-title { font-size: 15.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-chevron, .story-card-fold, .story-card-content,
+  .story-card, .story-focus-backdrop, .story-nav { transition: none; animation: none; }
+}
+@media (hover: none), (pointer: coarse) {
+  .story-card:hover { box-shadow: var(--shadow); }
+  .story-focus-btn, .story-card-chevron-btn { width: 36px; height: 36px; }
+  .story-focus-btn:hover, .story-card-chevron-btn:hover { background: transparent; color: var(--muted); }
+  .story-card-chevron-btn:hover .story-chevron { stroke: var(--muted); }
+  .story-card.is-expanded .story-chevron { stroke: var(--accent); }
+  .story-nav:hover { background: rgba(255, 255, 255, 0.94); border-color: var(--line); color: var(--accent); }
+}

@@ -29,6 +29,7 @@ flowchart TD
 - ✍️ **Prompt Engine（隐藏的内部服务）** —— 首页已隐藏 Prompt Studio 卡片。Engine 为 Comic Factory S1（单页中文故事）以及未来的游戏/视频产线提供统一的 LLM 调用能力，本地 Ollama 与云端 OpenCode Go（Hy4 flash）共用同一套 Provider 契约。
 - 🎮 **Game Factory** —— SpriteKiln：游戏角色 sprite、图块、UI 与动画帧。
 - 🎬 **Video Factory** —— FlixML / Spool：短剧、广告与宣传视频。
+- ✨ **创作故事（Story Studio）** —— 首页第四个标签：粘贴网页链接 → 服务端代理抓取并提取网页图片与正文 → 本地 Ollama / 云端 OpenCode 提炼摘要与旁白 → 每张图片作为参考图走 ComfyUI 图生图工作流生成不同风格图 → 用图生视频工作流创作视频 → 用 TTS 工作流（预设音色 / 描述造声 / 创作音色里的本地音色）把文字转成音频 → 合并音视频并下载成品。网页与图片代理在本地由 Vite 中间件提供（`/api/story/page`、`/api/story/image`），线上由 Cloudflare Worker / Pages Function（以及 Vercel Function）提供。
 - 📚 **Comic Factory** —— 我们**完全自研**的流水线，不拿第三方 GPL 代码。一次流水线只做一页漫画：标题与这一页的想法 → 约 240 字的一页故事（S1，原「故事大纲+正文」两卡已合并）→ 本页分格 → 分镜提示词 → ComfyUI 整页出图 → 导出 PDF / CBZ / PNG。S4 只读取你在 ComfyUI 中保存好的文生图工作流（点「刷新连接」即可加载），把版式与每格已通过的提示词拼成一个整页提示词，直接提交，不做改写、不注入 LoRA。暂不支持对白生成（无气泡台词阶段）。**导出已并入 S4 卡片，不再有单独的 S5 卡片**，直接在浏览器导出 PDF / CBZ / PNG。
 - ⚙️ **ComfyUI + MCP + Workflow Engine** —— 统一模型调用与工作流执行，共享队列、任务状态与错误重试；新模型/工作流按生产线插拔。
 - 🗂️ **Unified Asset Library** —— 统一素材管理、版本控制、质量审核、元数据、导出。

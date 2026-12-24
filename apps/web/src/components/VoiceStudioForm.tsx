@@ -27,9 +27,9 @@ interface Props {
 }
 
 const EMPTY_HINTS: Record<VoiceMode, string> = {
-  design: '未找到描述造声工作流。请在 ComfyUI 中保存 VoxCPM2_TTS 或 Qwen3-TTS VoiceDesign 工作流（如 ai-factory/tts_voxcpm2_design.json）。',
-  clone: '未找到参考克隆工作流。请在 ComfyUI 中保存带 LoadAudio 的 VoxCPM2_Clone 或 Qwen3-TTS Clone 工作流。',
-  preset: '未找到预设音色工作流。请在 ComfyUI 中保存 Qwen3-TTS CustomVoice 工作流（如 ai-factory/tts_qwen3_custom_voice.json）。',
+  design: '未找到描述造声工作流。请在 ComfyUI 中保存 MLXVoiceClone（VoxCPM2 MLX 或 Qwen3-TTS MLX VoiceDesign）工作流（如 07_音频/tts_voxcpm2_design.json）。',
+  clone: '未找到参考克隆工作流。请在 ComfyUI 中保存带 LoadAudio 的 MLXVoiceClone 克隆工作流（如 07_音频/tts_voxcpm2_clone.json、07_音频/tts_qwen3_clone.json）。',
+  preset: '未找到预设音色工作流。请在 ComfyUI 中保存 Qwen3-TTS MLX CustomVoice 工作流（如 07_音频/tts_qwen3_custom_voice.json）。',
 }
 
 const GENERATE_LABELS: Record<VoiceMode, string> = {

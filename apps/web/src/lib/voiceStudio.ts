@@ -32,6 +32,8 @@ export interface StudioVoice {
   speakerLabel?: string
   referenceName?: string
   audio: ComicAudioRef
+  /** Seed used when this voice was created; reused for consistent narration. */
+  seed?: number
   createdAt: number
   durationMs: number
 }
@@ -91,8 +93,31 @@ export function modeIcon(mode: VoiceMode): IconName {
 
 /** Map a saved ComfyUI TTS graph to the Voice Studio mode it can serve. */
 export function classifyStudioGraph(graph: ComfyApiGraph): Pick<StudioWorkflow, 'mode' | 'engine' | 'engineLabel'> | null {
-  const types = Object.values(graph).map((node) => node.class_type)
-  const has = (pattern: RegExp) => types.some((type) => pattern.test(type))
+  const entries = Object.entries(graph)
+  const has = (pattern: RegExp) => entries.some(([, node]) => pattern.test(node.class_type))
+  // ComfyUI-MLX-Audio MLXVoiceClone: mode comes from model/custom_model + ref_audio.
+  const mlx = entries.find(([, node]) => /MLXVoiceClone/i.test(node.class_type))?.[1]
+  if (mlx) {
+    const info = `${String(mlx.inputs?.model ?? '')} ${String(mlx.inputs?.custom_model ?? '')}`.toLowerCase()
+    const isVox = /voxcpm/.test(info)
+    const clone = Array.isArray(mlx.inputs?.ref_audio) || has(/LoadAudio/i)
+    if (clone) {
+      return isVox
+        ? { mode: 'clone', engine: 'voxcpm2', engineLabel: 'VoxCPM2 MLX Clone' }
+        : { mode: 'clone', engine: 'qwen3', engineLabel: 'Qwen3-TTS MLX Clone' }
+    }
+    if (/customvoice/.test(info)) {
+      return { mode: 'preset', engine: 'qwen3', engineLabel: 'Qwen3-TTS MLX CustomVoice' }
+    }
+    if (/voicedesign/.test(info)) {
+      return { mode: 'design', engine: 'qwen3', engineLabel: 'Qwen3-TTS MLX VoiceDesign' }
+    }
+    if (isVox) return { mode: 'design', engine: 'voxcpm2', engineLabel: 'VoxCPM2 MLX' }
+    if (typeof mlx.inputs?.voice === 'string' && mlx.inputs.voice.trim()) {
+      return { mode: 'preset', engine: 'qwen3', engineLabel: 'Qwen3-TTS MLX CustomVoice' }
+    }
+    return { mode: 'design', engine: 'custom', engineLabel: 'MLX 描述造声' }
+  }
   const hasLoadAudio = has(/LoadAudio/i)
   if (has(/VoxCPM2_Clone/i)) return { mode: 'clone', engine: 'voxcpm2', engineLabel: 'VoxCPM2 Clone' }
   if (has(/Qwen3TTSVoiceClone/i)) return { mode: 'clone', engine: 'qwen3', engineLabel: 'Qwen3-TTS Clone' }

@@ -59,7 +59,7 @@ export function ComicVoiceControls({
       </div>
 
       <label className="field-label voice-wide-field">
-        预设音色（Qwen3-TTS CustomVoice，9 个内置真人音色）
+        预设音色（Qwen3-TTS MLX CustomVoice，9 个内置真人音色）
         <select
           aria-label="预设音色"
           value={speaker}
@@ -74,7 +74,7 @@ export function ComicVoiceControls({
       </label>
 
       <label className="field-label voice-wide-field">
-        描述造声音（Qwen3-TTS VoiceDesign / VoxCPM2）
+        描述造声音（Qwen3-TTS MLX VoiceDesign / VoxCPM2 MLX）
         <select
           aria-label="描述造声音预设"
           value={descriptionPreset}
@@ -109,7 +109,7 @@ export function ComicVoiceControls({
         onChange={(event) => onInstruct(event.target.value)}
       />
       <p className="voice-hint">
-        预设音色/描述/风格只在工作流有对应输入时生效：Qwen3-TTS 用 speaker 与 instruct，
+        预设音色/描述/风格只在工作流有对应输入时生效：Qwen3-TTS 用 voice 与 instruct，
         VoiceDesign 与 VoxCPM2 用描述输入；IndexTTS 等克隆类工作流走上面的参考音频。
       </p>
     </>

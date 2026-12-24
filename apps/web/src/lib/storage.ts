@@ -48,6 +48,10 @@ export const STORAGE_KEYS = {
   novelDrafts: 'ai-factory-novel-drafts-v1',
   managerTasks: 'ai-factory-tasks-v1',
   voiceLibrary: 'ai-factory-voice-library-v1',
+  voiceDescriptionDraft: 'ai-factory-voice-description-draft-v1',
+  voiceDescriptionDrafts: 'ai-factory-voice-description-drafts-v1',
+  storyProjects: 'ai-factory-story-projects-v1',
+  storyVoiceJob: 'ai-factory-story-voice-job-v1',
 } as const
 
 /** Parse JSON defensively: corrupt or missing entries fall back silently. */

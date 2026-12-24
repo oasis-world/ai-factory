@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { opencodeProxy } from './vite/opencodeProxy.ts'
+import { storyProxy } from './vite/storyProxy.ts'
 
 const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
@@ -19,6 +20,7 @@ export default defineConfig(({ mode }) => {
         env.OPENCODE_MODEL || undefined,
         env.OPENCODE_BASE_URL || undefined,
       ),
+      storyProxy(),
     ],
     resolve: {
       alias: {
