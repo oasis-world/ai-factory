@@ -28,10 +28,10 @@ const WIDGET_NAMES: Record<string, string[]> = {
   UNETLoader: ['unet_name', 'weight_dtype'],
   KSamplerSelect: ['sampler_name'],
   BasicScheduler: ['scheduler', 'steps', 'denoise'],
-  // ComfyUI-MLX-Audio MLXVoiceClone (Qwen3-TTS / VoxCPM2): widget-only inputs;
-  // ref_audio is a link-only AUDIO socket and seed's control_after_generate
+  // ComfyUI-MLX-Audio MLXVoiceClone (Qwen3-TTS / VoxCPM2): UI workflows serialize
+  // required widgets first, then optional widgets; seed's control_after_generate
   // sits right after seed.
-  MLXVoiceClone: ['model', 'text', 'ref_text', 'instruct', 'voice', 'language', 'seed', 'control_after_generate', 'steps', 'cfg', 'temperature', 'unload_after', 'custom_model'],
+  MLXVoiceClone: ['model', 'text', 'seed', 'control_after_generate', 'steps', 'cfg', 'temperature', 'unload_after', 'ref_text', 'instruct', 'voice', 'language', 'custom_model'],
   // Qwen3-TTS node pack (1038lab/ComfyUI-QwenTTS): widget-only inputs
   // (text/speaker/instruct) live solely in widgets_values, in this order.
   AILab_Qwen3TTSCustomVoice: ['text', 'speaker', 'model_size', 'language', 'instruct', 'unload_models', 'seed', 'control_after_generate'],
