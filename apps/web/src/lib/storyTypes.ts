@@ -2,6 +2,9 @@ import type { ComicVideoRef } from './comicVideoTypes'
 import type { ComicAudioRef } from './comicVoiceTypes'
 import type { ComfyOutputImage } from './comfyTypes'
 
+/** 01 card mode: animated video pipeline or illustrated audio storybook. */
+export type StoryMode = 'video' | 'book'
+
 export interface StoryPageImage {
   /** Stable id for this page extraction; stays valid when other images are removed. */
   id: string

@@ -1,0 +1,134 @@
+/* 图文版 step 02: blurred ambience + narration rising in sync with the voice. */
+.story-book-setup {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: #fbfcfc;
+}
+.story-book-voice-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.story-book-result, .story-book-downloads { display: flex; flex-direction: column; gap: 10px; }
+.story-book-mini-links { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+
+.story-scroll-reader {
+  position: relative; overflow: hidden; isolation: isolate;
+  min-height: 540px; border-radius: 24px; color: #f6f4ed;
+  background: #112320; box-shadow: 0 18px 44px rgba(20, 38, 33, 0.22);
+  display: flex; flex-direction: column;
+}
+.story-blur-bg {
+  position: absolute; inset: -28%; z-index: -2; filter: blur(78px) saturate(1.15); opacity: .9;
+  background:
+    radial-gradient(circle at 20% 24%, #3f8e7c 0%, transparent 44%),
+    radial-gradient(circle at 78% 20%, #c8a466 0%, transparent 42%),
+    radial-gradient(circle at 62% 82%, #2a6070 0%, transparent 46%),
+    radial-gradient(circle at 18% 78%, #8b6d62 0%, transparent 42%), #112320;
+  animation: story-blur-drift 26s ease-in-out infinite alternate;
+}
+@keyframes story-blur-drift {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.12) translate3d(-2%, 1.5%, 0); }
+}
+.story-blur-veil {
+  position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse at 50% 42%, transparent 28%, rgba(8, 18, 16, .62) 100%);
+}
+.story-blur-bg.has-cover {
+  background-size: cover; background-position: center;
+  filter: blur(62px) saturate(1.25) brightness(.68);
+}
+.story-reader-thumb {
+  width: 62px; height: 62px; object-fit: cover; border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .24); box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
+  margin-bottom: 10px;
+}
+.story-reader-head { flex: none; text-align: center; padding: 22px 20px 6px; }
+.story-reader-kicker {
+  display: inline-block; padding: 5px 13px; border-radius: 999px;
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16);
+  color: #b5e2d2; font-size: 10.5px; font-weight: 700; letter-spacing: .16em;
+  backdrop-filter: blur(8px);
+}
+.story-reader-head h3 {
+  margin: 10px 0 4px; font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: clamp(18px, 3vw, 24px); line-height: 1.4; font-weight: 600; letter-spacing: .02em;
+}
+.story-reader-head small { color: rgba(246, 244, 237, .62); font-size: 11.5px; letter-spacing: .04em; }
+
+.story-reader-window {
+  position: relative; flex: 1; min-height: 320px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 80%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 80%, transparent);
+}
+.story-reader-track {
+  position: absolute; left: 0; right: 0; top: 0; padding: 0 24px;
+  will-change: transform;
+}
+.story-reader-track p {
+  margin: 0 auto 24px; max-width: 620px; text-align: center;
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: clamp(16px, 2.1vw, 19px); line-height: 2; letter-spacing: .06em;
+  color: rgba(246, 244, 237, .34); transition: color .55s ease, text-shadow .55s ease;
+}
+.story-reader-track p.is-active {
+  color: #fffdf7; text-shadow: 0 2px 26px rgba(255, 244, 214, .28);
+}
+
+.story-reader-bar {
+  flex: none; display: flex; align-items: center; gap: 12px;
+  margin: 0 16px; padding: 12px 14px; border-radius: 18px;
+  background: rgba(16, 32, 29, .52); border: 1px solid rgba(255, 255, 255, .14);
+  backdrop-filter: blur(16px); box-shadow: 0 14px 34px rgba(0, 0, 0, .2);
+}
+.story-reader-play {
+  width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center;
+  border: 0; border-radius: 50%; color: #fff; cursor: pointer;
+  background: linear-gradient(145deg, #4b9a8a, #68b7a4);
+  box-shadow: 0 6px 18px rgba(75, 154, 138, .35);
+  transition: transform .16s, filter .2s;
+}
+.story-reader-play:hover { transform: scale(1.04); filter: brightness(1.06); }
+.story-reader-play svg { fill: currentColor; }
+.story-reader-progress { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.story-reader-time {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-size: 11px; color: rgba(246, 244, 237, .66);
+}
+.story-reader-progress input[type='range'], .story-reader-volume input[type='range'] {
+  width: 100%; height: 5px; appearance: none; border-radius: 999px;
+  background: rgba(255, 255, 255, .22); cursor: pointer; outline: none;
+}
+.story-reader-progress input[type='range']::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: #8cd8c4; box-shadow: 0 0 0 3px rgba(140, 216, 196, .22);
+}
+.story-reader-speed {
+  flex-shrink: 0; padding: 7px 9px; border-radius: 10px;
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16);
+  color: #fff; font-size: 11.5px; font-weight: 650; cursor: pointer;
+}
+.story-reader-volume {
+  display: flex; align-items: center; gap: 8px; padding: 10px 18px 16px;
+}
+.story-reader-mute {
+  width: 24px; height: 24px; display: grid; place-items: center;
+  border: 0; background: transparent; color: rgba(246, 244, 237, .72); cursor: pointer;
+}
+.story-book-export-note {
+  margin: 0; padding: 8px 11px; border-radius: 10px;
+  background: #edf8f4; border: 1px solid #cfe2db; color: #3f6a60;
+  font-size: 11.5px; line-height: 1.6;
+}
+
+@media (max-width: 620px) {
+  .story-scroll-reader { min-height: 480px; }
+  .story-reader-window { min-height: 270px; }
+  .story-reader-track { padding: 0 16px; }
+  .story-reader-bar { gap: 9px; margin: 0 12px; padding: 10px 11px; }
+  .story-reader-play { width: 42px; height: 42px; }
+  .story-reader-head { padding: 18px 14px 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-blur-bg { animation: none; }
+  .story-reader-track p, .story-reader-play { transition: none; }
+}
+@media (hover: none), (pointer: coarse) {
+  .story-reader-play:hover { transform: none; filter: none; }
+}

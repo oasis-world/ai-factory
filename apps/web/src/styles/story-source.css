@@ -40,21 +40,41 @@
   padding: 12px 14px; border-radius: 13px; background: rgba(255, 255, 255, 0.78);
   border: 1px solid #dcebe5;
 }
-.story-narration p {
-  margin: 7px 0 0; font-size: 13px; line-height: 1.85; color: var(--text);
-  white-space: pre-wrap; word-break: break-word;
+.story-narration .story-label {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
+.story-narration .story-label em {
+  font-style: normal; font-weight: 500; color: #8a9692; font-size: 11px; white-space: nowrap;
+}
+.story-narration p {
+  margin: 7px 0 0; max-height: 112px; overflow-y: auto;
+  overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+  padding-right: 6px; font-size: 13px; line-height: 1.85; color: var(--text);
+  white-space: pre-wrap; word-break: break-word;
+  scrollbar-width: thin; scrollbar-color: #c4d7d0 transparent;
+}
+.story-narration p::-webkit-scrollbar { width: 5px; }
+.story-narration p::-webkit-scrollbar-thumb { border-radius: 999px; background: #c4d7d0; }
 
 .story-raw {
   border: 1px solid var(--line); border-radius: 14px; background: #fbfcfc;
   padding: 10px 14px;
 }
 .story-raw summary { cursor: pointer; font-size: 12.5px; font-weight: 650; color: #4d5a56; }
-.story-raw-desc { margin: 10px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+.story-raw-desc {
+  margin: 10px 0 0; max-height: 60px; overflow-y: auto;
+  color: var(--muted); font-size: 12.5px; line-height: 1.7;
+}
 .story-raw-body {
-  margin: 10px 0 2px; padding: 0; white-space: pre-wrap; word-break: break-word;
+  margin: 10px 0 2px; padding: 0 6px 0 0;
+  max-height: 150px; overflow-y: auto; overscroll-behavior: contain;
+  touch-action: pan-y; -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin; scrollbar-color: #c4d7d0 transparent;
+  white-space: pre-wrap; word-break: break-word;
   font-family: inherit; font-size: 12.5px; line-height: 1.8; color: #46514d;
 }
+.story-raw-body::-webkit-scrollbar { width: 5px; }
+.story-raw-body::-webkit-scrollbar-thumb { border-radius: 999px; background: #c4d7d0; }
 
 .story-image-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(252px, 1fr)); gap: 14px;

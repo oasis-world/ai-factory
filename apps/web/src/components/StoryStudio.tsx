@@ -6,9 +6,12 @@ import {
   loadStoryProjects, saveStoryProjects, upsertStoryProject,
   type StoryProjectRecord, type StoryWorkspaceSnapshot,
 } from '../lib/storyStore'
+import type { StoryMode } from '../lib/storyTypes'
 import { StoryRecentList } from './StoryRecentList'
 import { StoryWorkspace } from './StoryWorkspace'
 import '../styles/story-studio.css'
+import '../styles/story-mode.css'
+import '../styles/story-book.css'
 import '../styles/story-card.css'
 import '../styles/story-grid.css'
 import '../styles/story-recent.css'
@@ -19,11 +22,13 @@ import '../styles/story-voice-history.css'
 import '../styles/story-loading.css'
 
 /** Home tab 4: saved recent pages + one resumable Story Studio workspace. */
-export function StoryStudio() {
+export function StoryStudio({ onGoVoiceStudio }: { onGoVoiceStudio?: () => void }) {
   const provider = useComicProvider()
   const [projects, setProjects] = useState<StoryProjectRecord[]>(() => loadStoryProjects())
   const [activeId, setActiveId] = useState<string | null>(null)
   const [hasPage, setHasPage] = useState(false)
+  const [hasCover, setHasCover] = useState(false)
+  const [mode, setMode] = useState<StoryMode>('video')
   const [session, setSession] = useState<{
     key: number
     record: StoryProjectRecord | null
@@ -34,8 +39,12 @@ export function StoryStudio() {
   const visibleIds = useMemo<readonly string[]>(() => [
     ...(hasRecent ? ['recent'] : []),
     'source',
-    ...(hasPage ? ['images', 'video', 'voice', 'final'] : []),
-  ], [hasRecent, hasPage])
+    ...(hasPage
+      ? (mode === 'book'
+        ? (hasCover ? ['cover', 'book'] : ['cover'])
+        : ['images', 'video', 'voice', 'final'])
+      : []),
+  ], [hasRecent, hasPage, mode, hasCover])
   const focus = useStoryCardFocusMode(visibleIds)
 
   const handleSave = useCallback((snapshot: StoryWorkspaceSnapshot) => {
@@ -49,6 +58,7 @@ export function StoryStudio() {
     const keepEnlarged = Boolean(focus.focusedId)
     setActiveId(record.id)
     setHasPage(true)
+    setMode(record.mode === 'book' ? 'book' : 'video')
     setSession((prev) => ({ key: prev.key + 1, record, autoFocusUrl: false }))
     if (keepEnlarged) focus.focus('source')
   }
@@ -57,6 +67,7 @@ export function StoryStudio() {
     const keepEnlarged = Boolean(focus.focusedId)
     setActiveId(null)
     setHasPage(false)
+    setMode('video')
     setSession((prev) => ({ key: prev.key + 1, record: null, autoFocusUrl: true }))
     if (keepEnlarged) focus.focus('source')
   }
@@ -88,8 +99,12 @@ export function StoryStudio() {
           key={session.key}
           provider={provider}
           initial={session.record}
+          mode={mode}
+          onMode={setMode}
+          onGoVoiceStudio={onGoVoiceStudio}
           onSave={handleSave}
           onPageLoaded={setHasPage}
+          onCoverReady={setHasCover}
           autoFocusUrl={session.autoFocusUrl}
           recent={recent}
         />

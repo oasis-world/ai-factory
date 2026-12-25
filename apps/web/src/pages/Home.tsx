@@ -30,7 +30,7 @@ export default function Home() {
   // One shared Comic Factory state: the plaza and the creator always agree,
   // and a page approved in card 06 appears in the plaza immediately.
   const comic = useComicS1()
-  const [tab, setTab] = useState<Tab>('plaza')
+  const [tab, setTab] = useState<Tab>('story')
   const [reading, setReading] = useState<Reading | null>(null)
   const [novelComicId, setNovelComicId] = useState<string | null>(null)
   const { progress, mark } = usePlazaProgress()
@@ -162,7 +162,7 @@ export default function Home() {
 
       {tab === 'voice' && <VoiceStudio />}
 
-      {tab === 'story' && <StoryStudio />}
+      {tab === 'story' && <StoryStudio onGoVoiceStudio={() => setTab('voice')} />}
 
       {novelComic && (
         <NovelReader comic={novelComic} ai={fillinAi} onClose={() => setNovelComicId(null)} />

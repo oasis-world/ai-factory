@@ -4,17 +4,21 @@ import { StoryCard } from './StoryCard'
 import { StoryClearableInput } from './StoryField'
 import { StoryAiThinking, StoryFetching, StorySpinner } from './StoryLoader'
 import type { StorySourceState } from '../lib/useStorySource'
+import type { StoryMode } from '../lib/storyTypes'
+import { StoryModeTabs } from './StoryModeTabs'
 
 interface Props {
   source: StorySourceState
   modelLabel: string
+  mode: StoryMode
+  onMode: (mode: StoryMode) => void
   autoFocusUrl?: boolean
   hideSourceControls?: boolean
 }
 
 /** Step 01: fetch the page, extract images + text, then AI-refine the copy. */
 export function StorySourceCard({
-  source, modelLabel, autoFocusUrl = false, hideSourceControls = false,
+  source, modelLabel, mode, onMode, autoFocusUrl = false, hideSourceControls = false,
 }: Props) {
   const [url, setUrl] = useState('')
   const [copied, setCopied] = useState(false)
@@ -41,9 +45,13 @@ export function StorySourceCard({
       cardId="source"
       step="01"
       title="网页提炼"
-      hint={`输入文章或资讯链接，自动提取网页里的全部图片与正文，并用 ${modelLabel} 提炼成标题、摘要与可朗读的旁白。`}
+      hint={mode === 'book'
+        ? `选择「图文版」，粘贴文章链接，用 ${modelLabel} 提炼标题与适合朗读的全文旁白（自动去掉段落编号与无关内容），生成封面后配音成书。`
+        : `输入文章或资讯链接，自动提取网页里的全部图片与正文，并用 ${modelLabel} 提炼成标题、摘要与可朗读的旁白。`}
       className="story-source-card"
     >
+      <StoryModeTabs mode={mode} onChange={onMode} disabled={loading || analyzing} />
+
       {!hideSourceControls && (
         <>
           <div className="story-url-row">
@@ -84,7 +92,9 @@ export function StorySourceCard({
 
       {!page && !loading && (
         <div className="story-empty">
-          支持大多数公开网页：提取图片、标题与正文，长文会自动截断到适合模型处理的范围。
+          {mode === 'book'
+            ? '支持大多数公开网页：提炼标题、摘要与旁白，长文会自动截断到适合模型处理的范围。'
+            : '支持大多数公开网页：提取图片、标题与正文，长文会自动截断到适合模型处理的范围。'}
         </div>
       )}
 
@@ -97,7 +107,7 @@ export function StorySourceCard({
             </div>
             <div className="story-badges">
               {page.siteName && <span className="story-badge">{page.siteName}</span>}
-              <span className="story-badge">图片 {page.images.length}</span>
+              {mode === 'video' && <span className="story-badge">图片 {page.images.length}</span>}
               <span className="story-badge">正文 {page.text.length} 字</span>
             </div>
           </div>
@@ -115,7 +125,11 @@ export function StorySourceCard({
             <span className="story-analyze-hint">
               {analyzing
                 ? `${modelLabel} 正在理解网页内容，请稍候…`
-                : analysis ? '提炼完成，旁白已同步到下方配音区。' : '也可以先看看提取出的原文，再决定是否提炼。'}
+                : analysis
+                  ? (mode === 'book'
+                    ? '提炼完成，完整旁白已同步到配音流程，可在下方滚动查看。'
+                    : '提炼完成，旁白已同步到下方配音区。')
+                  : '也可以先看看提取出的原文，再决定是否提炼。'}
             </span>
             {analyzing && (
               <button
@@ -151,7 +165,10 @@ export function StorySourceCard({
                 </div>
               )}
               <div className="story-narration">
-                <span className="story-label">提炼旁白 · 用于配音</span>
+                <span className="story-label">
+                  <span>{mode === 'book' ? '完整旁白 · 用于配音' : '提炼旁白 · 用于配音'}</span>
+                  <em>{analysis.narration.trim().length} 字 · 可滚动查看</em>
+                </span>
                 <p>{analysis.narration}</p>
               </div>
             </section>

@@ -3,6 +3,7 @@ import ComingSoon from './pages/ComingSoon'
 import ConnectorAdminPage from './pages/ConnectorAdminPage'
 import Home from './pages/Home'
 import ManagerPage from './pages/ManagerPage'
+import StoryFeedPage from './pages/StoryFeedPage'
 import PromptStudioPage from './pages/PromptStudioPage'
 import { parsePath, type Route } from './lib/router'
 
@@ -25,6 +26,7 @@ export default function App() {
   if (route.page === 'manager') return <ManagerPage />
   if (route.page === 'studio') return <PromptStudioPage />
   if (route.page === 'admin') return <ConnectorAdminPage />
+  if (route.page === 'story-feed') return <StoryFeedPage />
   if (route.page === 'soon') return <ComingSoon id={route.id} />
   return <Home />
 }

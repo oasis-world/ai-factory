@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 
 export type IconName =
   | 'robot' | 'game' | 'video' | 'comic' | 'engine' | 'assets'
-  | 'play' | 'clapper' | 'frames'
+  | 'play' | 'clapper' | 'frames' | 'book'
   | 'voice' | 'wave'
-  | 'back' | 'spark' | 'arrow' | 'trash' | 'edit' | 'check' | 'copy' | 'stop' | 'refresh' | 'info' | 'close' | 'download'
+  | 'back' | 'spark' | 'arrow' | 'trash' | 'edit' | 'check' | 'copy' | 'stop' | 'refresh' | 'info' | 'close' | 'download' | 'share'
 
 const SHAPES: Record<IconName, ReactNode> = {
   robot: <>
@@ -44,6 +44,10 @@ const SHAPES: Record<IconName, ReactNode> = {
     <path d="M8 4h11a2 2 0 0 1 2 2v10" />
     <path d="M8 10l4 2-4 2V10Z" fill="currentColor" stroke="none" />
   </>,
+  book: <>
+    <path d="M12 6c-2-1.6-5.5-2-9-1.2v13.4c3.5-.8 7-.4 9 1.2 2-1.6 5.5-2 9-1.2V4.8c-3.5-.8-7-.4-9 1.2Z" />
+    <path d="M12 6v13.4" />
+  </>,
   voice: <>
     <rect x="9" y="3" width="6" height="11" rx="3" />
     <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
@@ -75,6 +79,10 @@ const SHAPES: Record<IconName, ReactNode> = {
   download: <>
     <path d="M12 3v11M7 10l5 5 5-5" />
     <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+  </>,
+  share: <>
+    <path d="M12 15V3M8 7l4-4 4 4" />
+    <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
   </>,
 }
 

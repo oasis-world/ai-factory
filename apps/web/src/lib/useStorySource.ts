@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LLMProvider } from '@llm'
+import { cleanArticleText, cleanSpokenNarration, isCompleteNarration } from './storyArticle'
 import { analyzeStoryPage } from './storyAnalyze'
 import { fetchStoryPage, findBrokenImageIds } from './storyPage'
-import type { StoryAnalysis, StoryPageData } from './storyTypes'
+import type { StoryAnalysis, StoryMode, StoryPageData } from './storyTypes'
 
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -13,9 +14,19 @@ export function useStorySource(
   getProvider: () => LLMProvider,
   model: string,
   initial?: { page: StoryPageData; analysis: StoryAnalysis | null },
+  mode: StoryMode = 'video',
 ) {
+  const modeRef = useRef(mode)
+  useEffect(() => { modeRef.current = mode }, [mode])
   const [page, setPage] = useState<StoryPageData | null>(() => initial?.page ?? null)
-  const [analysis, setAnalysis] = useState<StoryAnalysis | null>(() => initial?.analysis ?? null)
+  const [analysis, setAnalysis] = useState<StoryAnalysis | null>(() => {
+    const saved = initial?.analysis
+    if (!saved || mode !== 'book' || !initial?.page) return saved ?? null
+    const cleaned = cleanArticleText(initial.page.text)
+    if (!cleaned) return saved
+    const spoken = cleanSpokenNarration(saved.narration)
+    return { ...saved, narration: isCompleteNarration(spoken, cleaned) ? spoken : cleaned }
+  })
   const [epoch, setEpoch] = useState(() => (initial?.page ? 1 : 0))
   const [loading, setLoading] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
@@ -113,7 +124,7 @@ export function useStorySource(
     setAnalyzing(true)
     try {
       const provider = getProvider()
-      const result = await analyzeStoryPage(pageData, provider, model, abort.signal)
+      const result = await analyzeStoryPage(pageData, provider, model, abort.signal, modeRef.current)
       if (abort.signal.aborted) return null
       setAnalysis(result)
       return result

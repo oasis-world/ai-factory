@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { navigate, PATHS } from '../lib/router'
 import type { ProviderState } from '../lib/useComicProvider'
 import { ComicProviderSettings } from './ComicProviderSettings'
 import { Icon } from './Icon'
@@ -30,10 +31,18 @@ export function StoryHeader({ provider, online, refreshing, onRefresh }: Props) 
         <span className="page-kicker"><Icon name="spark" size={14} /> Story Studio</span>
         <h1 className="story-title">创作故事</h1>
         <p className="story-subtitle">
-          粘贴一个网页链接，AI 自动提炼图文；再为图片赋予不同风格、做成视频、配上旁白，最后合成属于你的成品短片。
+          粘贴网页链接，做成视频短片，或用「图文版」生成封面与有声故事书；生成多本后可进入刷书测试页上下滑动收听。
         </p>
       </div>
       <div className="story-head-actions">
+        <button
+          type="button"
+          className="story-btn soft"
+          title="上下滑动刷已生成的有声故事书（社区原型测试页）"
+          onClick={() => navigate(PATHS.storyFeed)}
+        >
+          <Icon name="play" size={13} /> 刷故事书
+        </button>
         <button
           type="button"
           className="story-model-chip"

@@ -5,12 +5,14 @@ export type Route =
   | { page: 'manager' }
   | { page: 'studio' }
   | { page: 'admin' }
+  | { page: 'story-feed' }
   | { page: 'soon'; id: string }
 
 export const PATHS = {
   home: '/',
   manager: '/manager',
   studio: '/studio',
+  storyFeed: '/story-feed',
 } as const
 
 export function pathTo(id: string): string {
@@ -25,6 +27,7 @@ export function parsePath(pathname: string): Route {
   // Legacy standalone comic page: the creator now lives on the home page.
   if (id === 'comic') return { page: 'home' }
   if (id === 'admin') return { page: 'admin' }
+  if (id === 'story-feed') return { page: 'story-feed' }
   return { page: 'soon', id }
 }
 

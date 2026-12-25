@@ -1,6 +1,8 @@
 import { readJson, STORAGE_KEYS, writeJson } from './storage'
+import type { StoryCoverImage } from './storyCoverPrompt'
 import type {
-  StoryAnalysis, StoryAudioClip, StoryFinalClip, StoryPageData, StoryStyleImage, StoryVideoClip,
+  StoryAnalysis, StoryAudioClip, StoryFinalClip, StoryMode,
+  StoryPageData, StoryStyleImage, StoryVideoClip,
 } from './storyTypes'
 
 const MAX_PROJECTS = 24
@@ -11,7 +13,9 @@ export interface StoryProjectRecord {
   url: string
   page: StoryPageData
   analysis: StoryAnalysis
+  mode: StoryMode
   narration: string
+  coverImage: StoryCoverImage | null
   styleResults: Record<string, StoryStyleImage[]>
   activeStyleId: string
   videoClips: StoryVideoClip[]
@@ -24,8 +28,9 @@ export interface StoryProjectRecord {
 }
 
 export type StoryWorkspaceSnapshot = Pick<StoryProjectRecord,
-  'page' | 'analysis' | 'narration' | 'styleResults' | 'activeStyleId'
-  | 'videoClips' | 'activeVideoId' | 'voiceClips' | 'activeVoiceId' | 'finalClip'>
+  'page' | 'analysis' | 'mode' | 'narration' | 'coverImage'
+  | 'styleResults' | 'activeStyleId' | 'videoClips' | 'activeVideoId'
+  | 'voiceClips' | 'activeVoiceId' | 'finalClip'>
 
 function isRecord(value: unknown): value is StoryProjectRecord {
   if (!value || typeof value !== 'object') return false
@@ -48,7 +53,9 @@ function normalize(record: StoryProjectRecord): StoryProjectRecord {
         originalIndex: typeof image.originalIndex === 'number' ? image.originalIndex : index,
       })),
     },
+    mode: record.mode === 'book' ? 'book' : 'video',
     narration: typeof record.narration === 'string' ? record.narration : record.analysis.narration,
+    coverImage: record.coverImage ?? null,
     styleResults: record.styleResults && typeof record.styleResults === 'object'
       ? record.styleResults : {},
     activeStyleId: record.activeStyleId ?? '',
