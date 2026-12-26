@@ -1,4 +1,5 @@
 import { extractAudios } from './comfyAudio'
+import { compactAudioRef } from './storyAudioCompact'
 import { findHistoryError, getHistory, watchProgress } from './comfyClient'
 import { wait } from './comfyRender'
 import {
@@ -55,12 +56,23 @@ export async function resumeVoiceJobOnLoad(ctx: ResumeVoiceJobContext): Promise<
       ctx.onError('未找到之前的配音任务，它可能已结束或被取消，请重新生成。')
       return
     }
+    let ref = result.ref
+    let audioFormat: string | undefined
+    if (job.compact) {
+      try {
+        const compacted = await compactAudioRef(result.ref, signal)
+        if (compacted) { ref = compacted.ref; audioFormat = compacted.codec }
+      } catch { /* keep the original output */ }
+    }
     ctx.onClip({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      ref: result.ref,
+      ref,
       text: job.text,
       voiceLabel: job.voiceLabel,
       workflowName: job.workflowName,
+      language: job.language,
+      originalText: job.originalText || undefined,
+      audioFormat,
       createdAt: Date.now(),
       durationMs: Math.max(0, Date.now() - job.startedAt),
     })

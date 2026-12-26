@@ -41,7 +41,9 @@ export function StoryWorkspace({
   const source = useStorySource(
     provider.provider,
     provider.model,
-    initial ? { page: initial.page, analysis: initial.analysis } : undefined,
+    initial
+      ? { page: initial.page, analysis: initial.analysis, analyzeMode: initial.analyzeMode }
+      : undefined,
     mode,
   )
   const t2i = useComfyWorkflows()
@@ -92,8 +94,9 @@ export function StoryWorkspace({
       page: source.page,
       analysis: source.analysis,
       mode,
+      analyzeMode: source.analyzeMode,
       narration: narration.text,
-      coverImage: bookCover.cover,
+      coverImage: bookCover.cover ?? initial?.coverImage ?? null,
       styleResults: images.results,
       activeStyleId: images.active?.id ?? '',
       videoClips: video.clips,
@@ -103,7 +106,8 @@ export function StoryWorkspace({
       finalClip: mux.finalClip,
     }
   }, [
-    source.page, source.analysis, mode, narration.text, bookCover.cover,
+    source.page, source.analysis, mode, source.analyzeMode, narration.text,
+    bookCover.cover, initial?.coverImage,
     images.results, images.active, video.clips, video.activeClip,
     voice.clips, voice.activeClip, mux.finalClip,
   ])
@@ -147,12 +151,13 @@ export function StoryWorkspace({
                 narration={narration.text}
                 onNarration={narration.setText}
                 voice={voice}
+                provider={provider}
                 cover={bookCover.cover}
                 onGoVoiceStudio={onGoVoiceStudio}
               />
             )}
             <p className="story-foot-note">
-              图文版流程：AI 提炼全文旁白 → 画面构思与封面 → 我的音色配音 → 上下滑动刷有声故事书（测试页）或下载单文件 .html。
+              图文版流程：AI 按「保留原文 / 原创讲解」解析 → 画面构思与封面 → 我的音色配音 → 上下滑动刷有声故事书或下载单文件 .html。
               所有生成均在本地 ComfyUI 中完成，模型调用可切换本地 Ollama 或云端 OpenCode。
             </p>
           </>

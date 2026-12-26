@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { imageUrl } from '../lib/comfyClient'
+import { coverImageFor, coverUrl, useDesktopScreen } from '../lib/storyCoverVariant'
 import {
   buildStoryCoverPrompt, FALLBACK_SCENE, generateCoverConcept,
   STORY_COVER_STYLES, type CoverConcept,
@@ -31,6 +31,7 @@ export function StoryCoverCard({ analysis, provider, modelLabel, t2i, cover, onR
   const [conceptError, setConceptError] = useState('')
   const [custom, setCustom] = useState({ key: '', text: '' })
   const [editing, setEditing] = useState(false)
+  const preview = coverImageFor(cover.cover, useDesktopScreen())
 
   const draftConcept = useCallback(async () => {
     if (!analysis) return
@@ -79,7 +80,7 @@ export function StoryCoverCard({ analysis, provider, modelLabel, t2i, cover, onR
       cardId="cover"
       step="02"
       title="封面配图"
-      hint="先用 AI 把抽象文章转成具体的画面构思，再用文生图模型画一张干净、有氛围感的封面。"
+      hint="先用 AI 把抽象文章转成具体的画面构思，再自动画两张：手机 720×1280 与电脑 1920×1080，显示时按屏幕尺寸自动切换。"
       className="story-cover-card"
     >
       <div className="story-cover-styles" role="group" aria-label="封面风格">
@@ -100,12 +101,7 @@ export function StoryCoverCard({ analysis, provider, modelLabel, t2i, cover, onR
       <div className="story-cover-concept">
         <div className="story-cover-concept-head">
           <span className="story-tile-label"><Icon name="spark" size={13} /> AI 画面构思</span>
-          <button
-            type="button"
-            className="story-text-btn"
-            disabled={conceptBusy || !analysis}
-            onClick={() => void draftConcept()}
-          >
+          <button type="button" className="story-text-btn" disabled={conceptBusy || !analysis} onClick={() => void draftConcept()}>
             {conceptBusy ? '构思中…' : '换一个构思'}
           </button>
         </div>
@@ -137,12 +133,7 @@ export function StoryCoverCard({ analysis, provider, modelLabel, t2i, cover, onR
       {!online && !t2i.loading && <p className="story-notice">连接不到本机 ComfyUI，请先启动它再点刷新连接。</p>}
 
       <div className="story-cover-prompt">
-        <button
-          type="button"
-          className="story-text-btn"
-          aria-expanded={editing}
-          onClick={() => setEditing((value) => !value)}
-        >
+        <button type="button" className="story-text-btn" aria-expanded={editing} onClick={() => setEditing((value) => !value)}>
           <Icon name="edit" size={13} /> {editing ? '收起提示词' : '查看 / 微调英文提示词'}
         </button>
         {editing ? (
@@ -162,20 +153,26 @@ export function StoryCoverCard({ analysis, provider, modelLabel, t2i, cover, onR
       <div className="story-action-row">
         <button type="button" className="story-btn primary" disabled={!canGenerate} onClick={handleGenerate}>
           {cover.busy ? <StorySpinner size={14} light /> : <Icon name="spark" size={15} />}
-          {cover.busy ? '正在绘制封面…' : cover.cover ? '换一张封面' : '生成封面'}
+          {cover.busy ? '正在绘制双尺寸封面…' : cover.cover ? '换一张封面' : '生成封面'}
         </button>
       </div>
       {cover.error && <p className="story-error" role="alert">{cover.error}</p>}
-      {cover.busy && cover.progress && <StoryProgressBar label="正在用文生图绘制封面…" progress={cover.progress} onStop={cover.stop} />}
+      {cover.busy && cover.progress && (
+        <StoryProgressBar
+          label={cover.phase === 'desktop' ? '正在绘制电脑版封面（1920×1080）…' : '正在绘制手机版封面（720×1280）…'}
+          progress={cover.progress}
+          onStop={cover.stop}
+        />
+      )}
 
       {cover.cover && (
         <div className="story-cover-result">
           <figure className="story-cover-frame">
-            <img src={imageUrl(cover.cover.image)} alt={`封面 · ${analysis?.title ?? '故事'}`} />
+            {preview && <img src={coverUrl(preview)} alt={`封面 · ${analysis?.title ?? '故事'}`} />}
           </figure>
           <div className="story-cover-meta">
             <span className="story-cover-badge"><Icon name="check" size={12} /> 已选封面</span>
-            <span>{cover.cover.styleLabel} · 将用于有声故事书与刷书广场</span>
+            <span>手机 720×1280 · 电脑 1920×1080 · {cover.cover.styleLabel} · 按屏幕自动切换</span>
           </div>
           {cover.candidates.length > 1 && (
             <div className="story-cover-candidates" role="group" aria-label="切换候选封面">
@@ -187,7 +184,7 @@ export function StoryCoverCard({ analysis, provider, modelLabel, t2i, cover, onR
                   aria-label={`使用第 ${cover.candidates.length - index} 张封面`}
                   onClick={() => cover.select(item)}
                 >
-                  <img src={imageUrl(item.image)} alt="" />
+                  <img src={coverUrl(item.image)} alt="" />
                 </button>
               ))}
             </div>

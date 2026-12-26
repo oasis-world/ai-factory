@@ -1,7 +1,11 @@
 import type { StudioVoice } from './voiceStudio'
-import type { StoryVoiceSource } from './useStoryVoice'
 
 export type VoiceKind = 'preset' | 'design' | 'studio'
+
+export type StoryVoiceSource =
+  | { kind: 'preset'; speaker: string; instruct: string }
+  | { kind: 'design'; description: string }
+  | { kind: 'studio'; voice: StudioVoice }
 
 export function studioVoiceSource(
   kind: VoiceKind,

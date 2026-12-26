@@ -1,11 +1,13 @@
-import { SAMPLE_TEXTS, VOICE_IDEAS } from '../lib/voiceStudio'
 import type { StudioReference, VoiceMode } from '../lib/voiceStudio'
+import { SAMPLE_TEXTS_BY_LANGUAGE, VOICE_IDEAS_BY_LANGUAGE } from '../lib/voiceLanguages'
+import type { VoiceLanguage } from '../lib/voiceLanguages'
 import { ClearableInput, ClearableTextarea } from './VoiceTextInputs'
 import { VoiceReferenceInput } from './VoiceReferenceInput'
 import { VoicePresetFields } from './VoicePresetFields'
 
 export interface Props {
   mode: VoiceMode
+  language: VoiceLanguage
   disabled: boolean
   description: string
   descriptionId: string
@@ -26,30 +28,34 @@ export interface Props {
   onText: (value: string) => void
 }
 
-function DesignFields({ description, descriptionId, onDescription, onDescriptionIdea, disabled }: {
+function DesignFields({
+  language, description, descriptionId, onDescription, onDescriptionIdea, disabled,
+}: {
+  language: VoiceLanguage
   description: string
   descriptionId: string
   onDescription: (value: string) => void
   onDescriptionIdea: (id: string) => void
   disabled: boolean
 }) {
+  const ideas = VOICE_IDEAS_BY_LANGUAGE[language]
   return (
     <div className="vs-field">
       <div className="vs-field-head">
         <span className="vs-label">音色描述</span>
-        <span className="vs-count">{description.length}/120</span>
+        <span className="vs-count">{description.length}/240</span>
       </div>
       <ClearableTextarea
         ariaLabel="音色描述"
         rows={3}
-        maxLength={120}
+        maxLength={240}
         disabled={disabled}
         value={description}
         onChange={onDescription}
-        placeholder="例如：三十岁左右的磁性男声，语速偏慢，带一点慵懒的颗粒感…"
+        placeholder="描述声音的气质、年龄、语速与情绪…"
       />
       <div className="vs-chips" aria-label="音色灵感">
-        {VOICE_IDEAS.map((idea) => (
+        {ideas.map((idea) => (
           <button
             type="button"
             key={idea.id}
@@ -112,11 +118,13 @@ function CloneFields({
 
 /** Mode-specific voice controls plus the shared audition script. */
 export function VoiceStudioFields(props: Props) {
-  const { mode, disabled, text, onText } = props
+  const { mode, language, disabled, text, onText } = props
+  const samples = SAMPLE_TEXTS_BY_LANGUAGE[language]
   return (
     <>
       {mode === 'design' && (
         <DesignFields
+          language={language}
           description={props.description}
           descriptionId={props.descriptionId}
           onDescription={props.onDescription}
@@ -126,6 +134,7 @@ export function VoiceStudioFields(props: Props) {
       )}
       {mode === 'preset' && (
         <VoicePresetFields
+          language={language}
           speaker={props.speaker}
           onSpeaker={props.onSpeaker}
           instruction={props.instruction}
@@ -159,7 +168,7 @@ export function VoiceStudioFields(props: Props) {
           placeholder="输入想让这个声音朗读的台词…"
         />
         <div className="vs-chips">
-          {SAMPLE_TEXTS.map((sample) => (
+          {samples.map((sample) => (
             <button
               type="button"
               key={sample.label}

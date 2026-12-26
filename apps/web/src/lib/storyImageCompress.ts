@@ -1,4 +1,4 @@
-import { imageUrl } from './comfyClient'
+import { coverUrl } from './storyCoverVariant'
 import type { ComfyOutputImage } from './comfyTypes'
 
 export interface CompressedImage {
@@ -31,9 +31,9 @@ function loadBitmap(blob: Blob): Promise<ImageBitmap | HTMLImageElement> {
 
 /** Downscale and re-encode a cover to compact JPEG for portable HTML storybooks. */
 export async function compressCoverImage(
-  image: ComfyOutputImage, signal?: AbortSignal, maxEdge = 960,
+  image: ComfyOutputImage, signal?: AbortSignal, maxEdge = 1920,
 ): Promise<CompressedImage> {
-  const response = await fetch(imageUrl(image), { signal })
+  const response = await fetch(coverUrl(image), { signal })
   if (!response.ok) throw new Error('读取封面图片失败，请确认 ComfyUI 仍在运行。')
   const original = await response.blob()
   const source = await loadBitmap(original)

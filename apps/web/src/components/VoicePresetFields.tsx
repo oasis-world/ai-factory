@@ -1,8 +1,10 @@
-import { QWEN_SPEAKERS } from '../lib/comicVoiceTypes'
 import { PRESET_INSTRUCTIONS } from '../lib/voiceStudio'
+import { languageOption, speakersForLanguage } from '../lib/voiceLanguages'
+import type { VoiceLanguage } from '../lib/voiceLanguages'
 import { ClearableInput } from './VoiceTextInputs'
 
 interface Props {
+  language: VoiceLanguage
   speaker: string
   onSpeaker: (value: string) => void
   instruction: string
@@ -10,40 +12,49 @@ interface Props {
   disabled: boolean
 }
 
-const SPEAKERS = QWEN_SPEAKERS.map((item) => {
-  const [, ...rest] = item.label.split(' · ')
+function speakerTone(label: string): { tone: string; lang: string } {
+  const [, ...rest] = label.split(' · ')
   const raw = rest.join(' · ')
-  const lang = raw.match(/（(.*?)）/)?.[1] ?? ''
-  return { id: item.id, tone: raw.replace(/（.*?）/g, ''), lang }
-})
+  return { tone: raw.replace(/（.*?）/g, ''), lang: raw.match(/（(.*?)）/)?.[1] ?? '' }
+}
 
-/** Qwen3-TTS CustomVoice: pick one of 9 built-in speakers plus a style hint. */
+/** Qwen3-TTS CustomVoice: built-in speakers filtered to the chosen language. */
 export function VoicePresetFields({
-  speaker, onSpeaker, instruction, onInstruction, disabled,
+  language, speaker, onSpeaker, instruction, onInstruction, disabled,
 }: Props) {
+  const speakers = speakersForLanguage(language).map((item) => ({
+    id: item.id, ...speakerTone(item.label),
+  }))
+
   return (
     <>
       <div className="vs-field">
         <div className="vs-field-head">
           <span className="vs-label">选择音色</span>
-          <span className="vs-count">Qwen3-TTS MLX 内置真人音色</span>
+          <span className="vs-count">{languageOption(language).label} · 内置真人音色</span>
         </div>
-        <div className="vs-speakers" role="radiogroup" aria-label="预设音色">
-          {SPEAKERS.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              role="radio"
-              aria-checked={speaker === item.id}
-              className={`vs-speaker${speaker === item.id ? ' is-active' : ''}`}
-              disabled={disabled}
-              onClick={() => onSpeaker(item.id)}
-            >
-              <strong>{item.tone}</strong>
-              <span>{item.id}{item.lang ? ` · ${item.lang}` : ''}</span>
-            </button>
-          ))}
-        </div>
+        {speakers.length ? (
+          <div className="vs-speakers" role="radiogroup" aria-label="预设音色">
+            {speakers.map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                role="radio"
+                aria-checked={speaker === item.id}
+                className={`vs-speaker${speaker === item.id ? ' is-active' : ''}`}
+                disabled={disabled}
+                onClick={() => onSpeaker(item.id)}
+              >
+                <strong>{item.tone}</strong>
+                <span>{item.id}{item.lang ? ` · ${item.lang}` : ''}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="vs-notice">
+            {languageOption(language).label}暂无内置预设音色，请切到「描述造声」或「参考克隆」来创作这个语种的音色。
+          </p>
+        )}
       </div>
       <div className="vs-field">
         <div className="vs-field-head">

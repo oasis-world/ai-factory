@@ -1,9 +1,13 @@
 import type { ComicVideoRef } from './comicVideoTypes'
 import type { ComicAudioRef } from './comicVoiceTypes'
 import type { ComfyOutputImage } from './comfyTypes'
+import type { VoiceLanguage } from './voiceLanguages'
 
 /** 01 card mode: animated video pipeline or illustrated audio storybook. */
 export type StoryMode = 'video' | 'book'
+
+/** AI narration strategy: keep the full article or write an original commentary. */
+export type StoryAnalyzeMode = 'verbatim' | 'original'
 
 export interface StoryPageImage {
   /** Stable id for this page extraction; stays valid when other images are removed. */
@@ -29,6 +33,7 @@ export interface StoryAnalysis {
   narration: string
   keywords: string[]
   imageCaptions: string[]
+  analyzeMode?: StoryAnalyzeMode
 }
 
 export interface StoryStylePreset {
@@ -66,11 +71,27 @@ export interface StoryVideoClip {
 export interface StoryAudioClip {
   id: string
   ref: ComicAudioRef
+  /** Narration actually spoken (translated when a non-Chinese version). */
   text: string
   voiceLabel: string
   workflowName: string
+  language?: VoiceLanguage
+  /** Original Chinese narration when `text` was translated. */
+  originalText?: string
+  /** Compact codec label when the raw WAV was transcoded. */
+  audioFormat?: string
   createdAt: number
   durationMs: number
+}
+
+/** One playable language version of a storybook's narration. */
+export interface StoryAudioVersion {
+  id: string
+  language?: VoiceLanguage
+  audio: ComicAudioRef
+  text: string
+  voiceLabel: string
+  audioFormat?: string
 }
 
 export interface StoryFinalClip {

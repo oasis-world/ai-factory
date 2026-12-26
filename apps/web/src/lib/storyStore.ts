@@ -1,7 +1,7 @@
 import { readJson, STORAGE_KEYS, writeJson } from './storage'
 import type { StoryCoverImage } from './storyCoverPrompt'
 import type {
-  StoryAnalysis, StoryAudioClip, StoryFinalClip, StoryMode,
+  StoryAnalysis, StoryAnalyzeMode, StoryAudioClip, StoryFinalClip, StoryMode,
   StoryPageData, StoryStyleImage, StoryVideoClip,
 } from './storyTypes'
 
@@ -14,6 +14,7 @@ export interface StoryProjectRecord {
   page: StoryPageData
   analysis: StoryAnalysis
   mode: StoryMode
+  analyzeMode: StoryAnalyzeMode
   narration: string
   coverImage: StoryCoverImage | null
   styleResults: Record<string, StoryStyleImage[]>
@@ -28,7 +29,7 @@ export interface StoryProjectRecord {
 }
 
 export type StoryWorkspaceSnapshot = Pick<StoryProjectRecord,
-  'page' | 'analysis' | 'mode' | 'narration' | 'coverImage'
+  'page' | 'analysis' | 'mode' | 'analyzeMode' | 'narration' | 'coverImage'
   | 'styleResults' | 'activeStyleId' | 'videoClips' | 'activeVideoId'
   | 'voiceClips' | 'activeVoiceId' | 'finalClip'>
 
@@ -53,7 +54,10 @@ function normalize(record: StoryProjectRecord): StoryProjectRecord {
         originalIndex: typeof image.originalIndex === 'number' ? image.originalIndex : index,
       })),
     },
+    createdAt: typeof record.createdAt === 'number' ? record.createdAt : (record.updatedAt || Date.now()),
     mode: record.mode === 'book' ? 'book' : 'video',
+    analyzeMode: record.analyzeMode === 'original' || record.analysis?.analyzeMode === 'original'
+      ? 'original' : 'verbatim',
     narration: typeof record.narration === 'string' ? record.narration : record.analysis.narration,
     coverImage: record.coverImage ?? null,
     styleResults: record.styleResults && typeof record.styleResults === 'object'
@@ -73,7 +77,7 @@ export function loadStoryProjects(): StoryProjectRecord[] {
   return raw
     .filter(isRecord)
     .map(normalize)
-    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, MAX_PROJECTS)
 }
 
@@ -81,7 +85,7 @@ export function saveStoryProjects(projects: StoryProjectRecord[]): void {
   writeJson(STORAGE_KEYS.storyProjects, projects.slice(0, MAX_PROJECTS))
 }
 
-/** Insert or update the project for this page URL, newest first. */
+/** Insert a new project at the top, or update in place without changing list order. */
 export function upsertStoryProject(
   projects: StoryProjectRecord[],
   snapshot: StoryWorkspaceSnapshot,
@@ -96,9 +100,9 @@ export function upsertStoryProject(
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   }
-  const next = [record, ...projects.filter((item) => item.id !== id)]
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, MAX_PROJECTS)
-  saveStoryProjects(next)
-  return next
+  const next = existing
+    ? projects.map((item) => item.id === id ? record : item)
+    : [record, ...projects]
+  saveStoryProjects(next.slice(0, MAX_PROJECTS))
+  return next.slice(0, MAX_PROJECTS)
 }

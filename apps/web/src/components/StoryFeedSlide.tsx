@@ -1,20 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
-import { claimAudioPlayback, releaseAudioPlayback } from '../lib/audioPlayback'
+import { forwardRef, useImperativeHandle, useRef } from 'react'
 import { audioUrl } from '../lib/comfyAudio'
-import { imageUrl } from '../lib/comfyClient'
+import { coverUrl } from '../lib/storyCoverVariant'
+import { versionVoiceName } from '../lib/storyAudioVersions'
 import { formatTime } from '../lib/storyBookExport'
-import type { ComicAudioRef } from '../lib/comicVoiceTypes'
 import type { ComfyOutputImage } from '../lib/comfyTypes'
+import type { StoryAudioVersion } from '../lib/storyTypes'
+import { useStoryFeedAudio } from '../lib/useStoryFeedAudio'
+import { useStoryFeedScrub } from '../lib/useStoryFeedScrub'
 import { Icon } from './Icon'
 import { RisingNarration } from './RisingNarration'
+import { StoryFeedMobileBar } from './StoryFeedMobileBar'
+import { StoryFeedRail } from './StoryFeedRail'
 
 export interface StoryFeedBook {
   id: string
   title: string
-  narration: string
+  url: string
+  siteName: string
+  versions: StoryAudioVersion[]
+  activeVersionId: string
   cover: ComfyOutputImage | null
-  audio: ComicAudioRef
-  voiceLabel: string
   createdAt: number
 }
 
@@ -22,76 +27,53 @@ interface Props {
   book: StoryFeedBook
   index: number
   active: boolean
-  muted: boolean
+  autoNext: boolean
+  hasNext: boolean
+  onToggleAutoNext: () => void
   liked: boolean
   saved: boolean
+  followed: boolean
+  onToggleFollow: () => void
+  activeVersionId: string
+  onSelectVersion: (id: string) => void
   onToggleLike: () => void
   onToggleSave: () => void
   onComment: () => void
   onShare: () => void
+  onPrev: () => void
   onNext: () => void
   onActivePlayChange?: (playing: boolean) => void
 }
 
+export interface StoryFeedSlideHandle {
+  toggle: () => void
+}
+
 /** One full-screen TapTap-style storybook slide: cover, rising text, social rail. */
-export function StoryFeedSlide({
-  book, index, active, muted, liked, saved,
-  onToggleLike, onToggleSave, onComment, onShare, onNext, onActivePlayChange,
-}: Props) {
-  const audioRef = useRef<HTMLAudioElement>(null)
-  const [playing, setPlaying] = useState(false)
-  const [time, setTime] = useState(0)
-  const [duration, setDuration] = useState(0)
+export const StoryFeedSlide = forwardRef<StoryFeedSlideHandle, Props>(function StoryFeedSlide({
+  book, active, autoNext, hasNext, onToggleAutoNext, liked, saved, followed, onToggleFollow,
+  activeVersionId, onSelectVersion, onToggleLike, onToggleSave, onComment, onShare,
+  onPrev, onNext, onActivePlayChange,
+}, ref) {
+  const version = book.versions.find((item) => item.id === activeVersionId) ?? book.versions[0]
+  const audio = useStoryFeedAudio({
+    bookId: book.id, active, autoNext, hasNext, versionId: version.id, onNext, onActivePlayChange,
+  })
+  const progressRef = useRef<HTMLDivElement>(null)
+  const scrubbing = useStoryFeedScrub(progressRef, audio.duration, audio.time, audio.seek, audio.toggle)
+  useImperativeHandle(ref, () => ({ toggle: audio.toggle }), [audio.toggle])
 
-  useEffect(() => {
-    const element = audioRef.current
-    if (!element) return
-    const onPlay = () => { claimAudioPlayback(element); setPlaying(true); onActivePlayChange?.(true) }
-    const onPause = () => { setPlaying(false); releaseAudioPlayback(element); onActivePlayChange?.(false) }
-    const onTime = () => setTime(element.currentTime)
-    const onMeta = () => setDuration(element.duration || 0)
-    element.addEventListener('play', onPlay)
-    element.addEventListener('pause', onPause)
-    element.addEventListener('timeupdate', onTime)
-    element.addEventListener('loadedmetadata', onMeta)
-    return () => {
-      element.removeEventListener('play', onPlay)
-      element.removeEventListener('pause', onPause)
-      element.removeEventListener('timeupdate', onTime)
-      element.removeEventListener('loadedmetadata', onMeta)
-      releaseAudioPlayback(element)
-    }
-  }, [onActivePlayChange])
-
-  useEffect(() => {
-    const element = audioRef.current
-    if (!element) return
-    element.muted = muted
-  }, [muted])
-
-  useEffect(() => {
-    if (active || !audioRef.current) return
-    audioRef.current.pause()
-    audioRef.current.currentTime = 0
-    setTime(0)
-  }, [active])
-
-  const toggle = () => {
-    const element = audioRef.current
-    if (!element) return
-    if (element.paused) {
-      if (element.ended) element.currentTime = 0
-      void element.play().catch(() => { /* autoplay blocked until user taps */ })
-    } else {
-      element.pause()
-    }
+  const handleSelectVersion = (id: string) => {
+    if (audio.prepareVersionSwitch(id, version.id)) onSelectVersion(id)
   }
-
-  const cover = book.cover ? imageUrl(book.cover) : ''
-  const progress = duration ? Math.min(1, time / duration) : 0
+  const cover = book.cover ? coverUrl(book.cover) : ''
+  const progress = audio.duration > 0
+    ? Math.min(1, Math.max(0, audio.time / audio.duration)) : 0
+  const paused = active && !audio.playing
+  const showProgress = scrubbing || paused
 
   return (
-    <section className={`sf-slide${active ? ' is-active' : ''}`} aria-label={book.title}>
+    <section className={`sf-slide${active ? ' is-active' : ''}${paused ? ' is-paused' : ''}`} aria-label={book.title}>
       <div
         className={`sf-ambient${cover ? ' has-cover' : ''}`}
         style={cover ? { backgroundImage: `url("${cover}")` } : undefined}
@@ -100,12 +82,26 @@ export function StoryFeedSlide({
       <div className="sf-veil" aria-hidden="true" />
 
       <div className="sf-stage">
-        <div className="sf-index">{String(index + 1).padStart(2, '0')} · 有声故事书</div>
+        <div className="sf-index">选择音色</div>
+        <div className="sf-langs" role="group" aria-label="选择音色">
+          {book.versions.map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              className={`sf-lang${item.id === version.id ? ' is-active' : ''}`}
+              aria-pressed={item.id === version.id}
+              title={item.voiceLabel}
+              onClick={() => handleSelectVersion(item.id)}
+            >
+              {versionVoiceName(item)}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
-          className={`sf-cover${playing ? ' is-playing' : ''}`}
-          onClick={toggle}
-          aria-label={playing ? '暂停朗读' : '点击播放故事'}
+          className={`sf-cover${audio.playing ? ' is-playing' : ''}`}
+          onClick={audio.toggle}
+          aria-label={audio.playing ? '暂停朗读' : '点击播放故事'}
         >
           {cover ? (
             <img src={cover} alt={book.title} />
@@ -113,71 +109,89 @@ export function StoryFeedSlide({
             <span className="sf-cover-empty"><Icon name="book" size={42} /></span>
           )}
           <div className="sf-cover-glow" aria-hidden="true" />
-          {!playing && (
-            <span className="sf-cover-play"><Icon name="play" size={24} /></span>
-          )}
-          <div className="sf-cover-text" onClick={(event) => event.stopPropagation()}>
+          <div className="sf-cover-text">
             <RisingNarration
-              audioRef={audioRef}
-              narration={book.narration}
-              duration={duration}
-              playing={playing && active}
+              audioRef={audio.audioRef}
+              narration={version.text}
+              duration={audio.duration}
+              playing={audio.playing && active}
             />
           </div>
         </button>
       </div>
 
-      <div className="sf-rail">
-        <span className="sf-avatar" title="我的书架">我</span>
-        <button
-          type="button"
-          className={`sf-rail-btn${liked ? ' is-liked' : ''}`}
-          aria-label={liked ? '取消点赞' : '点赞'}
-          onClick={onToggleLike}
-        >
-          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-            <path d="M12 20.5s-7.5-4.7-9.3-9C1.4 8 3.6 4.6 7.2 4.6c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.6 0 5.8 3.4 4.5 6.9-1.8 4.3-9.3 9-9.3 9Z"
-              fill={liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" />
-          </svg>
-          <small>{liked ? '已赞' : '点赞'}</small>
-        </button>
-        <button type="button" className="sf-rail-btn" aria-label="评论（即将开放）" onClick={onComment}>
-          <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-            <path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 20l1.4-4.6A7.5 7.5 0 1 1 20 11.5Z" />
-          </svg>
-          <small>评论</small>
-        </button>
-        <button
-          type="button"
-          className={`sf-rail-btn${saved ? ' is-saved' : ''}`}
-          aria-label={saved ? '取消收藏' : '收藏'}
-          onClick={onToggleSave}
-        >
-          <Icon name="download" size={23} />
-          <small>收藏</small>
-        </button>
-        <button type="button" className="sf-rail-btn" aria-label="分享（即将开放）" onClick={onShare}>
-          <Icon name="share" size={23} />
-          <small>分享</small>
-        </button>
-        <button type="button" className="sf-rail-btn" aria-label="下一本" onClick={onNext}>
-          <span className="sf-next-arrow">↓</span>
-          <small>下一个</small>
-        </button>
-      </div>
+      <button
+        type="button"
+        className="sf-center-play"
+        onClick={audio.toggle}
+        aria-label="继续播放"
+        tabIndex={paused ? 0 : -1}
+      >
+        <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true">
+          <path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z" />
+        </svg>
+      </button>
+
+      <StoryFeedRail
+        url={book.url}
+        liked={liked}
+        saved={saved}
+        autoNext={autoNext}
+        onToggleAutoNext={onToggleAutoNext}
+        onToggleLike={onToggleLike}
+        onComment={onComment}
+        onToggleSave={onToggleSave}
+        onShare={onShare}
+        onPrev={onPrev}
+        onNext={onNext}
+      />
 
       <div className="sf-foot">
         <div className="sf-foot-copy">
           <strong>{book.title}</strong>
-          <span>{book.voiceLabel} · {formatTime(duration)}</span>
+          <span className="sf-source">
+            {book.siteName && <em>{book.siteName}</em>}
+            <a href={book.url} target="_blank" rel="noreferrer">原文链接</a>
+          </span>
         </div>
-        <button type="button" className="sf-foot-play" onClick={toggle} aria-label={playing ? '暂停' : '播放'}>
-          {playing ? '暂停' : '播放'}
+        <button type="button" className="sf-foot-play" onClick={audio.toggle} aria-label={audio.playing ? '暂停' : '播放'}>
+          {audio.playing ? '暂停' : '播放'}
         </button>
       </div>
-      <div className="sf-progress" aria-hidden="true"><i style={{ width: `${progress * 100}%` }} /></div>
+      <StoryFeedMobileBar
+        title={book.title}
+        siteName={book.siteName}
+        url={book.url}
+        followed={followed}
+        liked={liked}
+        saved={saved}
+        autoNext={autoNext}
+        onToggleFollow={onToggleFollow}
+        onToggleLike={onToggleLike}
+        onComment={onComment}
+        onToggleSave={onToggleSave}
+        onShare={onShare}
+        onToggleAutoNext={onToggleAutoNext}
+      />
+      <div
+        ref={progressRef}
+        className={`sf-progress${scrubbing ? ' is-scrubbing' : ''}${showProgress ? ' is-visible' : ''}`}
+      >
+        <div className="sf-time" aria-label="播放时间">
+          {formatTime(audio.time)} / {formatTime(audio.duration)}
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={1000}
+          value={audio.duration ? Math.round((audio.time / audio.duration) * 1000) : 0}
+          aria-label="播放进度"
+          style={{ background: `linear-gradient(to right, #6ed3b4 0%, #6ed3b4 ${progress * 100}%, rgba(255,255,255,.14) ${progress * 100}%, rgba(255,255,255,.14) 100%)` }}
+          onChange={(event) => audio.seek(Number(event.target.value) / 1000)}
+        />
+      </div>
 
-      <audio ref={audioRef} src={audioUrl(book.audio)} preload="metadata" />
+      <audio ref={audio.audioRef} src={audioUrl(version.audio)} loop={!autoNext || !hasNext} preload="metadata" />
     </section>
   )
-}
+})

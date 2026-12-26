@@ -8,7 +8,8 @@ import { qwenSpeakerOf } from './comicVoiceTypes'
 import { applyGraphSeed, randomizeSeeds } from './comfyWorkflowLibrary'
 import { convertWorkflow } from './workflowConvert'
 import type { ComfyApiGraph } from './comfyTypes'
-import type { StoryVoiceSource } from './useStoryVoice'
+import type { StoryVoiceSource } from './storyVoiceSource'
+import { speakerAccentHint } from './voiceLanguages'
 import { fileExtOf } from './comfyJob'
 
 export interface VoiceGraphResult {
@@ -36,8 +37,10 @@ export async function buildStoryVoiceGraph(request: {
     if (!slot) throw new Error('当前工作流不支持预设音色，请换用 Qwen3-TTS MLX CustomVoice 或选择「描述造声」/「我的音色」。')
     graph[slot.nodeId].inputs[slot.inputName] = source.speaker
     const styleSlot = findStyleSlot(graph, null)
-    if (styleSlot && source.instruct.trim()) {
-      graph[styleSlot.nodeId].inputs[styleSlot.inputName] = source.instruct.trim()
+    const accent = speakerAccentHint(source.speaker)
+    const instruct = [source.instruct.trim(), accent].filter(Boolean).join('；')
+    if (styleSlot && instruct) {
+      graph[styleSlot.nodeId].inputs[styleSlot.inputName] = instruct
     }
     voiceLabel = qwenSpeakerOf(source.speaker)?.label ?? source.speaker
   } else if (source.kind === 'design') {

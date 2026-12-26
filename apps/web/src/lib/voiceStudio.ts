@@ -5,8 +5,11 @@ import type { ComfyApiGraph, WorkflowRef } from './comfyTypes'
 import type { ComicAudioRef } from './comicVoiceTypes'
 import { readJson, STORAGE_KEYS, writeJson } from './storage'
 import { convertWorkflow } from './workflowConvert'
+import { SAMPLE_TEXTS_BY_LANGUAGE, VOICE_IDEAS_BY_LANGUAGE } from './voiceLanguages'
+import type { VoiceLanguage } from './voiceLanguages'
 
 export type VoiceMode = 'design' | 'clone' | 'preset'
+export type { VoiceLanguage }
 
 export interface StudioWorkflow extends WorkflowRef {
   mode: VoiceMode
@@ -22,6 +25,8 @@ export interface StudioReference {
 export interface StudioVoice {
   id: string
   title: string
+  /** Language this timbre was created for; absent in voices saved before languages. */
+  language?: VoiceLanguage
   mode: VoiceMode
   engineLabel: string
   workflowName: string
@@ -49,31 +54,16 @@ export const VOICE_MODES: Array<{
   { id: 'preset', label: '预设音色', hint: '9 个内置真人音色', icon: 'voice' },
 ]
 
-export const VOICE_IDEAS = [
-  { id: 'gentle', label: '温柔女声', text: '温柔甜美的年轻女声，语气亲切自然，带一点笑意' },
-  { id: 'bright', label: '清亮少女', text: '清亮元气的少女声线，音调偏高，语速轻快活泼' },
-  { id: 'magnetic', label: '磁性男声', text: '低沉有磁性的成年男声，语速从容，像深夜电台主播' },
-  { id: 'uncle', label: '醇厚大叔', text: '醇厚稳重的四十岁男声，声音宽厚，说话不紧不慢' },
-  { id: 'elder', label: '沧桑老者', text: '苍老沙哑的老年男声，语速缓慢，带着岁月的故事感' },
-  { id: 'child', label: '稚嫩童声', text: '五六岁孩童的声音，稚嫩清脆，语气好奇又活泼' },
-  { id: 'narrator', label: '纪录片旁白', text: '纪录片旁白声线，沉稳清晰，节奏克制而有感染力' },
-  { id: 'storyteller', label: '说书先生', text: '江湖说书人，声线洪亮有韵味，抑扬顿挫，充满画面感' },
-  { id: 'villain', label: '冷酷反派', text: '低沉冷冽的反派声线，语速偏慢，带着危险的压迫感' },
-  { id: 'robot', label: '机械语音', text: '冷静克制的机械合成音，音色干净平直，停顿规律' },
-] as const
-
-export const SAMPLE_TEXTS = [
-  { label: '日常问候', text: '你好，很高兴认识你。希望今天的声音，能给你带来一点好心情。' },
-  { label: '夜间电台', text: '夜深了，城市慢慢安静下来，只剩下窗外偶尔驶过的车声。' },
-  { label: '故事旁白', text: '很久很久以前，在一座被群山环绕的小城里，住着一个爱听故事的少年。' },
-  { label: 'English', text: 'Hello, welcome to AI Factory. Let’s create something wonderful together.' },
-] as const
+/** Mandarin defaults, kept as aliases for existing callers. */
+export const VOICE_IDEAS = VOICE_IDEAS_BY_LANGUAGE.mandarin
+export const SAMPLE_TEXTS = SAMPLE_TEXTS_BY_LANGUAGE.mandarin
 
 export const PRESET_INSTRUCTIONS = [
   '用温柔亲切的语气说',
   '语速轻快，带一点笑意',
   '低沉缓慢，沉稳有力',
   '压低声音，神秘一点',
+  '用四川成都话朗读，保留地道成都腔',
 ] as const
 
 const MODE_ORDER: Record<VoiceMode, number> = { design: 0, clone: 1, preset: 2 }
@@ -167,30 +157,6 @@ export function loadStudioVoices(): StudioVoice[] {
 
 export function saveStudioVoices(voices: StudioVoice[]): void {
   writeJson(STORAGE_KEYS.voiceLibrary, voices)
-}
-
-function clip(text: string, max = 24): string {
-  const clean = text.replace(/\s+/g, ' ').trim()
-  return clean.length > max ? `${clean.slice(0, max)}…` : clean
-}
-
-export function buildVoiceTitle(input: {
-  mode: VoiceMode
-  description: string
-  speakerLabel: string
-  referenceName: string
-}): string {
-  if (input.mode === 'preset') {
-    const parts = input.speakerLabel.split(' · ')
-    const tone = (parts[1] ?? input.speakerLabel).replace(/（.*?）/g, '')
-    const style = input.description.trim() ? ` · ${clip(input.description, 10)}` : ''
-    return `${tone || '预设音色'}${style}`
-  }
-  if (input.mode === 'clone') {
-    const base = input.referenceName.replace(/\.[^.]+$/, '')
-    return clip(base ? `克隆 · ${base}` : '克隆音色')
-  }
-  return clip(input.description) || '未命名音色'
 }
 
 export function formatVoiceTime(timestamp: number): string {

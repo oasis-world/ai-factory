@@ -1,6 +1,21 @@
 import type { LLMProvider } from '@llm'
 import type { ComfyOutputImage } from './comfyTypes'
+import type { OutputResolution } from './outputResolution'
 import type { StoryAnalysis } from './storyTypes'
+
+/** Portrait 9:16 covers: lighter on phones, sharper on desktop monitors. */
+export const STORY_COVER_MOBILE_RESOLUTION: OutputResolution = {
+  aspectRatio: '9:16 (Portrait Widescreen)',
+  width: 720,
+  height: 1280,
+}
+export const STORY_COVER_DESKTOP_RESOLUTION: OutputResolution = {
+  aspectRatio: '16:9 (Widescreen)',
+  width: 1920,
+  height: 1080,
+}
+/** Default kept for callers that generate a single cover. */
+export const STORY_COVER_RESOLUTION = STORY_COVER_MOBILE_RESOLUTION
 
 export interface StoryCoverStyle {
   id: string
@@ -39,7 +54,10 @@ export const STORY_COVER_STYLES: StoryCoverStyle[] = [
 
 export interface StoryCoverImage {
   id: string
+  /** 720×1280 mobile variant, also the fallback for older covers. */
   image: ComfyOutputImage
+  /** 1080×1920 desktop variant. */
+  desktopImage?: ComfyOutputImage | null
   styleId: string
   styleLabel: string
   prompt: string
@@ -109,7 +127,7 @@ export function buildStoryCoverPrompt(
   return [
     scene.replace(/[.。]+$/, '') + '.',
     style.suffix + '.',
-    'Single cohesive illustration, centered composition, generous negative space, natural lighting, refined detail.',
+    'Single cohesive illustration, centered composition with breathing room, generous negative space, natural lighting, refined detail.',
     'Strictly no text, no letters, no numbers, no typography, no logo, no watermark, no border, no frame, no collage, no multiple panels.',
   ].join(' ')
 }

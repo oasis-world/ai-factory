@@ -33,10 +33,7 @@
   font-size: 13px; font-weight: 650;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.vs-voice-title span {
-  font-size: 10.5px; color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+.vs-voice-title .vs-voice-meta { font-size: 10.5px; color: var(--muted); }
 .vs-voice-desc {
   margin: 0; padding: 7px 9px; border-radius: 9px; background: #f7f9f8;
   color: #4b5551; font-size: 11.5px; line-height: 1.55;

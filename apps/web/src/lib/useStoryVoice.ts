@@ -1,20 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { extractAudios } from './comfyAudio'
+import type { LLMProvider } from '@llm'
 import { stopPrompt } from './comfyClient'
-import { runComfyJob, storyClientId } from './comfyJob'
-import { buildStoryVoiceGraph } from './storyVoiceGraph'
-import {
-  clearVoiceJob, saveVoiceJob, updateVoiceJobPrompt, type StoryVoiceJobRecord,
-} from './storyVoiceJob'
+import { storyClientId } from './comfyJob'
+import { clearVoiceJob } from './storyVoiceJob'
+import { generateStoryVoice } from './storyVoiceGenerate'
 import { resumeVoiceJobOnLoad } from './storyVoiceResume'
 import { useVoiceStudioRun } from './useVoiceStudioRun'
-import type { StudioVoice } from './voiceStudio'
+import type { StoryVoiceSource } from './storyVoiceSource'
+import type { VoiceLanguage } from './voiceLanguages'
 import type { StoryAudioClip, StoryProgress } from './storyTypes'
 
-export type StoryVoiceSource =
-  | { kind: 'preset'; speaker: string; instruct: string }
-  | { kind: 'design'; description: string }
-  | { kind: 'studio'; voice: StudioVoice }
+export type { StoryVoiceSource }
 
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -33,6 +29,7 @@ export function useStoryVoice(
   const [clips, setClips] = useState<StoryAudioClip[]>(() => initial?.clips ?? [])
   const [activeId, setActiveId] = useState(() => initial?.activeId ?? '')
   const [busy, setBusy] = useState(false)
+  const [phase, setPhase] = useState<'idle' | 'translating' | 'tts'>('idle')
   const [progress, setProgress] = useState<StoryProgress | null>(null)
   const [error, setError] = useState('')
   const clientId = useRef('')
@@ -102,17 +99,18 @@ export function useStoryVoice(
     workflowPath: string
     text: string
     source: StoryVoiceSource
+    language?: VoiceLanguage
+    compact?: boolean
+    translate?: { getProvider: () => LLMProvider; model: string }
   }) => {
     if (busy) return
     setError('')
-    const narration = request.text.trim()
-    if (!narration) { setError('请先输入要朗读的文字。'); return }
+    if (!request.text.trim()) { setError('请先输入要朗读的文字。'); return }
     if (!studio.status) {
       setError('连接不到本机 ComfyUI，请先启动它并点击刷新连接。')
       return
     }
-    const workflowPath = request.workflowPath
-    if (!workflowPath || !studio.workflows.some((item) => item.path === workflowPath)) {
+    if (!request.workflowPath || !studio.workflows.some((item) => item.path === request.workflowPath)) {
       setError('请先选择文字转语音（TTS）工作流。')
       return
     }
@@ -123,46 +121,36 @@ export function useStoryVoice(
     setProgress({ done: 0, total: 1 })
     const startedAt = Date.now()
     try {
-      const { graph, voiceLabel, workflowFile } = await buildStoryVoiceGraph({
-        workflowPath,
-        text: narration,
-        source: request.source,
-      }, abort.signal)
-      const job: StoryVoiceJobRecord = {
+      const result = await generateStoryVoice({
         pageUrl,
         clientId: clientId.current,
-        promptId: '',
-        workflowName: workflowFile,
-        text: narration,
-        voiceLabel,
-        startedAt,
-      }
-      saveVoiceJob(job)
-      const audios = await runComfyJob({
-        graph,
-        clientId: clientId.current,
+        workflowPath: request.workflowPath,
+        text: request.text,
+        source: request.source,
+        language: request.language,
+        compact: request.compact,
+        translate: request.translate,
         signal: abort.signal,
-        extract: extractAudios,
-        timeoutMs: 10 * 60 * 1000,
-        timeoutMessage: '等待 ComfyUI 生成配音超时（10 分钟）。',
-        onSubmitted: (promptId) => {
-          activePromptId.current = promptId
-          updateVoiceJobPrompt(job.clientId, promptId)
-        },
-        onProgress: (step, max) => setProgress({ done: 0, total: 1, step, stepMax: max }),
+        startedAt,
+        onPhase: setPhase,
+        onProgress: setProgress,
+        onPromptId: (id) => { activePromptId.current = id },
       })
-      if (abort.signal.aborted || !audios[0]) return
-      const clip: StoryAudioClip = {
-        id: newClipId(),
-        ref: audios[0],
-        text: narration,
-        voiceLabel,
-        workflowName: workflowFile,
+      if (!result) return
+      const id = newClipId()
+      setClips((prev) => [{
+        id,
+        ref: result.ref,
+        text: result.text,
+        originalText: result.originalText,
+        voiceLabel: result.voiceLabel,
+        workflowName: result.workflowFile,
+        language: request.language,
+        audioFormat: result.audioFormat,
         createdAt: Date.now(),
         durationMs: Date.now() - startedAt,
-      }
-      setClips((prev) => [clip, ...prev])
-      setActiveId(clip.id)
+      }, ...prev])
+      setActiveId(id)
       setProgress((prev) => (prev ? { ...prev, done: 1 } : prev))
     } catch (cause) {
       if (!abort.signal.aborted) setError(toMessage(cause))
@@ -173,6 +161,7 @@ export function useStoryVoice(
         activePromptId.current = ''
         clientId.current = ''
         setBusy(false)
+        setPhase('idle')
         setProgress(null)
       }
     }
@@ -185,7 +174,7 @@ export function useStoryVoice(
     connectError: studio.connectError,
     refresh: studio.refresh,
     clips, activeClip, activeId, selectClip: setActiveId, removeClip,
-    generate, stop, busy, progress, error,
+    generate, stop, busy, phase, progress, error,
   }
 }
 

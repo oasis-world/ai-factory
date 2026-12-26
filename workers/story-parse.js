@@ -74,6 +74,26 @@ export function plainText(html) {
   return decodeEntities(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
 }
 
+/** WeChat mp articles embed the official account name in JS or #js_name. */
+export function extractWechatAccount(html) {
+  const patterns = [
+    /\b(?:var\s+)?nickname\s*=\s*(['"])([\s\S]*?)\1/,
+    /\bnickname\s*:\s*(['"])([\s\S]*?)\1/,
+    /<meta\b[^>]*name=["']author["'][^>]*content=["']([^"']+)["']/i,
+    /<meta\b[^>]*content=["']([^"']+)["'][^>]*name=["']author["']/i,
+    /<[^>]*id=["']js_name["'][^>]*>([\s\S]*?)<\//i,
+  ]
+  for (const re of patterns) {
+    const match = html.match(re)
+    const raw = match && (match[2] ?? match[1])
+    const name = plainText(String(raw || '').replace(/\\(['"\\])/g, '$1'))
+      .replace(/^(?:公众号|微信公众平台)[：:\s]*/, '')
+      .trim()
+    if (name && name.length <= 80 && !/^(?:微信公众平台|微信)$/.test(name)) return name
+  }
+  return ''
+}
+
 export function extractText(html) {
   const article = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)

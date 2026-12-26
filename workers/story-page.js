@@ -4,7 +4,8 @@
  * hits CORS; HTML parsing lives in story-parse.js.
  */
 import {
-  collectMeta, extractImages, extractText, normalizePageUrl, plainText,
+  collectMeta, extractImages, extractText, extractWechatAccount,
+  normalizePageUrl, plainText,
 } from './story-parse.js'
 
 export { normalizePageUrl } from './story-parse.js'
@@ -50,7 +51,9 @@ export async function handleStoryPage(rawUrl, fetchImpl = fetch) {
     meta['og:description'] || meta.description || meta['twitter:description'] || '',
   ).slice(0, 600)
   const finalUrl = upstream.url || target.href
-  let siteName = plainText(meta['og:site_name'] || meta['application-name'] || '')
+  let siteName = /mp\.weixin\.qq\.com$/i.test(new URL(finalUrl).hostname)
+    ? extractWechatAccount(html) : ''
+  if (!siteName) siteName = plainText(meta['og:site_name'] || meta['application-name'] || '')
   if (!siteName) {
     try {
       siteName = new URL(finalUrl).hostname.replace(/^www\./, '')

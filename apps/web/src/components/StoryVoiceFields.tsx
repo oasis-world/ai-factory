@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { audioUrl } from '../lib/comfyAudio'
 import { QWEN_SPEAKERS, VOICE_DESCRIPTIONS } from '../lib/comicVoiceTypes'
 import { modeLabel } from '../lib/voiceStudio'
+import { languageShort } from '../lib/voiceLanguages'
 import type { StudioVoice } from '../lib/voiceStudio'
 import { StoryClearableInput } from './StoryField'
 import type { VoiceKind } from '../lib/storyVoiceSource'
@@ -135,7 +136,7 @@ export function StoryVoiceFields({
                 >
                   {studioVoices.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.title} · {modeLabel(item.mode)} · {item.engineLabel}
+                      {item.title}{languageShort(item.language) ? ` · ${languageShort(item.language)}` : ''} · {modeLabel(item.mode)} · {item.engineLabel}
                     </option>
                   ))}
                 </select>

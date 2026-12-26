@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import type { MouseEvent } from 'react'
+import { useImeEnter } from '../lib/ime'
 
 interface ClearableProps {
   value: string
@@ -8,6 +9,7 @@ interface ClearableProps {
   disabled?: boolean
   ariaLabel: string
   maxLength?: number
+  onEnter?: () => void
 }
 
 function ClearButton({ onClear }: { onClear: (event: MouseEvent<HTMLButtonElement>) => void }) {
@@ -27,9 +29,10 @@ function ClearButton({ onClear }: { onClear: (event: MouseEvent<HTMLButtonElemen
 
 /** Single-line studio input with an inside-right clear button. */
 export function ClearableInput({
-  value, onChange, placeholder, disabled, ariaLabel, maxLength,
+  value, onChange, placeholder, disabled, ariaLabel, maxLength, onEnter,
 }: ClearableProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const ime = useImeEnter()
   const clear = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault()
     onChange('')
@@ -46,7 +49,14 @@ export function ClearableInput({
         placeholder={placeholder}
         disabled={disabled}
         maxLength={maxLength}
+        {...ime.imeProps}
         onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (!onEnter || ime.imeConsumesEnter(event)) return
+          if (event.key !== 'Enter') return
+          event.preventDefault()
+          onEnter()
+        }}
       />
       {value && !disabled && <ClearButton onClear={clear} />}
     </div>

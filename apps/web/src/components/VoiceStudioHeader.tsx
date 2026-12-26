@@ -15,7 +15,7 @@ export function VoiceStudioHeader({ online, loading, workflowCount, onRefresh }:
         <span className="page-kicker"><Icon name="wave" size={15} /> VOICE STUDIO</span>
         <h1 className="vs-title">创作音色</h1>
         <p className="vs-subtitle">
-          用一句话描述声音、上传一段参考音频，或选一位内置真人音色 —— 在本地 ComfyUI 里创造属于你的声音。
+          中文普通话、美式英语、英式英语、粤语、日语、韩语，分别创作并取个好记的名字 —— 在本地 ComfyUI 里造出属于你的声音。
         </p>
       </div>
       <div className={`vs-conn${online ? ' is-online' : ''}`}>

@@ -2,24 +2,25 @@ import { useEffect, useRef, useState } from 'react'
 import { claimAudioPlayback, releaseAudioPlayback } from '../lib/audioPlayback'
 import { audioUrl } from '../lib/comfyAudio'
 import { imageUrl } from '../lib/comfyClient'
+import { versionShortLabel } from '../lib/storyAudioVersions'
 import { formatTime } from '../lib/storyBookExport'
-import type { ComicAudioRef } from '../lib/comicVoiceTypes'
 import type { ComfyOutputImage } from '../lib/comfyTypes'
+import type { StoryAudioVersion } from '../lib/storyTypes'
 import { Icon } from './Icon'
 import { RisingNarration } from './RisingNarration'
 
 interface Props {
   title: string
-  narration: string
-  audio: ComicAudioRef
-  voiceLabel: string
+  versions: StoryAudioVersion[]
+  activeId: string
+  onSelectVersion: (id: string) => void
   cover?: ComfyOutputImage | null
 }
 
 const SPEEDS = [1, 1.25, 1.5, 0.75]
 
-/** Distraction-free storybook: blurred cover ambience + narration rising with the voice. */
-export function StoryScrollReader({ title, narration, audio, voiceLabel, cover }: Props) {
+/** Distraction-free storybook: blurred cover ambience + language versions + rising text. */
+export function StoryScrollReader({ title, versions, activeId, onSelectVersion, cover }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
@@ -27,6 +28,8 @@ export function StoryScrollReader({ title, narration, audio, voiceLabel, cover }
   const [speedIndex, setSpeedIndex] = useState(0)
   const [volume, setVolume] = useState(1)
   const [muted, setMuted] = useState(false)
+
+  const active = versions.find((item) => item.id === activeId) ?? versions[0]
 
   useEffect(() => {
     const element = audioRef.current
@@ -56,6 +59,16 @@ export function StoryScrollReader({ title, narration, audio, voiceLabel, cover }
   useEffect(() => {
     const element = audioRef.current
     if (!element) return
+    element.pause()
+    element.currentTime = 0
+    setTime(0)
+    setDuration(0)
+    setPlaying(false)
+  }, [active.id])
+
+  useEffect(() => {
+    const element = audioRef.current
+    if (!element) return
     element.playbackRate = SPEEDS[speedIndex]
     element.volume = muted ? 0 : volume
   }, [speedIndex, muted, volume])
@@ -80,6 +93,7 @@ export function StoryScrollReader({ title, narration, audio, voiceLabel, cover }
 
   const speed = SPEEDS[speedIndex]
   const background = cover ? imageUrl(cover) : undefined
+  if (!active) return null
 
   return (
     <div className={`story-scroll-reader${playing ? ' is-playing' : ''}`}>
@@ -92,13 +106,32 @@ export function StoryScrollReader({ title, narration, audio, voiceLabel, cover }
       <header className="story-reader-head">
         {cover && <img className="story-reader-thumb" src={background} alt="封面" />}
         <span className="story-reader-kicker">✦ 有声故事书</span>
+        {versions.length > 1 && (
+          <div className="story-reader-langs" role="group" aria-label="选择播放语种">
+            {versions.map((version) => (
+              <button
+                type="button"
+                key={version.id}
+                className={`story-reader-lang${version.id === active.id ? ' is-active' : ''}`}
+                aria-pressed={version.id === active.id}
+                title={`${versionShortLabel(version)} · ${version.voiceLabel}`}
+                onClick={() => onSelectVersion(version.id)}
+              >
+                {versionShortLabel(version)}
+              </button>
+            ))}
+          </div>
+        )}
         <h3>{title}</h3>
-        <small>朗读 · {voiceLabel}</small>
+        <small>
+          朗读 · {active.voiceLabel}
+          {active.audioFormat ? ` · ${active.audioFormat}` : ''}
+        </small>
       </header>
 
       <RisingNarration
         audioRef={audioRef}
-        narration={narration}
+        narration={active.text}
         duration={duration}
         playing={playing}
       />
@@ -159,7 +192,7 @@ export function StoryScrollReader({ title, narration, audio, voiceLabel, cover }
         />
       </div>
 
-      <audio ref={audioRef} src={audioUrl(audio)} preload="metadata" />
+      <audio ref={audioRef} src={audioUrl(active.audio)} preload="metadata" />
     </div>
   )
 }

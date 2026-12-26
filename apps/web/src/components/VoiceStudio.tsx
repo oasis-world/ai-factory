@@ -4,41 +4,39 @@ import { QWEN_SPEAKERS } from '../lib/comicVoiceTypes'
 import { useVoiceDescriptionDraft } from '../lib/voiceStudioDraft'
 import { useVoiceReference } from '../lib/useVoiceReference'
 import { useVoiceStudioRun } from '../lib/useVoiceStudioRun'
+import { useVoiceStudioLibrary } from '../lib/useVoiceStudioLibrary'
+import { SAMPLE_TEXTS, type StudioVoice, type VoiceMode } from '../lib/voiceStudio'
 import {
-  buildVoiceTitle, loadStudioVoices, SAMPLE_TEXTS, saveStudioVoices,
-} from '../lib/voiceStudio'
-import type { StudioVoice, VoiceMode } from '../lib/voiceStudio'
-import { VoiceLibrary } from './VoiceLibrary'
+  SAMPLE_TEXTS_BY_LANGUAGE, speakersForLanguage, type VoiceLanguage,
+} from '../lib/voiceLanguages'
+import { pickVoiceName } from '../lib/voiceNames'
+import { VoiceLibrary, type VoiceFilter } from './VoiceLibrary'
 import { VoiceStudioForm } from './VoiceStudioForm'
 import { VoiceStudioHeader } from './VoiceStudioHeader'
 import '../styles/voice-studio.css'
 import '../styles/voice-studio-fields.css'
 import '../styles/voice-studio-library.css'
+import '../styles/voice-studio-languages.css'
 import '../styles/confirm-popover.css'
 
-function newId(): string {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-}
-
-/** Home tab 3: craft new voice timbres from local ComfyUI TTS workflows. */
+/** Home tab 3: craft named voice timbres per language from local ComfyUI TTS workflows. */
 export function VoiceStudio() {
   const run = useVoiceStudioRun()
+  const library = useVoiceStudioLibrary()
   const online = !!run.status
+  const [language, setLanguage] = useState<VoiceLanguage>('mandarin')
   const [mode, setMode] = useState<VoiceMode>('design')
   const [workflowByMode, setWorkflowByMode] = useState<Record<VoiceMode, string>>({
     design: '', clone: '', preset: '',
   })
-  const {
-    description, descriptionId, setDescription, selectIdea,
-  } = useVoiceDescriptionDraft()
+  const { description, descriptionId, setDescription, selectIdea } = useVoiceDescriptionDraft(language)
   const [speaker, setSpeaker] = useState('Vivian')
   const [instruction, setInstruction] = useState('')
   const [referenceText, setReferenceText] = useState('')
   const [cloneStyle, setCloneStyle] = useState('')
   const { reference, pickReference, clearReference } = useVoiceReference()
   const [text, setText] = useState<string>(SAMPLE_TEXTS[0].text)
-  const [voices, setVoices] = useState<StudioVoice[]>(() => loadStudioVoices())
-  const [latest, setLatest] = useState<StudioVoice | null>(null)
+  const [libraryFilter, setLibraryFilter] = useState<VoiceFilter>('all')
   const [reusingId, setReusingId] = useState('')
 
   const modeWorkflows = run.workflows.filter((item) => item.mode === mode)
@@ -57,10 +55,24 @@ export function VoiceStudio() {
     run.setError('')
   }
 
+  const changeLanguage = (next: VoiceLanguage) => {
+    setLanguage(next)
+    library.setVoiceName(pickVoiceName(next, library.usedTitles))
+    setText(SAMPLE_TEXTS_BY_LANGUAGE[next][0].text)
+    const allowed = speakersForLanguage(next)
+    if (!allowed.some((item) => item.id === speaker)) setSpeaker(allowed[0]?.id ?? '')
+    run.setError('')
+  }
+
+  const shuffleName = () => {
+    library.setVoiceName((prev) => pickVoiceName(language, library.usedTitles, prev))
+  }
+
   const handleGenerate = async () => {
     if (!canGenerate || run.generating) return
     const result = await run.generate({
       mode,
+      language,
       workflowPath,
       text,
       description: mode === 'clone' ? cloneStyle : description,
@@ -75,13 +87,9 @@ export function VoiceStudio() {
       : mode === 'clone' ? cloneStyle.trim()
         : instruction.trim()
     const voice: StudioVoice = {
-      id: newId(),
-      title: buildVoiceTitle({
-        mode,
-        description: mode === 'preset' ? instruction : descUsed,
-        speakerLabel: mode === 'preset' ? (speakerInfo?.label ?? speaker) : '',
-        referenceName: reference?.file.name ?? '',
-      }),
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      title: library.voiceName.trim() || pickVoiceName(language, library.usedTitles),
+      language,
       mode,
       engineLabel: selectedWorkflow?.engineLabel ?? 'TTS',
       workflowName: selectedWorkflow?.name ?? workflowPath.split('/').pop() ?? '',
@@ -95,32 +103,8 @@ export function VoiceStudio() {
       createdAt: Date.now(),
       durationMs: result.durationMs,
     }
-    setLatest(voice)
-    setVoices((prev) => {
-      const next = [voice, ...prev].slice(0, 60)
-      saveStudioVoices(next)
-      return next
-    })
-  }
-
-  const handleDelete = (id: string) => {
-    setVoices((prev) => {
-      const next = prev.filter((item) => item.id !== id)
-      saveStudioVoices(next)
-      return next
-    })
-    setLatest((prev) => (prev?.id === id ? null : prev))
-  }
-
-  const handleRename = (id: string, title: string) => {
-    const nextTitle = title.trim()
-    if (!nextTitle) return
-    setVoices((prev) => {
-      const next = prev.map((item) => (item.id === id ? { ...item, title: nextTitle } : item))
-      saveStudioVoices(next)
-      return next
-    })
-    setLatest((prev) => (prev?.id === id ? { ...prev, title: nextTitle } : prev))
+    library.add(voice)
+    setLibraryFilter(language)
   }
 
   const handleReuse = async (voice: StudioVoice) => {
@@ -161,6 +145,12 @@ export function VoiceStudio() {
           online={online}
           loading={run.loadingWorkflows}
           workflows={run.workflows}
+          language={language}
+          onLanguage={changeLanguage}
+          languageCounts={library.languageCounts}
+          voiceName={library.voiceName}
+          onVoiceName={library.setVoiceName}
+          onShuffleName={shuffleName}
           mode={mode}
           onMode={changeMode}
           workflowPath={workflowPath}
@@ -190,14 +180,17 @@ export function VoiceStudio() {
           canGenerate={canGenerate}
           onGenerate={() => void handleGenerate()}
           onStop={run.stop}
-          latest={latest}
+          latest={library.latest}
         />
         <VoiceLibrary
-          voices={voices}
-          onDelete={handleDelete}
-          onRename={handleRename}
+          voices={library.voices}
+          onDelete={library.remove}
+          onRename={library.rename}
+          onShuffleTitle={library.shuffleTitle}
           onReuse={(voice) => void handleReuse(voice)}
           reusingId={reusingId}
+          filter={libraryFilter}
+          onFilter={setLibraryFilter}
         />
       </div>
     </section>

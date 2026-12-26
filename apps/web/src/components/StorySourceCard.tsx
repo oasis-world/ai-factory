@@ -45,12 +45,23 @@ export function StorySourceCard({
       cardId="source"
       step="01"
       title="网页提炼"
-      hint={mode === 'book'
-        ? `选择「图文版」，粘贴文章链接，用 ${modelLabel} 提炼标题与适合朗读的全文旁白（自动去掉段落编号与无关内容），生成封面后配音成书。`
-        : `输入文章或资讯链接，自动提取网页里的全部图片与正文，并用 ${modelLabel} 提炼成标题、摘要与可朗读的旁白。`}
+      hint={source.analyzeMode === 'original'
+        ? `粘贴文章链接，用 ${modelLabel} 提取 3～5 个核心观点并注明出处，生成完全原创的讲解稿。`
+        : `粘贴文章链接，用 ${modelLabel} 保留全文并轻度顺句，生成适合朗读的旁白与封面。`}
       className="story-source-card"
     >
       <StoryModeTabs mode={mode} onChange={onMode} disabled={loading || analyzing} />
+      <div className="story-analyze-modes" role="group" aria-label="AI 解析方式">
+        {(['verbatim', 'original'] as const).map((id) => (
+          <button type="button" key={id}
+            className={`story-analyze-mode${source.analyzeMode === id ? ' is-active' : ''}`}
+            aria-pressed={source.analyzeMode === id} disabled={loading || analyzing}
+            onClick={() => source.setAnalyzeMode(id)}>
+            <strong>{id === 'verbatim' ? '保留原文' : '原创讲解'}</strong>
+            <small>{id === 'verbatim' ? '完整保留正文，仅轻度顺句' : '3～5 个核心观点 + 自己的评述，注明出处'}</small>
+          </button>
+        ))}
+      </div>
 
       {!hideSourceControls && (
         <>
@@ -123,13 +134,12 @@ export function StorySourceCard({
               {analyzing ? '正在用 AI 提炼…' : analysis ? '重新用 AI 提炼' : '用 AI 提炼文字'}
             </button>
             <span className="story-analyze-hint">
-              {analyzing
-                ? `${modelLabel} 正在理解网页内容，请稍候…`
-                : analysis
-                  ? (mode === 'book'
-                    ? '提炼完成，完整旁白已同步到配音流程，可在下方滚动查看。'
-                    : '提炼完成，旁白已同步到下方配音区。')
-                  : '也可以先看看提取出的原文，再决定是否提炼。'}
+              {analyzing ? `${modelLabel} 正在理解网页内容，请稍候…`
+                : analysis && analysis.analyzeMode !== source.analyzeMode ? '已切换解析方式，点「重新用 AI 提炼」生效。'
+                  : analysis ? (source.analyzeMode === 'original'
+                    ? '原创讲解稿已同步到配音流程，注明出处且不复刻原文。'
+                    : '提炼完成，完整旁白已同步到配音流程，可在下方滚动查看。')
+                    : '也可以先看看提取出的原文，再决定是否提炼。'}
             </span>
             {analyzing && (
               <button
@@ -166,7 +176,9 @@ export function StorySourceCard({
               )}
               <div className="story-narration">
                 <span className="story-label">
-                  <span>{mode === 'book' ? '完整旁白 · 用于配音' : '提炼旁白 · 用于配音'}</span>
+                  <span>{source.analyzeMode === 'original'
+                    ? '原创讲解稿 · 用于配音'
+                    : mode === 'book' ? '完整旁白 · 用于配音' : '提炼旁白 · 用于配音'}</span>
                   <em>{analysis.narration.trim().length} 字 · 可滚动查看</em>
                 </span>
                 <p>{analysis.narration}</p>

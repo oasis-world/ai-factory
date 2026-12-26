@@ -1,0 +1,84 @@
+/* Voice Studio: language picker, memorable name field, tags and library filter. */
+.vs-lang-field { margin-top: 0; }
+.vs-langs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.vs-lang {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  min-width: 0; padding: 8px 8px 7px; border: 1px solid var(--line); border-radius: 12px;
+  background: #fbfcfc; text-align: left; color: var(--text);
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+.vs-lang:hover:not(:disabled) { border-color: #b7d2c9; transform: translateY(-1px); }
+.vs-lang:disabled { opacity: 0.6; cursor: not-allowed; }
+.vs-lang strong { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.vs-lang span { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.vs-lang.is-active {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, #f1faf7, #e6f4ef);
+  box-shadow: inset 0 0 0 1px rgba(47, 110, 100, 0.16);
+}
+.vs-lang.is-active strong { color: var(--accent); }
+.vs-lang-count {
+  position: absolute; top: 5px; right: 5px; font-style: normal;
+  min-width: 15px; height: 15px; padding: 0 4px; display: grid; place-items: center;
+  border-radius: 999px; background: #e6f2ee; color: var(--accent); font-size: 9.5px; font-weight: 700;
+}
+
+.vs-modes { margin-top: 14px; }
+.vs-name-row { display: flex; align-items: stretch; gap: 8px; }
+.vs-name-row .vs-input-wrap { flex: 1; min-width: 0; }
+.vs-name-shuffle {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 0 12px; min-height: 38px; border: 1px solid #cfe0d9; border-radius: 12px;
+  background: #f4faf7; color: var(--accent); font-size: 12px; font-weight: 650;
+  transition: background 0.2s, border-color 0.2s;
+}
+.vs-name-shuffle:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
+.vs-name-shuffle:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.vs-lang-badge {
+  display: inline-block; flex-shrink: 0; margin-right: 6px; padding: 1px 6px;
+  border-radius: 999px; background: #e6f2ee; color: var(--accent);
+  font-size: 10px; font-weight: 650; line-height: 1.55; vertical-align: 1px;
+}
+.vs-lang-badge.lang-en-us, .vs-lang-badge.lang-en-gb { background: #eef0fb; color: #5966b0; }
+.vs-lang-badge.lang-cantonese { background: #fbf0e6; color: #b0763d; }
+.vs-lang-badge.lang-ja { background: #fdeef1; color: #b2536e; }
+.vs-lang-badge.lang-ko { background: #f0eefb; color: #7a5bb0; }
+.vs-latest-meta, .vs-voice-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0; }
+.vs-voice-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.vs-lib-filter {
+  display: flex; flex-wrap: wrap; gap: 5px; margin: -2px 0 12px;
+}
+.vs-lib-filter-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px;
+  border: 1px solid var(--line); border-radius: 999px; background: #fff;
+  color: #5c6a66; font-size: 11px; line-height: 1.3;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.vs-lib-filter-pill em { font-style: normal; opacity: 0.7; font-size: 10px; }
+.vs-lib-filter-pill:hover:not(.is-active) { border-color: #b7d2c9; color: var(--accent); }
+.vs-lib-filter-pill.is-active {
+  border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 650;
+}
+.vs-lib-filter-empty {
+  margin: 0; padding: 18px 12px; border: 1px dashed #d5e0dc; border-radius: 14px;
+  background: #f8fbfa; color: var(--muted); font-size: 12px; text-align: center;
+}
+
+@media (max-width: 720px) {
+  .vs-langs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .vs-lang strong { font-size: 11px; }
+  .vs-name-shuffle { padding: 0 9px; font-size: 11.5px; }
+}
+@media (hover: none), (pointer: coarse) {
+  .vs-lang:hover:not(:disabled), .vs-name-shuffle:hover:not(:disabled) { transform: none; }
+  .vs-lang:hover:not(.is-active) { border-color: var(--line); }
+  .vs-lib-filter-pill:hover:not(.is-active) { border-color: var(--line); color: #5c6a66; }
+  .vs-langs, .vs-lib-filter { touch-action: manipulation; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-lang, .vs-name-shuffle, .vs-lib-filter-pill { transition: none; }
+}

@@ -3,7 +3,7 @@ import type { LLMProvider } from '@llm'
 import { cleanArticleText, cleanSpokenNarration, isCompleteNarration } from './storyArticle'
 import { analyzeStoryPage } from './storyAnalyze'
 import { fetchStoryPage, findBrokenImageIds } from './storyPage'
-import type { StoryAnalysis, StoryMode, StoryPageData } from './storyTypes'
+import type { StoryAnalysis, StoryAnalyzeMode, StoryMode, StoryPageData } from './storyTypes'
 
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -13,15 +13,25 @@ function toMessage(cause: unknown): string {
 export function useStorySource(
   getProvider: () => LLMProvider,
   model: string,
-  initial?: { page: StoryPageData; analysis: StoryAnalysis | null },
+  initial?: {
+    page: StoryPageData
+    analysis: StoryAnalysis | null
+    analyzeMode?: StoryAnalyzeMode
+  },
   mode: StoryMode = 'video',
 ) {
   const modeRef = useRef(mode)
   useEffect(() => { modeRef.current = mode }, [mode])
+  const [analyzeMode, setAnalyzeMode] = useState<StoryAnalyzeMode>(
+    () => initial?.analysis?.analyzeMode ?? initial?.analyzeMode ?? 'verbatim')
+  const analyzeModeRef = useRef(analyzeMode)
+  useEffect(() => { analyzeModeRef.current = analyzeMode }, [analyzeMode])
   const [page, setPage] = useState<StoryPageData | null>(() => initial?.page ?? null)
   const [analysis, setAnalysis] = useState<StoryAnalysis | null>(() => {
     const saved = initial?.analysis
-    if (!saved || mode !== 'book' || !initial?.page) return saved ?? null
+    if (!saved || mode !== 'book' || !initial?.page || saved.analyzeMode === 'original') {
+      return saved ?? null
+    }
     const cleaned = cleanArticleText(initial.page.text)
     if (!cleaned) return saved
     const spoken = cleanSpokenNarration(saved.narration)
@@ -124,7 +134,9 @@ export function useStorySource(
     setAnalyzing(true)
     try {
       const provider = getProvider()
-      const result = await analyzeStoryPage(pageData, provider, model, abort.signal, modeRef.current)
+      const result = await analyzeStoryPage(
+        pageData, provider, model, abort.signal, modeRef.current, analyzeModeRef.current,
+      )
       if (abort.signal.aborted) return null
       setAnalysis(result)
       return result
@@ -141,6 +153,7 @@ export function useStorySource(
 
   return {
     page, analysis, epoch, loading, analyzing, error, analyzeError,
+    analyzeMode, setAnalyzeMode,
     extract, analyze, removeImage, stopFetch, stopAnalyze,
   }
 }

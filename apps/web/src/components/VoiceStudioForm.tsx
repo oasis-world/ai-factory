@@ -1,17 +1,26 @@
 import { Icon } from './Icon'
 import { VOICE_MODES } from '../lib/voiceStudio'
 import type { StudioVoice, StudioWorkflow, VoiceMode } from '../lib/voiceStudio'
+import type { VoiceLanguage } from '../lib/voiceLanguages'
 import type { VoiceProgress } from '../lib/useVoiceStudioRun'
+import { VoiceLanguagePicker } from './VoiceLanguagePicker'
+import { VoiceNameField } from './VoiceNameField'
 import { VoiceStudioFields } from './VoiceStudioFields'
 import type { Props as VoiceFieldsProps } from './VoiceStudioFields'
 import { VoiceResultCard } from './VoiceResultCard'
 
-type FieldValues = Omit<VoiceFieldsProps, 'mode' | 'disabled'>
+type FieldValues = Omit<VoiceFieldsProps, 'mode' | 'language' | 'disabled'>
 
 interface Props {
   online: boolean
   loading: boolean
   workflows: StudioWorkflow[]
+  language: VoiceLanguage
+  onLanguage: (language: VoiceLanguage) => void
+  languageCounts?: Partial<Record<VoiceLanguage, number>>
+  voiceName: string
+  onVoiceName: (name: string) => void
+  onShuffleName: () => void
   mode: VoiceMode
   onMode: (mode: VoiceMode) => void
   workflowPath: string
@@ -46,7 +55,8 @@ const RUN_LABELS: Record<VoiceMode, string> = {
 
 /** Composer panel: mode switch, engine picker, mode fields and run actions. */
 export function VoiceStudioForm({
-  online, loading, workflows, mode, onMode, workflowPath, onWorkflow,
+  online, loading, workflows, language, onLanguage, languageCounts,
+  voiceName, onVoiceName, onShuffleName, mode, onMode, workflowPath, onWorkflow,
   fields, generating, progress, error, canGenerate, onGenerate, onStop, latest,
 }: Props) {
   const modeWorkflows = workflows.filter((item) => item.mode === mode)
@@ -61,6 +71,13 @@ export function VoiceStudioForm({
 
   return (
     <section className="vs-panel vs-compose" aria-label="音色创作台">
+      <VoiceLanguagePicker
+        language={language}
+        onLanguage={onLanguage}
+        disabled={generating}
+        counts={languageCounts}
+      />
+
       <div className="vs-modes" role="group" aria-label="创作方式">
         {VOICE_MODES.map((item) => (
           <button
@@ -113,7 +130,7 @@ export function VoiceStudioForm({
 
       {ready && (
         <>
-          <VoiceStudioFields {...fields} mode={mode} disabled={generating} />
+          <VoiceStudioFields {...fields} mode={mode} language={language} disabled={generating} />
 
           {generating && progress && (
             <div className="vs-progress" role="status" aria-live="polite">
@@ -131,6 +148,15 @@ export function VoiceStudioForm({
           )}
 
           {error && <p className="vs-error" role="alert">{error}</p>}
+
+          <VoiceNameField
+            language={language}
+            name={voiceName}
+            onName={onVoiceName}
+            onShuffle={onShuffleName}
+            disabled={generating}
+            onEnter={canGenerate ? onGenerate : undefined}
+          />
 
           <div className="vs-actions">
             <button

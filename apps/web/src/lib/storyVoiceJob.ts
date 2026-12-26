@@ -1,4 +1,5 @@
 import { readJson, STORAGE_KEYS, storage, writeJson } from './storage'
+import type { VoiceLanguage } from './voiceLanguages'
 
 const MAX_AGE_MS = 30 * 60 * 1000
 
@@ -10,6 +11,9 @@ export interface StoryVoiceJobRecord {
   workflowName: string
   text: string
   voiceLabel: string
+  language?: VoiceLanguage
+  originalText?: string
+  compact?: boolean
   startedAt: number
 }
 
@@ -27,6 +31,9 @@ export function loadVoiceJob(): StoryVoiceJobRecord | null {
     workflowName: typeof raw.workflowName === 'string' ? raw.workflowName : '',
     text: typeof raw.text === 'string' ? raw.text : '',
     voiceLabel: typeof raw.voiceLabel === 'string' ? raw.voiceLabel : '工作流默认声音',
+    language: raw.language,
+    originalText: typeof raw.originalText === 'string' ? raw.originalText : '',
+    compact: !!raw.compact,
     startedAt: raw.startedAt,
   }
 }

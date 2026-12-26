@@ -11,10 +11,13 @@ import type { ComfyApiGraph } from './comfyTypes'
 import { randomizeSeeds } from './comfyWorkflowLibrary'
 import { convertWorkflow } from './workflowConvert'
 import type { VoiceMode } from './voiceStudio'
+import type { VoiceLanguage } from './voiceLanguages'
+import { speakerAccentHint, withLanguageHint } from './voiceLanguages'
 
 /** Everything one Voice Studio synthesis run needs. */
 export interface StudioRunRequest {
   mode: VoiceMode
+  language: VoiceLanguage
   workflowPath: string
   text: string
   /** Design description, or optional clone style/emotion. */
@@ -63,7 +66,7 @@ export async function buildStudioGraph(request: StudioRunRequest): Promise<Comfy
     if (!description) throw new Error('请先输入一段音色描述。')
     const slot = findDescriptionSlot(graph)
       ?? findStringSlot(graph, ['voice_description', 'instruct'])
-    if (!write(graph, slot, description)) {
+    if (!write(graph, slot, withLanguageHint(description, request.language))) {
       throw new Error('这个工作流不支持描述造声，请换一个 Voice Design 工作流。')
     }
   } else if (request.mode === 'preset') {
@@ -71,7 +74,9 @@ export async function buildStudioGraph(request: StudioRunRequest): Promise<Comfy
     if (request.speaker) write(graph, speakerSlot, request.speaker)
     const styleSlot = findStyleSlot(graph, null)
       ?? findStringSlot(graph, ['instruct'])
-    write(graph, styleSlot, request.instruction)
+    const accent = speakerAccentHint(request.speaker)
+    const style = withLanguageHint(request.instruction, request.language)
+    write(graph, styleSlot, accent && !style.includes(accent) ? `${style}；${accent}` : style)
   } else {
     if (!request.referenceFile) throw new Error('请先上传一段参考音频。')
     const loadAudioId = findLoadAudioNodeId(graph)
@@ -84,7 +89,7 @@ export async function buildStudioGraph(request: StudioRunRequest): Promise<Comfy
     const textSlotRef = findStringSlot(graph, ['reference_text', 'prompt_text', 'ref_text'])
     write(graph, textSlotRef, request.referenceText)
     const styleSlot = findStringSlot(graph, ['voice_description', 'instruct'])
-    write(graph, styleSlot, request.description)
+    write(graph, styleSlot, withLanguageHint(request.description, request.language))
   }
 
   // A fresh seed every run unlocks new timbres instead of repeating a saved take.

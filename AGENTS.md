@@ -11,6 +11,7 @@
 - `npm run dev` — 本地开发
 - `npm run build` — tsc 类型检查 + vite 构建（**提交前必须通过**）
 - `npm run lint` — ESLint（**提交前必须通过**）
+- **不要主动停止 / 杀掉用户已启动的 `npm run dev`（5173 端口）实例**：改代码直接交给 Vite HMR，需要浏览器验证时复用现有实例；禁止 `pkill vite`、`kill` 或另起 dev server，除非用户明确要求重启。
 
 ## Git 提交纪律
 

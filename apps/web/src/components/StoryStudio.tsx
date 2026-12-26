@@ -20,6 +20,7 @@ import '../styles/story-source.css'
 import '../styles/story-flow.css'
 import '../styles/story-voice-history.css'
 import '../styles/story-loading.css'
+import '../styles/story-language.css'
 
 /** Home tab 4: saved recent pages + one resumable Story Studio workspace. */
 export function StoryStudio({ onGoVoiceStudio }: { onGoVoiceStudio?: () => void }) {

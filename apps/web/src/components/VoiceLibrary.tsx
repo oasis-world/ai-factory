@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { audioUrl } from '../lib/comfyAudio'
 import { claimAudioPlayback } from '../lib/audioPlayback'
-import { useImeEnter } from '../lib/ime'
 import { Icon } from './Icon'
 import { ConfirmPopover } from './ConfirmPopover'
+import { VoiceLanguageBadge } from './VoiceLanguageBadge'
+import { VoiceRenameInput } from './VoiceRenameInput'
+import { VoiceLibraryFilter } from './VoiceLibraryFilter'
+export type { VoiceFilter } from './VoiceLibraryFilter'
+import type { VoiceFilter } from './VoiceLibraryFilter'
+import { voiceLanguageOf } from '../lib/voiceLanguages'
+import type { VoiceLanguage } from '../lib/voiceLanguages'
 import { useConfirmPopover } from '../lib/useConfirmPopover'
 import {
   formatVoiceTime, modeIcon, modeLabel, VOICE_MODES, voiceDownloadName,
@@ -14,40 +20,37 @@ interface VoiceLibraryProps {
   voices: StudioVoice[]
   onDelete: (id: string) => void
   onRename: (id: string, title: string) => void
+  onShuffleTitle: (id: string) => void
   onReuse: (voice: StudioVoice) => void
   reusingId?: string
+  filter: VoiceFilter
+  onFilter: (filter: VoiceFilter) => void
 }
 
 /** Saved voice timbres: replay, download, rename, delete, or reuse as reference. */
-export function VoiceLibrary({ voices, onDelete, onRename, onReuse, reusingId }: VoiceLibraryProps) {
+export function VoiceLibrary({
+  voices, onDelete, onRename, onShuffleTitle, onReuse, reusingId, filter, onFilter,
+}: VoiceLibraryProps) {
   const { confirm, toggle, close } = useConfirmPopover()
   const [editingId, setEditingId] = useState('')
   const [draft, setDraft] = useState('')
-  const inputRef = useRef<HTMLInputElement>(null)
-  const cancelRef = useRef(false)
-  const ime = useImeEnter()
 
-  useEffect(() => {
-    if (!editingId) return
-    inputRef.current?.focus()
-    inputRef.current?.select()
-  }, [editingId])
+  const counts = voices.reduce<Partial<Record<VoiceLanguage, number>>>((acc, voice) => {
+    const id = voiceLanguageOf(voice.language)
+    acc[id] = (acc[id] ?? 0) + 1
+    return acc
+  }, {})
+  const visible = filter === 'all'
+    ? voices : voices.filter((voice) => voiceLanguageOf(voice.language) === filter)
 
   const startEdit = (voice: StudioVoice) => {
-    cancelRef.current = false
     setDraft(voice.title)
     setEditingId(voice.id)
   }
 
   const commitEdit = () => {
-    if (!editingId || cancelRef.current) return
     const title = draft.trim()
     if (title) onRename(editingId, title)
-    setEditingId('')
-  }
-
-  const cancelEdit = () => {
-    cancelRef.current = true
     setEditingId('')
   }
 
@@ -64,10 +67,18 @@ export function VoiceLibrary({ voices, onDelete, onRename, onReuse, reusingId }:
 
         {voices.length ? (
           <>
+            <VoiceLibraryFilter
+              filter={filter}
+              onChange={onFilter}
+              counts={counts}
+              total={voices.length}
+            />
+            {visible.length === 0 ? (
+              <p className="vs-lib-filter-empty">这个语种还没有音色，去左边创作一个吧。</p>
+            ) : (
             <ul className="vs-voice-list">
-              {voices.map((voice) => {
+              {visible.map((voice) => {
                 const src = audioUrl(voice.audio)
-                const confirming = confirm?.id === voice.id
                 const editing = editingId === voice.id
                 return (
                   <li key={voice.id} className="vs-voice-card">
@@ -77,34 +88,31 @@ export function VoiceLibrary({ voices, onDelete, onRename, onReuse, reusingId }:
                       </span>
                       <div className="vs-voice-title">
                         {editing ? (
-                          <input
-                            ref={inputRef}
-                            className="vs-voice-rename-input"
-                            aria-label="音色名称"
-                            maxLength={40}
+                          <VoiceRenameInput
                             value={draft}
-                            {...ime.imeProps}
-                            onChange={(event) => setDraft(event.target.value)}
-                            onBlur={commitEdit}
-                            onKeyDown={(event) => {
-                              if (ime.imeConsumesEnter(event)) return
-                              if (event.key === 'Enter') {
-                                event.preventDefault()
-                                commitEdit()
-                              } else if (event.key === 'Escape') {
-                                event.preventDefault()
-                                cancelEdit()
-                              }
-                            }}
+                            onChange={setDraft}
+                            onCommit={commitEdit}
+                            onCancel={() => setEditingId('')}
                           />
                         ) : (
                           <strong title={voice.title}>{voice.title}</strong>
                         )}
-                        <span>
+                        <span className="vs-voice-meta">
+                          <VoiceLanguageBadge language={voiceLanguageOf(voice.language)} />
                           {modeLabel(voice.mode)} · {voice.engineLabel} · {formatVoiceTime(voice.createdAt)}
                         </span>
                       </div>
                       <div className="vs-voice-actions">
+                        <button
+                          type="button"
+                          className="vs-icon-btn"
+                          aria-label={`换一个音色名字 ${voice.title}`}
+                          title="换一个名字"
+                          disabled={editing}
+                          onClick={() => onShuffleTitle(voice.id)}
+                        >
+                          <Icon name="refresh" size={14} />
+                        </button>
                         <button
                           type="button"
                           className="vs-icon-btn"
@@ -117,11 +125,11 @@ export function VoiceLibrary({ voices, onDelete, onRename, onReuse, reusingId }:
                         </button>
                         <button
                           type="button"
-                          className={`vs-icon-btn confirm-trigger${confirming ? ' is-open' : ''}`}
+                          className={`vs-icon-btn confirm-trigger${confirm?.id === voice.id ? ' is-open' : ''}`}
                           aria-label={`删除音色 ${voice.title}`}
                           title="删除"
                           aria-haspopup="dialog"
-                          aria-expanded={confirming}
+                          aria-expanded={confirm?.id === voice.id}
                           onClick={(event) => toggle(event, voice.id)}
                         >
                           <Icon name="trash" size={15} />
@@ -154,6 +162,7 @@ export function VoiceLibrary({ voices, onDelete, onRename, onReuse, reusingId }:
                 )
               })}
             </ul>
+            )}
             <p className="vs-lib-note">音色记录保存在浏览器，音频文件保存在本机 ComfyUI 输出目录。</p>
           </>
         ) : (

@@ -39,7 +39,8 @@ export function useStoryNarration(
     setState({ epoch: source.epoch, text: initialBody, dirty: false, analysis: '' })
   } else if (!state.dirty && analysisText && state.analysis !== analysisText) {
     setState({ ...state, text: analysisText, analysis: analysisText })
-  } else if (!state.dirty && mode === 'book' && cleaned) {
+  } else if (!state.dirty && mode === 'book' && cleaned
+    && source.analysis?.analyzeMode !== 'original') {
     // Strip visual numbering / promos and restore full core text for older saves.
     const spoken = cleanSpokenNarration(state.text)
     const next = isCompleteNarration(spoken, cleaned) ? spoken : cleaned

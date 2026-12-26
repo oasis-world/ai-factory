@@ -1,6 +1,7 @@
 import { audioUrl } from '../lib/comfyAudio'
 import { claimAudioPlayback } from '../lib/audioPlayback'
 import { Icon } from './Icon'
+import { VoiceLanguageBadge } from './VoiceLanguageBadge'
 import { modeLabel, voiceDownloadName } from '../lib/voiceStudio'
 import type { StudioVoice } from '../lib/voiceStudio'
 
@@ -14,6 +15,7 @@ export function VoiceResultCard({ voice }: { voice: StudioVoice }) {
           <Icon name="wave" size={13} /> 最新作品
         </span>
         <span className="vs-latest-meta">
+          <VoiceLanguageBadge language={voice.language} />
           {modeLabel(voice.mode)} · {voice.engineLabel}
         </span>
       </div>

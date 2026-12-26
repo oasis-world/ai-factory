@@ -106,7 +106,7 @@ export function StoryRecentList({ projects, activeId, onOpen, onDelete, onNew }:
                   <span className="story-recent-title">{title}</span>
                   <span className="story-recent-meta">
                     {hostOf(item.url) && <span>{hostOf(item.url)}</span>}
-                    <span>{formatWhen(item.updatedAt)}</span>
+                    <span>{formatWhen(item.createdAt)}</span>
                     <span>图片 {item.page.images.length}</span>
                     {item.mode === 'book' && <span className="story-recent-tag">故事书</span>}
                     {item.finalClip && <span className="story-recent-tag">已成片</span>}
