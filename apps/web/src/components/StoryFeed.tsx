@@ -34,7 +34,7 @@ function collectBooks(desktop: boolean): StoryFeedBook[] {
 }
 
 /** Full-screen vertical swipe feed for generated audio storybooks. */
-export function StoryFeed() {
+export function StoryFeed({ standalone }: { standalone?: boolean }) {
   const desktop = useDesktopScreen()
   const [cloudBooks, setCloudBooks] = useState<StoryFeedBook[]>([])
   const books = useMemo(() => {
@@ -70,20 +70,21 @@ export function StoryFeed() {
   const containerRef = useRef<HTMLDivElement>(null)
 
   const showToast = useCallback((message: string) => {
-    setToast(message)
-    window.setTimeout(() => setToast((current) => (current === message ? '' : current)), 4000)
+    setToast(message); window.setTimeout(() => setToast((c) => (c === message ? '' : c)), 4000)
   }, [])
+
+  const goCreate = useCallback(() => {
+    if (standalone) showToast('此功能敬请期待'); else navigate(PATHS.home)
+  }, [standalone, showToast])
 
   const scrollToIndex = useCallback((index: number) => {
     const container = containerRef.current
-    if (!container || index < 0 || index >= books.length) return
-    container.scrollTo({ top: index * container.clientHeight, behavior: 'smooth' })
+    if (container && index >= 0 && index < books.length) container.scrollTo({ top: index * container.clientHeight, behavior: 'smooth' })
   }, [books.length])
 
   const activeVersionId = books[activeIndex]
     ? (selectedVersions[books[activeIndex].id] || books[activeIndex].activeVersionId) : ''
-  const { audioRef, playing, time, duration, toggle, seek, jump, prepareVersionSwitch } =
-    useStoryFeedPlayer({ books, activeIndex, activeVersionId, autoNext, onSelectIndex: scrollToIndex })
+  const { audioRef, playing, time, duration, toggle, seek, jump, prepareVersionSwitch } = useStoryFeedPlayer({ books, activeIndex, activeVersionId, autoNext, onSelectIndex: scrollToIndex })
 
   useEffect(() => {
     const previous = window.history.scrollRestoration
@@ -138,7 +139,7 @@ export function StoryFeed() {
   return (
     <div className="sf-page">
       <header className="sf-top">
-        <button type="button" className="sf-top-btn" onClick={() => navigate(PATHS.home)}>
+        <button type="button" className="sf-top-btn" onClick={goCreate}>
           <Icon name="back" size={16} /> 去创作
         </button>
         <div className="sf-tabs" aria-label="推荐与发现">
@@ -152,7 +153,7 @@ export function StoryFeed() {
           <span className="sf-empty-icon"><Icon name="book" size={42} /></span>
           <h2>还没有有声故事书</h2>
           <p>回到「创作故事」，选「图文版」提炼全文、生成封面并用你的音色配音，就能在这里上下滑动刷书了。</p>
-          <button type="button" className="story-btn primary" onClick={() => navigate(PATHS.home)}>
+          <button type="button" className="story-btn primary" onClick={goCreate}>
             去创作第一本
           </button>
           <small>社区点赞、评论、分享与关注功能已预留</small>

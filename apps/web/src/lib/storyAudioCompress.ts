@@ -1,4 +1,5 @@
 import { Mp3Encoder } from '@breezystack/lamejs'
+import opus from '@audio/encode-opus'
 import { audioUrl } from './comfyAudio'
 import type { ComicAudioRef } from './comicVoiceTypes'
 
@@ -80,7 +81,7 @@ async function encodeMp3(buffer: AudioBuffer, kbps = 96): Promise<Blob | null> {
 }
 
 /** Clean 16-bit PCM WAV fallback (no 8-bit quantisation hiss). */
-export function buildWav16(samples: Float32Array, sampleRate: number): Blob {
+function buildWav16(samples: Float32Array, sampleRate: number): Blob {
   const bytes = new Uint8Array(44 + samples.length * 2)
   const view = new DataView(bytes.buffer)
   const write = (offset: number, text: string) => {
@@ -99,7 +100,20 @@ export function buildWav16(samples: Float32Array, sampleRate: number): Blob {
   return new Blob([bytes], { type: 'audio/wav' })
 }
 
-/** Compress TTS narration to clean MP3 (96 kbps) with a 16-bit WAV fallback. */
+/** Encode mono PCM to Ogg Opus (48 kbps): ~0.36 MB/min, clear speech on iOS 18.4+. */
+async function encodeOggOpus(buffer: AudioBuffer, kbps = 48): Promise<Blob | null> {
+  try {
+    const { samples, sampleRate } = await resampleMono(buffer, 48000)
+    const encoder = await opus({ sampleRate, channels: 1, bitrate: kbps, application: 'audio' })
+    const head = encoder.encode([samples])
+    const tail = encoder.flush()
+    encoder.free()
+    const chunks = [head, tail].filter((part) => part.length)
+    return chunks.length ? new Blob(chunks as BlobPart[], { type: 'audio/ogg' }) : null
+  } catch { return null }
+}
+
+/** Compress TTS narration to Ogg Opus (48 kbps), falling back to MP3 / 16-bit WAV. */
 export async function compressStoryAudio(
   ref: ComicAudioRef, signal?: AbortSignal,
 ): Promise<CompressedAudio> {
@@ -108,8 +122,21 @@ export async function compressStoryAudio(
   const original = await response.blob()
   const decoded = await decodeAudio(await original.arrayBuffer())
   if (signal?.aborted) throw new Error('已取消导出。')
-  const mp3 = await encodeMp3(decoded)
   const base = ref.filename.replace(/\.[^.]+$/, '') || 'narration'
+  const opusBlob = await encodeOggOpus(decoded)
+  if (opusBlob && opusBlob.size < original.size) {
+    return {
+      blob: opusBlob,
+      dataUrl: await readAsDataUrl(opusBlob),
+      filename: `${base}.opus`,
+      ext: 'opus',
+      mime: 'audio/ogg',
+      bytes: opusBlob.size,
+      originalBytes: original.size,
+      codec: 'Opus 48 kbps',
+    }
+  }
+  const mp3 = await encodeMp3(decoded)
   if (mp3 && mp3.size < original.size) {
     return {
       blob: mp3,

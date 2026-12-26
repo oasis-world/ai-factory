@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { deleteCloudStoryBook } from '../lib/cloudStoryBooks'
 import { useComicProvider } from '../lib/useComicProvider'
 import { StoryCardFocusContext } from '../lib/storyCardFocus'
 import { useStoryCardFocusMode } from '../lib/useStoryCardFocusMode'
@@ -9,6 +10,7 @@ import {
 import type { StoryMode } from '../lib/storyTypes'
 import { StoryRecentList } from './StoryRecentList'
 import { StoryWorkspace } from './StoryWorkspace'
+import '../styles/story-button.css'
 import '../styles/story-studio.css'
 import '../styles/story-mode.css'
 import '../styles/story-book.css'
@@ -74,6 +76,7 @@ export function StoryStudio({ onGoVoiceStudio }: { onGoVoiceStudio?: () => void 
   }
 
   const deleteProject = (id: string) => {
+    void deleteCloudStoryBook(id)
     setProjects((prev) => {
       const next = prev.filter((item) => item.id !== id)
       saveStoryProjects(next)

@@ -3,7 +3,7 @@ import { audioUrl } from './comfyAudio'
 import { claimAudioPlayback, releaseAudioPlayback } from './audioPlayback'
 import { clearStoryFeedProgress, getStoryFeedProgress, saveStoryFeedProgress } from './storyFeedProgress'
 import {
-  rememberedPosition, setAudioSessionPlayback, shouldSkipNextToggle, startPlayback,
+  rememberedPosition, setAudioSessionPlayback, startPlayback,
 } from './storyFeedAudioUtils'
 import { registerMediaSession } from './storyFeedMediaSession'
 import { useResumeOnVisible } from './useStoryFeedVisibility'
@@ -171,7 +171,6 @@ export function useStoryFeedPlayer({
   useResumeOnVisible(audioRef, trackRef, userPausedRef)
 
   const toggle = useCallback(() => {
-    if (shouldSkipNextToggle()) return
     const element = audioRef.current
     if (!element) return
     if (element.paused) { element.muted = false; startPlayback(element) }

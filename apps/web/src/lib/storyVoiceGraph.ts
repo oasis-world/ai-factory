@@ -23,7 +23,6 @@ export async function buildStoryVoiceGraph(request: {
   workflowPath: string
   text: string
   source: StoryVoiceSource
-  seedOverride?: number
 }, signal: AbortSignal): Promise<VoiceGraphResult> {
   const converted = convertWorkflow(await loadWorkflow(request.workflowPath))
   const graph = structuredClone(converted.graph) as ComfyApiGraph
@@ -89,9 +88,7 @@ export async function buildStoryVoiceGraph(request: {
     if (!applied) throw new Error('当前工作流与这个音色不匹配，请换一个 TTS 工作流。')
     voiceLabel = `我的音色 · ${voice.title}`
   }
-  if (typeof request.seedOverride === 'number') {
-    applyGraphSeed(graph, request.seedOverride)
-  } else if (source.kind === 'studio' && typeof source.voice.seed === 'number') {
+  if (source.kind === 'studio' && typeof source.voice.seed === 'number') {
     applyGraphSeed(graph, source.voice.seed)
   } else {
     randomizeSeeds(graph)

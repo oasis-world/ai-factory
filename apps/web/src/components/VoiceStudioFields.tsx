@@ -1,4 +1,5 @@
 import type { StudioReference, VoiceMode } from '../lib/voiceStudio'
+import type { StudioEngine } from '../lib/voiceStudioEngines'
 import { SAMPLE_TEXTS_BY_LANGUAGE, VOICE_IDEAS_BY_LANGUAGE } from '../lib/voiceLanguages'
 import type { VoiceLanguage } from '../lib/voiceLanguages'
 import { ClearableInput, ClearableTextarea } from './VoiceTextInputs'
@@ -7,6 +8,7 @@ import { VoicePresetFields } from './VoicePresetFields'
 
 export interface Props {
   mode: VoiceMode
+  engine?: StudioEngine
   language: VoiceLanguage
   disabled: boolean
   description: string
@@ -118,7 +120,7 @@ function CloneFields({
 
 /** Mode-specific voice controls plus the shared audition script. */
 export function VoiceStudioFields(props: Props) {
-  const { mode, language, disabled, text, onText } = props
+  const { mode, engine, language, disabled, text, onText } = props
   const samples = SAMPLE_TEXTS_BY_LANGUAGE[language]
   return (
     <>
@@ -134,6 +136,7 @@ export function VoiceStudioFields(props: Props) {
       )}
       {mode === 'preset' && (
         <VoicePresetFields
+          engine={engine}
           language={language}
           speaker={props.speaker}
           onSpeaker={props.onSpeaker}

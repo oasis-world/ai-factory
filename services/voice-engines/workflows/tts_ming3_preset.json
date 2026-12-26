@@ -1,0 +1,94 @@
+{
+ "id": "ai-factory-ming3-preset",
+ "revision": 0,
+ "last_node_id": 2,
+ "last_link_id": 1,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "MLXVoiceClone",
+   "pos": [
+    0,
+    0
+   ],
+   "size": [
+    460,
+    360
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "links": [
+      1
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "MLXVoiceClone"
+   },
+   "widgets_values": [
+    "Qwen3-TTS 1.7B Base (8-bit MLX)",
+    "晚上好，欢迎收听今天的节目。",
+    42,
+    "randomize",
+    0,
+    2.0,
+    0.9,
+    true,
+    "",
+    "",
+    "US_Emma",
+    "zh",
+    "/Users/user/ComfyUI-Shared/models/mlx/Ming-3.0-tts-0.5B-bf16"
+   ]
+  },
+  {
+   "id": 2,
+   "type": "SaveAudio",
+   "pos": [
+    0,
+    380
+   ],
+   "size": [
+    460,
+    200
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "link": 1
+    }
+   ],
+   "outputs": [],
+   "properties": {
+    "Node name for S&R": "SaveAudio"
+   },
+   "widgets_values": [
+    "audio/ai-factory-tts"
+   ]
+  }
+ ],
+ "links": [
+  [
+   1,
+   1,
+   0,
+   2,
+   0,
+   "AUDIO"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {},
+ "version": 0.4
+}

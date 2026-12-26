@@ -3,7 +3,7 @@ import { uploadMediaFile } from './comfyMux'
 import type { ComicAudioRef } from './comicVoiceTypes'
 import { compressStoryAudio } from './storyAudioCompress'
 
-export const COMPACT_AUDIO_HINT = 'MP3 96 kbps（约 0.72 MB/分钟，比 WAV 小约 7 倍）'
+export const COMPACT_AUDIO_HINT = 'Opus 48 kbps（约 0.36 MB/分钟，比 WAV 小约 15 倍）'
 const COMPACT_EXT = /\.(aac|mp3|m4a|ogg|opus)$/i
 
 export function isCompactAudio(ref: ComicAudioRef): boolean {

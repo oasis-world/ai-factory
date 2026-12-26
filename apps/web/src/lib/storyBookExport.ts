@@ -89,7 +89,7 @@ export async function downloadCompressedAsset(
     ? await compressCoverImage(data.cover!, signal)
     : await (async () => {
       const { dataUrl, bytes, codec } = await audioDataUrlForBook(data.audio, signal)
-      const ext = /wav/i.test(codec) ? 'wav' : /aac/i.test(codec) ? 'aac' : 'mp3'
+      const ext = /wav/i.test(codec) ? 'wav' : /aac/i.test(codec) ? 'aac' : /opus/i.test(codec) ? 'opus' : 'mp3'
       const response = await fetch(dataUrl)
       const blob = await response.blob()
       const base = data.audio.filename.replace(/\.[^.]+$/, '') || 'narration'

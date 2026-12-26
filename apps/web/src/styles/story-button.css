@@ -1,0 +1,32 @@
+/* Shared story action buttons (used by Story Studio and the standalone story feed). */
+.story-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid transparent; border-radius: 11px;
+  padding: 9px 15px; font-size: 13px; font-weight: 650; white-space: nowrap;
+  transition: transform 0.15s, filter 0.2s, background 0.2s, border-color 0.2s, opacity 0.2s;
+}
+.story-btn.primary {
+  background: linear-gradient(135deg, #2f6e64, #449484); color: #fff;
+  box-shadow: 0 8px 18px rgba(47, 110, 100, 0.2);
+}
+.story-btn.primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+.story-btn.soft { background: var(--accent-soft); color: var(--accent); border-color: #d2e6df; }
+.story-btn.soft:hover:not(:disabled) { border-color: var(--accent); background: #e0f1eb; }
+.story-btn.ghost { background: #fff; color: #4f5b57; border-color: var(--line); }
+.story-btn.ghost:hover:not(:disabled) { border-color: #b7d2c9; color: var(--accent); }
+.story-btn.story-stop-action { background: #fff8f7; color: #a33e37; border-color: #e7c3bf; }
+.story-btn.story-stop-action:hover:not(:disabled) { background: #fdeceb; color: #a33e37; border-color: #dba7a2; }
+.story-btn.small { padding: 7px 10px; font-size: 12px; border-radius: 9px; }
+.story-btn.wide { min-width: 240px; min-height: 44px; }
+.story-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; }
+@media (max-width: 560px) {
+  .story-btn.wide { width: 100%; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-btn { transition: none; animation: none; }
+}
+@media (hover: none), (pointer: coarse) {
+  .story-btn.primary:hover:not(:disabled), .story-btn.soft:hover:not(:disabled),
+  .story-btn.ghost:hover:not(:disabled), .story-btn.story-stop-action:hover:not(:disabled) { transform: none; filter: none; }
+  .story-btn.story-stop-action:hover:not(:disabled) { background: #fff8f7; color: #a33e37; border-color: #e7c3bf; }
+}

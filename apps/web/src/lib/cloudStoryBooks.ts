@@ -121,7 +121,8 @@ export async function uploadStoryBookToCloud(input: StoryBookUploadInput): Promi
       const blob = await fetchBlob(audioUrl(version.audio))
       const ext = /\.wav$/i.test(version.audio.filename) ? 'wav'
         : /\.m4a$/i.test(version.audio.filename) ? 'm4a'
-          : /\.ogg$/i.test(version.audio.filename) ? 'ogg' : 'mp3'
+          : /\.opus$/i.test(version.audio.filename) ? 'opus'
+            : /\.ogg$/i.test(version.audio.filename) ? 'ogg' : 'mp3'
       const path = `${ownerId}/${key}/${hashText(version.id)}.${ext}`
       await uploadBlob(client, path, blob)
       versions.push({
@@ -170,4 +171,27 @@ export async function loadCloudStoryBooks(desktop = isDesktopScreen()): Promise<
       cover: coverImageFor(cover, desktop), createdAt: Date.parse(row.created_at) || 0,
     }
   }).filter((book) => book.versions.length > 0)
+}
+
+/** Delete an uploaded storybook row and its cover/audio files (session-scoped). */
+export async function deleteCloudStoryBook(id: string): Promise<boolean> {
+  if (!isSupabaseConfigured() || !id) return false
+  try {
+    const client = await getSupabaseClient()
+    const { data: sessionData } = await client.auth.getSession()
+    const uid = sessionData.session?.user?.id
+    if (!uid) return false
+    const { data: rows } = await client.from('story_books')
+      .select('cover_path,cover_desktop_path,versions').eq('id', id).eq('owner_id', uid)
+    const row = (rows ?? [])[0] as Pick<CloudStoryBookRow, 'cover_path' | 'cover_desktop_path' | 'versions'> | undefined
+    const { data, error } = await client.from('story_books')
+      .delete().eq('id', id).eq('owner_id', uid).select('id')
+    if (error || !data?.length) return false
+    const files = [row?.cover_path, row?.cover_desktop_path,
+      ...(row?.versions ?? []).map((v) => v.audio_path)]
+      .filter((path): path is string => Boolean(path))
+    if (files.length) await client.storage.from(STORY_BOOKS_BUCKET).remove(files)
+    window.dispatchEvent(new CustomEvent(STORY_BOOKS_UPDATED_EVENT))
+    return true
+  } catch { return false }
 }

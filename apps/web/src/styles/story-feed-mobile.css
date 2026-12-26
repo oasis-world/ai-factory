@@ -1,5 +1,13 @@
 /* WeChat Channels / Douyin inspired mobile bottom bar and center play affordance. */
 .sf-mobile-bar, .sf-center-play, .sf-scrub-zone, .sf-mobile-title, .sf-mobile-head-meta { display: none; }
+.sf-center-play {
+  position: absolute; z-index: 8; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 96px; height: 96px; display: none; flex-direction: column; align-items: center;
+  justify-content: center; gap: 4px; border: 0; border-radius: 50%; color: #fff; cursor: pointer;
+  background: rgba(16, 32, 29, .45); backdrop-filter: blur(8px); box-shadow: 0 10px 32px rgba(0, 0, 0, .35);
+}
+.sf-center-play-tip { font-size: 11px; font-weight: 650; white-space: nowrap; }
+.sf-slide.is-paused .sf-center-play { display: flex; }
 
 @media (max-width: 759px) {
   .sf-rail, .sf-foot { display: none; }
@@ -21,16 +29,6 @@
   .sf-mobile-head-meta span { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sf-mobile-head-meta a { color: #8cd8c4; text-decoration: underline; text-underline-offset: 2px; }
   .sf-index { position: static; margin-top: 10px; }
-  .sf-center-play {
-    position: absolute; z-index: 8; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    width: 96px; height: 96px; display: none; flex-direction: column;
-    align-items: center; justify-content: center; gap: 4px;
-    border: 0; border-radius: 50%; color: #fff; cursor: pointer;
-    background: rgba(16, 32, 29, .45); backdrop-filter: blur(8px);
-    box-shadow: 0 10px 32px rgba(0, 0, 0, .35);
-  }
-  .sf-center-play-tip { font-size: 11px; font-weight: 650; white-space: nowrap; }
-  .sf-slide.is-paused .sf-center-play { display: flex; }
   /* Gesture overlay over the whole bottom icon row: horizontal drag scrubs anywhere. */
   .sf-scrub-zone {
     position: absolute; z-index: 12; left: 0; right: 0; bottom: 0; display: block;

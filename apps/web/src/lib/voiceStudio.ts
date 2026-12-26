@@ -2,10 +2,13 @@ import type { IconName } from '../components/Icon'
 import { listTtsWorkflows } from './comfyAudio'
 import { uploadMediaFile } from './comfyMux'
 import { loadWorkflow } from './comfyClient'
-import type { ComfyApiGraph, WorkflowRef } from './comfyTypes'
+import type { WorkflowRef } from './comfyTypes'
 import type { ComicAudioRef } from './comicVoiceTypes'
 import { readJson, STORAGE_KEYS, writeJson } from './storage'
 import { convertWorkflow } from './workflowConvert'
+import { classifyStudioGraph } from './voiceStudioClassify'
+
+export { classifyStudioGraph }
 import { SAMPLE_TEXTS_BY_LANGUAGE, VOICE_IDEAS_BY_LANGUAGE } from './voiceLanguages'
 import type { VoiceLanguage } from './voiceLanguages'
 
@@ -73,9 +76,9 @@ export const PRESET_INSTRUCTIONS = [
 
 const MODE_ORDER: Record<VoiceMode, number> = { design: 0, clone: 1, preset: 2 }
 const ENGINE_ORDER: Record<VoiceMode, string[]> = {
-  design: ['qwen3', 'voxcpm2'],
-  clone: ['qwen3', 'voxcpm2'],
-  preset: ['qwen3'],
+  design: ['qwen3', 'voxcpm2', 'ming3', 'custom'],
+  clone: ['qwen3', 'voxcpm2', 'ming3', 'custom'],
+  preset: ['qwen3', 'caramel2', 'kokoro', 'ming3'],
 }
 
 export function modeLabel(mode: VoiceMode): string {
@@ -84,44 +87,6 @@ export function modeLabel(mode: VoiceMode): string {
 
 export function modeIcon(mode: VoiceMode): IconName {
   return VOICE_MODES.find((item) => item.id === mode)?.icon ?? 'wave'
-}
-
-/** Map a saved ComfyUI TTS graph to the Voice Studio mode it can serve. */
-export function classifyStudioGraph(graph: ComfyApiGraph): Pick<StudioWorkflow, 'mode' | 'engine' | 'engineLabel'> | null {
-  const entries = Object.entries(graph)
-  const has = (pattern: RegExp) => entries.some(([, node]) => pattern.test(node.class_type))
-  // ComfyUI-MLX-Audio MLXVoiceClone: mode comes from model/custom_model + ref_audio.
-  const mlx = entries.find(([, node]) => /MLXVoiceClone/i.test(node.class_type))?.[1]
-  if (mlx) {
-    const info = `${String(mlx.inputs?.model ?? '')} ${String(mlx.inputs?.custom_model ?? '')}`.toLowerCase()
-    const isVox = /voxcpm/.test(info)
-    const clone = Array.isArray(mlx.inputs?.ref_audio) || has(/LoadAudio/i)
-    if (clone) {
-      return isVox
-        ? { mode: 'clone', engine: 'voxcpm2', engineLabel: 'VoxCPM2 MLX Clone' }
-        : { mode: 'clone', engine: 'qwen3', engineLabel: 'Qwen3-TTS MLX Clone' }
-    }
-    if (/customvoice/.test(info)) {
-      return { mode: 'preset', engine: 'qwen3', engineLabel: 'Qwen3-TTS MLX CustomVoice' }
-    }
-    if (/voicedesign/.test(info)) {
-      return { mode: 'design', engine: 'qwen3', engineLabel: 'Qwen3-TTS MLX VoiceDesign' }
-    }
-    if (isVox) return { mode: 'design', engine: 'voxcpm2', engineLabel: 'VoxCPM2 MLX' }
-    if (typeof mlx.inputs?.voice === 'string' && mlx.inputs.voice.trim()) {
-      return { mode: 'preset', engine: 'qwen3', engineLabel: 'Qwen3-TTS MLX CustomVoice' }
-    }
-    return { mode: 'design', engine: 'custom', engineLabel: 'MLX 描述造声' }
-  }
-  const hasLoadAudio = has(/LoadAudio/i)
-  if (has(/VoxCPM2_Clone/i)) return { mode: 'clone', engine: 'voxcpm2', engineLabel: 'VoxCPM2 Clone' }
-  if (has(/Qwen3TTSVoiceClone/i)) return { mode: 'clone', engine: 'qwen3', engineLabel: 'Qwen3-TTS Clone' }
-  if (has(/VoxCPM2_TTS/i)) return { mode: 'design', engine: 'voxcpm2', engineLabel: 'VoxCPM2' }
-  if (has(/Qwen3TTSVoiceDesign/i)) return { mode: 'design', engine: 'qwen3', engineLabel: 'Qwen3-TTS VoiceDesign' }
-  if (has(/Qwen3TTSCustomVoice/i)) return { mode: 'preset', engine: 'qwen3', engineLabel: 'Qwen3-TTS CustomVoice' }
-  if (hasLoadAudio) return { mode: 'clone', engine: 'custom', engineLabel: '参考克隆' }
-  if (has(/VoiceDesign|VoxCPM/i)) return { mode: 'design', engine: 'custom', engineLabel: '描述造声' }
-  return null
 }
 
 /** Classify every installed TTS workflow and expose its Voice Studio mode. */

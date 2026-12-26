@@ -11,12 +11,15 @@ import type { ComfyApiGraph } from './comfyTypes'
 import { randomizeSeeds } from './comfyWorkflowLibrary'
 import { convertWorkflow } from './workflowConvert'
 import type { VoiceMode } from './voiceStudio'
+import type { StudioEngine } from './voiceStudioEngines'
+import { applyCaramelParams, applyEngineOverrides } from './voiceStudioEngineParams'
 import type { VoiceLanguage } from './voiceLanguages'
 import { speakerAccentHint, withLanguageHint } from './voiceLanguages'
 
 /** Everything one Voice Studio synthesis run needs. */
 export interface StudioRunRequest {
   mode: VoiceMode
+  engine?: StudioEngine
   language: VoiceLanguage
   workflowPath: string
   text: string
@@ -61,6 +64,12 @@ export async function buildStudioGraph(request: StudioRunRequest): Promise<Comfy
   }
   graph[textSlot.nodeId].inputs[textSlot.inputName] = request.text.trim()
 
+  if (request.engine === 'caramel2') {
+    applyCaramelParams(graph, request)
+    randomizeSeeds(graph)
+    return graph
+  }
+
   if (request.mode === 'design') {
     const description = request.description.trim()
     if (!description) throw new Error('请先输入一段音色描述。')
@@ -91,6 +100,8 @@ export async function buildStudioGraph(request: StudioRunRequest): Promise<Comfy
     const styleSlot = findStringSlot(graph, ['voice_description', 'instruct'])
     write(graph, styleSlot, withLanguageHint(request.description, request.language))
   }
+
+  if (request.engine) applyEngineOverrides(graph, request, request.engine)
 
   // A fresh seed every run unlocks new timbres instead of repeating a saved take.
   randomizeSeeds(graph)

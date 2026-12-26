@@ -1,11 +1,15 @@
 import { useState } from 'react'
-import { audioUrl } from '../lib/comfyAudio'
-import { QWEN_SPEAKERS } from '../lib/comicVoiceTypes'
+import { buildStudioVoice } from '../lib/voiceStudioRecord'
+import { useVoiceStudioReuse } from '../lib/useVoiceStudioReuse'
 import { useVoiceDescriptionDraft } from '../lib/voiceStudioDraft'
 import { useVoiceReference } from '../lib/useVoiceReference'
 import { useVoiceStudioRun } from '../lib/useVoiceStudioRun'
 import { useVoiceStudioLibrary } from '../lib/useVoiceStudioLibrary'
 import { persistReferenceClip, SAMPLE_TEXTS, type StudioVoice, type VoiceMode } from '../lib/voiceStudio'
+import {
+  defaultSpeakerFor, engineSupportsLanguage, engineVoicesFor,
+  type StudioEngine,
+} from '../lib/voiceStudioEngines'
 import { SAMPLE_TEXTS_BY_LANGUAGE, speakersForLanguage, voiceLanguageOf, type VoiceLanguage } from '../lib/voiceLanguages'
 import { pickVoiceName } from '../lib/voiceNames'
 import { VoiceLibrary, type VoiceFilter } from './VoiceLibrary'
@@ -33,7 +37,6 @@ export function VoiceStudio() {
   const { reference, pickReference, clearReference } = useVoiceReference()
   const [text, setText] = useState<string>(SAMPLE_TEXTS[0].text)
   const [libraryFilter, setLibraryFilter] = useState<VoiceFilter>('all')
-  const [reusingId, setReusingId] = useState('')
   const [pendingVoice, setPendingVoice] = useState<StudioVoice | null>(null)
 
   const modeWorkflows = run.workflows.filter((item) => item.mode === mode)
@@ -41,11 +44,25 @@ export function VoiceStudio() {
     ? workflowByMode[mode]
     : (modeWorkflows[0]?.path ?? '')
   const selectedWorkflow = modeWorkflows.find((item) => item.path === workflowPath)
+  const selectedEngine = selectedWorkflow?.engine as StudioEngine | undefined
   const canGenerate = !!workflowPath && !!text.trim() && (mode === 'design'
-    ? !!description.trim() : mode === 'clone' ? !!reference : !!speaker)
+    ? !!description.trim() : mode === 'clone' ? !!reference
+      : !!speaker || (selectedEngine === 'ming3' && !!instruction.trim()))
+
+  const syncSpeaker = (engine: StudioEngine | undefined, next: VoiceLanguage) => {
+    if (!engine) return
+    const voices = engineVoicesFor(engine, next)
+    if (!voices.length) return
+    if (!voices.some((item) => item.id === speaker)) {
+      setSpeaker(defaultSpeakerFor(engine, next))
+    }
+    if (engine === 'caramel2' && !instruction) setInstruction('normal')
+  }
 
   const changeMode = (next: VoiceMode) => {
     setMode(next)
+    const nextWorkflow = run.workflows.find((item) => item.mode === next)
+    syncSpeaker(nextWorkflow?.engine as StudioEngine | undefined, language)
     run.setError('')
   }
 
@@ -55,8 +72,18 @@ export function VoiceStudio() {
     setText(SAMPLE_TEXTS_BY_LANGUAGE[next][0].text)
     const allowed = speakersForLanguage(next)
     if (!allowed.some((item) => item.id === speaker)) setSpeaker(allowed[0]?.id ?? '')
+    syncSpeaker(selectedEngine, next)
     run.setError('')
   }
+
+  const changeWorkflow = (path: string) => {
+    setWorkflowByMode((prev) => ({ ...prev, [mode]: path }))
+    const next = run.workflows.find((item) => item.path === path)
+    syncSpeaker(next?.engine as StudioEngine | undefined, language)
+    run.setError('')
+  }
+
+  const { handleReuse, reusingId } = useVoiceStudioReuse(pickReference, changeMode, run.setError)
 
   const shuffleName = () => {
     library.setVoiceName((prev) => pickVoiceName(language, library.usedTitles, prev))
@@ -64,9 +91,14 @@ export function VoiceStudio() {
 
   const handleGenerate = async () => {
     if (!canGenerate || run.generating) return
+    if (selectedEngine && !engineSupportsLanguage(selectedEngine, language)) {
+      run.setError('当前生成引擎不支持这个语种，请切换语种或换一个生成引擎。')
+      return
+    }
     setPendingVoice(null)
     const result = await run.generate({
       mode,
+      engine: selectedEngine,
       language,
       workflowPath,
       text,
@@ -78,25 +110,15 @@ export function VoiceStudio() {
     })
     if (!result) return
     const referenceRef = mode === 'clone' && reference?.file ? await persistReferenceClip(reference.file) : undefined
-    const speakerInfo = QWEN_SPEAKERS.find((item) => item.id === speaker)
-    const descUsed = mode === 'design' ? description.trim()
-      : mode === 'clone' ? cloneStyle.trim()
-        : instruction.trim()
-    const voice: StudioVoice = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    const voice: StudioVoice = buildStudioVoice({
       title: library.voiceName.trim() || pickVoiceName(language, library.usedTitles),
-      language, mode,
+      language, mode, engine: selectedEngine,
       engineLabel: selectedWorkflow?.engineLabel ?? 'TTS',
       workflowName: selectedWorkflow?.name ?? workflowPath.split('/').pop() ?? '',
-      description: descUsed, text: text.trim(),
-      speaker: mode === 'preset' ? speaker : undefined,
-      speakerLabel: mode === 'preset' ? speakerInfo?.label : undefined,
-      referenceName: mode === 'clone' ? reference?.file.name : undefined, referenceRef,
-      referenceText: mode === 'clone' ? referenceText.trim() || undefined : undefined,
-      audio: result.audio, seed: result.seed,
-      createdAt: Date.now(),
-      durationMs: result.durationMs,
-    }
+      description, text, speaker, instruction, cloneStyle,
+      referenceName: reference?.file.name, referenceRef, referenceText,
+      result,
+    })
     setPendingVoice(voice)
   }
 
@@ -104,28 +126,6 @@ export function VoiceStudio() {
     if (!pendingVoice) return
     library.add(pendingVoice)
     setLibraryFilter(voiceLanguageOf(pendingVoice.language)); setPendingVoice(null)
-  }
-
-  const handleReuse = async (voice: StudioVoice) => {
-    if (reusingId) return
-    setReusingId(voice.id)
-    run.setError('')
-    try {
-      const response = await fetch(audioUrl(voice.audio))
-      const contentType = response.headers.get('content-type') ?? ''
-      if (!response.ok || contentType.includes('text/html')) throw new Error('audio fetch failed')
-      const blob = await response.blob()
-      const ext = voice.audio.filename.split('.').pop()?.toLowerCase() || 'wav'
-      const safeTitle = voice.title.slice(0, 12).replace(/[\\/:*?"<>|]/g, '')
-      const file = new File([blob], `参考-${safeTitle || '音色'}.${ext}`, {
-        type: blob.type || 'audio/wav',
-      })
-      pickReference(file); changeMode('clone'); window.scrollTo({ top: 0, behavior: 'smooth' })
-    } catch {
-      run.setError('无法读取这个音色作为参考音频，请确认本机 ComfyUI 仍在运行。')
-    } finally {
-      setReusingId('')
-    }
   }
 
   return (
@@ -150,8 +150,9 @@ export function VoiceStudio() {
           onShuffleName={shuffleName}
           mode={mode}
           onMode={changeMode}
+          engine={selectedEngine}
           workflowPath={workflowPath}
-          onWorkflow={(path) => setWorkflowByMode((prev) => ({ ...prev, [mode]: path }))}
+          onWorkflow={changeWorkflow}
           fields={{
             description,
             descriptionId,
