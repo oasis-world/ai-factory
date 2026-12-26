@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { uploadStoryBookToCloud } from '../lib/cloudStoryBooks'
 import { toAudioVersion } from '../lib/storyAudioVersions'
 import { COMPACT_AUDIO_HINT } from '../lib/storyAudioCompact'
 import { coverImageFor, useDesktopScreen } from '../lib/storyCoverVariant'
@@ -21,6 +22,8 @@ import { StoryScrollReader } from './StoryScrollReader'
 
 interface Props {
   title: string
+  url: string
+  siteName: string
   narration: string
   onNarration: (value: string) => void
   voice: StoryVoiceState
@@ -31,9 +34,12 @@ interface Props {
 
 /** Card 03: generate one compact MP3 narration per language, play and export them together. */
 export function StoryBookCard({
-  title, narration, onNarration, voice, provider, cover, onGoVoiceStudio,
+  title, url, siteName, narration, onNarration, voice, provider, cover, onGoVoiceStudio,
 }: Props) {
   const [studioVoices] = useState<StudioVoice[]>(() => loadStudioVoices())
+  const [uploading, setUploading] = useState(false)
+  const [uploadNote, setUploadNote] = useState('')
+  const [uploadError, setUploadError] = useState('')
   const [language, setLanguage] = useState<VoiceLanguage>('mandarin')
   const [selectedVoiceId, setSelectedVoiceId] = useState('')
   const available = studioVoices.filter((item) => voiceLanguageOf(item.language) === language)
@@ -60,6 +66,23 @@ export function StoryBookCard({
       compact: true,
       translate: { getProvider: provider.provider, model: provider.model },
     })
+  }
+
+  const handleUploadCloud = async () => {
+    if (!activeVersion || uploading) return
+    setUploadError('')
+    setUploadNote('')
+    setUploading(true)
+    try {
+      const count = await uploadStoryBookToCloud({
+        id: url || title, title, url, siteName, narration, cover, versions,
+      })
+      setUploadNote(`已上传云端（${count} 个语种版本），手机或部署后的网站也能刷到这本书。`)
+    } catch (cause) {
+      setUploadError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setUploading(false)
+    }
   }
 
   return (
@@ -140,6 +163,7 @@ export function StoryBookCard({
             versions={versions}
             activeId={activeVersion.id}
             onSelectVersion={voice.selectClip}
+            onDeleteVersion={voice.removeClip}
             cover={previewCover}
           />
           <StoryBookDownloads
@@ -148,7 +172,24 @@ export function StoryBookCard({
             cover={cover}
             versions={versions}
             activeVersion={activeVersion}
+            cloudAction={
+              <button
+                type="button"
+                className="story-btn primary"
+                disabled={uploading}
+                onClick={() => void handleUploadCloud()}
+              >
+                {uploading ? <StorySpinner size={14} light /> : <Icon name="upload" size={14} />}
+                {uploading ? '正在上传云端…' : '上传云端'}
+              </button>
+            }
           />
+          {(uploadNote || uploadError) && (
+            <div className="story-book-cloud">
+              {uploadNote && <p className="story-book-export-note">{uploadNote}</p>}
+              {uploadError && <p className="story-error" role="alert">{uploadError}</p>}
+            </div>
+          )}
         </div>
       )}
     </StoryCard>

@@ -5,20 +5,19 @@ import { Icon } from './Icon'
 import { ConfirmPopover } from './ConfirmPopover'
 import { VoiceLanguageBadge } from './VoiceLanguageBadge'
 import { VoiceRenameInput } from './VoiceRenameInput'
-import { VoiceLibraryFilter } from './VoiceLibraryFilter'
+import { VoiceLibraryFilter, type VoiceFilter } from './VoiceLibraryFilter'
 export type { VoiceFilter } from './VoiceLibraryFilter'
-import type { VoiceFilter } from './VoiceLibraryFilter'
-import { voiceLanguageOf } from '../lib/voiceLanguages'
-import type { VoiceLanguage } from '../lib/voiceLanguages'
+import { voiceLanguageOf, type VoiceLanguage } from '../lib/voiceLanguages'
 import { useConfirmPopover } from '../lib/useConfirmPopover'
 import {
   formatVoiceTime, modeIcon, modeLabel, VOICE_MODES, voiceDownloadName,
+  type StudioVoice, type VoiceMode,
 } from '../lib/voiceStudio'
-import type { StudioVoice, VoiceMode } from '../lib/voiceStudio'
 
 interface VoiceLibraryProps {
   voices: StudioVoice[]
   onDelete: (id: string) => void
+  onDeleteAll: () => void
   onRename: (id: string, title: string) => void
   onShuffleTitle: (id: string) => void
   onReuse: (voice: StudioVoice) => void
@@ -29,7 +28,7 @@ interface VoiceLibraryProps {
 
 /** Saved voice timbres: replay, download, rename, delete, or reuse as reference. */
 export function VoiceLibrary({
-  voices, onDelete, onRename, onShuffleTitle, onReuse, reusingId, filter, onFilter,
+  voices, onDelete, onDeleteAll, onRename, onShuffleTitle, onReuse, reusingId, filter, onFilter,
 }: VoiceLibraryProps) {
   const { confirm, toggle, close } = useConfirmPopover()
   const [editingId, setEditingId] = useState('')
@@ -43,10 +42,7 @@ export function VoiceLibrary({
   const visible = filter === 'all'
     ? voices : voices.filter((voice) => voiceLanguageOf(voice.language) === filter)
 
-  const startEdit = (voice: StudioVoice) => {
-    setDraft(voice.title)
-    setEditingId(voice.id)
-  }
+  const startEdit = (voice: StudioVoice) => { setDraft(voice.title); setEditingId(voice.id) }
 
   const commitEdit = () => {
     const title = draft.trim()
@@ -60,9 +56,16 @@ export function VoiceLibrary({
         <div className="vs-lib-head">
           <div>
             <h2>我的音色</h2>
-            <p>{voices.length ? `${voices.length} 个已保存的声音` : '生成的音色会自动收藏在这里'}</p>
+            <p>{voices.length ? `${voices.length} 个已保存的声音` : '试听通过后点「通过」收藏在这里'}</p>
           </div>
-          {voices.length > 0 && <span className="vs-count-badge">{voices.length}</span>}
+          <div className="vs-lib-head-actions">
+            {voices.length > 0 && <span className="vs-count-badge">{voices.length}</span>}
+            {voices.length > 0 && (
+              <button type="button" className="vs-lib-clear-btn confirm-trigger" onClick={(e) => toggle(e, 'ALL')}>
+                <Icon name="trash" size={13} /> 清空全部
+              </button>
+            )}
+          </div>
         </div>
 
         {voices.length ? (
@@ -169,7 +172,7 @@ export function VoiceLibrary({
           <div className="vs-lib-empty">
             <span className="vs-lib-empty-icon"><Icon name="wave" size={28} /></span>
             <strong>还没有收藏的音色</strong>
-            <p>在左侧描述一个声音、克隆一段参考音频，或挑一个内置真人音色，生成后会出现在这里。</p>
+            <p>在左侧描述一个声音、克隆一段参考音频，或挑一个内置真人音色，试听后点「通过」就会出现在这里。</p>
             <div className="vs-lib-modes" aria-hidden="true">
               {VOICE_MODES.map((mode: { id: VoiceMode; label: string }) => (
                 <span key={mode.id}>{mode.label}</span>
@@ -180,12 +183,13 @@ export function VoiceLibrary({
       </aside>
       <ConfirmPopover
         state={confirm}
-        message="删除这个音色？"
+        message={confirm?.id === 'ALL' ? `删除全部 ${voices.length} 个音色？` : '删除这个音色？'}
+        confirmLabel={confirm?.id === 'ALL' ? '全部删除' : '删除'}
         onCancel={close}
         onConfirm={(id) => {
-          if (editingId === id) setEditingId('')
+          if (id === 'ALL') { setEditingId(''); onDeleteAll() }
+          else { if (editingId === id) setEditingId(''); onDelete(id) }
           close()
-          onDelete(id)
         }}
       />
     </>

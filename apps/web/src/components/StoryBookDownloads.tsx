@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { downloadCompressedAsset, downloadStoryBook } from '../lib/storyBookExport'
 import { coverImageFor, useDesktopScreen } from '../lib/storyCoverVariant'
 import type { StoryCoverImage } from '../lib/storyCoverPrompt'
@@ -12,10 +12,13 @@ interface Props {
   cover?: StoryCoverImage | null
   versions: StoryAudioVersion[]
   activeVersion: StoryAudioVersion
+  cloudAction?: ReactNode
 }
 
 /** Export the whole multi-language storybook or just the current track / cover. */
-export function StoryBookDownloads({ title, narration, cover, versions, activeVersion }: Props) {
+export function StoryBookDownloads({
+  title, narration, cover, versions, activeVersion, cloudAction,
+}: Props) {
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const [exportNote, setExportNote] = useState('')
@@ -46,16 +49,18 @@ export function StoryBookDownloads({ title, narration, cover, versions, activeVe
 
   return (
     <div className="story-book-downloads">
-      <button
-        type="button"
-        className="story-btn primary wide"
-        disabled={exporting}
-        onClick={() => void handleDownloadBook()}
-      >
-        {exporting ? <StorySpinner size={14} light /> : <Icon name="download" size={14} />}
-        {exporting ? '正在打包故事书…'
-          : versions.length > 1 ? `下载有声故事书（含 ${versions.length} 个语种）` : '下载有声故事书（单文件 .html）'}
-      </button>
+      <div className="story-book-download-row">
+        <button
+          type="button"
+          className="story-btn primary wide"
+          disabled={exporting}
+          onClick={() => void handleDownloadBook()}
+        >
+          {exporting ? <StorySpinner size={14} light /> : <Icon name="download" size={14} />}
+          {exporting ? '正在打包…' : '下载本地'}
+        </button>
+        {cloudAction}
+      </div>
       <div className="story-book-mini-links">
         {coverImage && (
           <button

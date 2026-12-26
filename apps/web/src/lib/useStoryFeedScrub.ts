@@ -53,11 +53,21 @@ export function useStoryFeedScrub(
       const span = Math.max(1, element.clientWidth * 0.85)
       seek(Math.min(1, Math.max(0, g.startRatio + dx / span)))
     }
-    const onEnd = () => {
-      if (gesture.current?.mode === 'x') setScrubbing(false)
-      else if (gesture.current?.mode === '') {
-        // A plain tap on the bottom area pauses/resumes, like Douyin / WeChat.
-        latest.current.onTap?.()
+    const onEnd = (event: TouchEvent) => {
+      const g = gesture.current
+      if (g?.mode === 'x') setScrubbing(false)
+      else if (g?.mode === '') {
+        // The gesture overlay sits above the bottom buttons: forward taps to
+        // the button underneath, otherwise tap toggles play/pause.
+        const touch = event.changedTouches[0]
+        const zone = targetRef.current
+        const previous = zone?.style.pointerEvents
+        if (zone) zone.style.pointerEvents = 'none'
+        const under = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : null
+        if (zone) zone.style.pointerEvents = previous ?? ''
+        const control = under?.closest('button, a') as HTMLElement | null
+        if (control && zone?.parentElement?.contains(control)) control.click()
+        else latest.current.onTap?.()
       }
       gesture.current = null
     }

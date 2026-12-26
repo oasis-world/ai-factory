@@ -1,3 +1,4 @@
+import { ensureCloudUserId } from './cloudAuth'
 import { uploadPlazaPage, COMIC_BUCKET } from './cloudPageUpload'
 import { currentPageIndex } from './comicPageNumbers'
 import { plazaPages } from './comicPlaza'
@@ -6,6 +7,7 @@ import { getSupabaseClient } from './supabaseClient'
 import { isSupabaseConfigured } from './supabaseConfig'
 
 export { COMIC_BUCKET } from './cloudPageUpload'
+export { ensureCloudUserId }
 
 /**
  * Cloud comic repository on the Supabase project shared with `one-hour`.
@@ -23,17 +25,6 @@ export { COMIC_BUCKET } from './cloudPageUpload'
  *   touch published comics.
  */
 export const COMIC_PUBLISHED_EVENT = 'ai-factory:comic-published'
-
-/** Existing session, or a fresh anonymous identity (one-hour pattern). */
-export async function ensureCloudUserId(): Promise<string> {
-  const client = await getSupabaseClient()
-  const { data } = await client.auth.getSession()
-  if (data.session?.user) return data.session.user.id
-  const { data: created, error } = await client.auth.signInAnonymously()
-  if (error) throw error
-  if (!created.session?.user) throw new Error('云端登录失败，请稍后重试。')
-  return created.session.user.id
-}
 
 function toUserMessage(cause: unknown): string {
   // Supabase errors are plain objects, not Error instances.

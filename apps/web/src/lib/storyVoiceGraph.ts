@@ -9,7 +9,7 @@ import { applyGraphSeed, randomizeSeeds } from './comfyWorkflowLibrary'
 import { convertWorkflow } from './workflowConvert'
 import type { ComfyApiGraph } from './comfyTypes'
 import type { StoryVoiceSource } from './storyVoiceSource'
-import { speakerAccentHint } from './voiceLanguages'
+import { speakerAccentHint, voiceLanguageOf, withLanguageHint } from './voiceLanguages'
 import { fileExtOf } from './comfyJob'
 
 export interface VoiceGraphResult {
@@ -23,6 +23,7 @@ export async function buildStoryVoiceGraph(request: {
   workflowPath: string
   text: string
   source: StoryVoiceSource
+  seedOverride?: number
 }, signal: AbortSignal): Promise<VoiceGraphResult> {
   const converted = convertWorkflow(await loadWorkflow(request.workflowPath))
   const graph = structuredClone(converted.graph) as ComfyApiGraph
@@ -57,27 +58,40 @@ export async function buildStoryVoiceGraph(request: {
       graph[speakerSlot.nodeId].inputs[speakerSlot.inputName] = voice.speaker
       applied = true
     }
-    const descSlot = voice.description ? findDescriptionSlot(graph) : null
-    if (descSlot && voice.description) {
-      graph[descSlot.nodeId].inputs[descSlot.inputName] = voice.description
+    const hint = withLanguageHint(voice.description, voiceLanguageOf(voice.language))
+    const descSlot = hint ? findDescriptionSlot(graph) : null
+    if (descSlot && hint) {
+      graph[descSlot.nodeId].inputs[descSlot.inputName] = hint
       applied = true
     }
+    const ref = voice.referenceRef ?? voice.audio
     const loadAudioId = findLoadAudioNodeId(graph)
     if (loadAudioId) {
-      const response = await fetch(audioUrl(voice.audio), { signal })
+      const response = await fetch(audioUrl(ref), { signal })
       if (!response.ok) throw new Error('我的音色音频读取失败，请确认 ComfyUI 仍在运行。')
       const blob = await response.blob()
       const stored = await uploadMediaFile(
-        blob, `story-voice-ref-${Date.now()}.${fileExtOf(voice.audio.filename, 'wav')}`,
+        blob, `story-voice-ref-${Date.now()}.${fileExtOf(ref.filename, 'wav')}`,
         signal,
       )
       if (!setReferenceAudio(graph, loadAudioId, stored)) throw new Error('无法写入参考音频。')
       applied = true
+      if (voice.referenceText) {
+        for (const [nodeId, node] of Object.entries(graph)) {
+          for (const name of ['reference_text', 'prompt_text', 'ref_text']) {
+            if (typeof node.inputs?.[name] === 'string') {
+              graph[nodeId].inputs[name] = voice.referenceText.trim()
+            }
+          }
+        }
+      }
     }
     if (!applied) throw new Error('当前工作流与这个音色不匹配，请换一个 TTS 工作流。')
     voiceLabel = `我的音色 · ${voice.title}`
   }
-  if (source.kind === 'studio' && typeof source.voice.seed === 'number') {
+  if (typeof request.seedOverride === 'number') {
+    applyGraphSeed(graph, request.seedOverride)
+  } else if (source.kind === 'studio' && typeof source.voice.seed === 'number') {
     applyGraphSeed(graph, source.voice.seed)
   } else {
     randomizeSeeds(graph)

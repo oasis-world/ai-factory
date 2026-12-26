@@ -54,6 +54,7 @@ export const STORAGE_KEYS = {
   storyVoiceJob: 'ai-factory-story-voice-job-v1',
   storyFeedAutoNext: 'ai-factory-story-feed-auto-next-v1',
   storyFeedProgress: 'ai-factory-story-feed-progress-v1',
+  storyFeedActiveIndex: 'ai-factory-story-feed-active-index-v1',
 } as const
 
 /** Parse JSON defensively: corrupt or missing entries fall back silently. */

@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import { claimAudioPlayback, releaseAudioPlayback } from '../lib/audioPlayback'
+import { useRef } from 'react'
 import { audioUrl } from '../lib/comfyAudio'
 import { imageUrl } from '../lib/comfyClient'
-import { versionShortLabel } from '../lib/storyAudioVersions'
 import { formatTime } from '../lib/storyBookExport'
+import { versionVoiceName } from '../lib/storyAudioVersions'
 import type { ComfyOutputImage } from '../lib/comfyTypes'
 import type { StoryAudioVersion } from '../lib/storyTypes'
+import { STORY_READER_SPEEDS, useStoryReaderAudio } from '../lib/useStoryReaderAudio'
+import { useConfirmPopover } from '../lib/useConfirmPopover'
+import { ConfirmPopover } from './ConfirmPopover'
 import { Icon } from './Icon'
 import { RisingNarration } from './RisingNarration'
 
@@ -14,84 +16,21 @@ interface Props {
   versions: StoryAudioVersion[]
   activeId: string
   onSelectVersion: (id: string) => void
+  onDeleteVersion?: (id: string) => void
   cover?: ComfyOutputImage | null
 }
 
-const SPEEDS = [1, 1.25, 1.5, 0.75]
-
 /** Distraction-free storybook: blurred cover ambience + language versions + rising text. */
-export function StoryScrollReader({ title, versions, activeId, onSelectVersion, cover }: Props) {
+export function StoryScrollReader({
+  title, versions, activeId, onSelectVersion, onDeleteVersion, cover,
+}: Props) {
   const audioRef = useRef<HTMLAudioElement>(null)
-  const [playing, setPlaying] = useState(false)
-  const [time, setTime] = useState(0)
-  const [duration, setDuration] = useState(0)
-  const [speedIndex, setSpeedIndex] = useState(0)
-  const [volume, setVolume] = useState(1)
-  const [muted, setMuted] = useState(false)
-
+  const confirm = useConfirmPopover()
   const active = versions.find((item) => item.id === activeId) ?? versions[0]
-
-  useEffect(() => {
-    const element = audioRef.current
-    if (!element) return
-    const onPlay = () => { claimAudioPlayback(element); setPlaying(true) }
-    const onPause = () => { setPlaying(false); releaseAudioPlayback(element) }
-    const onEnded = () => { setPlaying(false); setTime(element.duration || 0) }
-    const onTime = () => setTime(element.currentTime)
-    const onMeta = () => setDuration(element.duration || 0)
-    element.addEventListener('play', onPlay)
-    element.addEventListener('pause', onPause)
-    element.addEventListener('ended', onEnded)
-    element.addEventListener('timeupdate', onTime)
-    element.addEventListener('loadedmetadata', onMeta)
-    element.addEventListener('durationchange', onMeta)
-    return () => {
-      element.removeEventListener('play', onPlay)
-      element.removeEventListener('pause', onPause)
-      element.removeEventListener('ended', onEnded)
-      element.removeEventListener('timeupdate', onTime)
-      element.removeEventListener('loadedmetadata', onMeta)
-      element.removeEventListener('durationchange', onMeta)
-      releaseAudioPlayback(element)
-    }
-  }, [])
-
-  useEffect(() => {
-    const element = audioRef.current
-    if (!element) return
-    element.pause()
-    element.currentTime = 0
-    setTime(0)
-    setDuration(0)
-    setPlaying(false)
-  }, [active.id])
-
-  useEffect(() => {
-    const element = audioRef.current
-    if (!element) return
-    element.playbackRate = SPEEDS[speedIndex]
-    element.volume = muted ? 0 : volume
-  }, [speedIndex, muted, volume])
-
-  const toggle = () => {
-    const element = audioRef.current
-    if (!element) return
-    if (element.paused) {
-      if (element.ended) element.currentTime = 0
-      void element.play().catch(() => { /* browser blocked playback */ })
-    } else {
-      element.pause()
-    }
-  }
-
-  const seek = (value: number) => {
-    const element = audioRef.current
-    if (!element || !duration) return
-    element.currentTime = (value / 1000) * duration
-    setTime(element.currentTime)
-  }
-
-  const speed = SPEEDS[speedIndex]
+  const {
+    playing, time, duration, speed, volume, muted,
+    setSpeedIndex, setVolume, setMuted, toggle, seek,
+  } = useStoryReaderAudio(audioRef, active?.id ?? '')
   const background = cover ? imageUrl(cover) : undefined
   if (!active) return null
 
@@ -109,16 +48,28 @@ export function StoryScrollReader({ title, versions, activeId, onSelectVersion, 
         {versions.length > 1 && (
           <div className="story-reader-langs" role="group" aria-label="选择播放语种">
             {versions.map((version) => (
-              <button
-                type="button"
-                key={version.id}
-                className={`story-reader-lang${version.id === active.id ? ' is-active' : ''}`}
-                aria-pressed={version.id === active.id}
-                title={`${versionShortLabel(version)} · ${version.voiceLabel}`}
-                onClick={() => onSelectVersion(version.id)}
-              >
-                {versionShortLabel(version)}
-              </button>
+              <div className="story-reader-lang-item" key={version.id}>
+                <button
+                  type="button"
+                  className={`story-reader-lang${version.id === active.id ? ' is-active' : ''}`}
+                  aria-pressed={version.id === active.id}
+                  title={version.voiceLabel}
+                  onClick={() => onSelectVersion(version.id)}
+                >
+                  {versionVoiceName(version)}
+                </button>
+                {onDeleteVersion && (
+                  <button
+                    type="button"
+                    className="story-reader-lang-del confirm-trigger"
+                    aria-label={`删除${versionVoiceName(version)}音色`}
+                    title="删除这个音色版本"
+                    onClick={(event) => confirm.toggle(event, version.id)}
+                  >
+                    <Icon name="close" size={10} />
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         )}
@@ -166,7 +117,7 @@ export function StoryScrollReader({ title, versions, activeId, onSelectVersion, 
           className="story-reader-speed"
           title="切换播放速度"
           aria-label={`播放速度 ${speed} 倍`}
-          onClick={() => setSpeedIndex((index) => (index + 1) % SPEEDS.length)}
+          onClick={() => setSpeedIndex((index) => (index + 1) % STORY_READER_SPEEDS.length)}
         >
           {speed}×
         </button>
@@ -193,6 +144,12 @@ export function StoryScrollReader({ title, versions, activeId, onSelectVersion, 
       </div>
 
       <audio ref={audioRef} src={audioUrl(active.audio)} preload="metadata" />
+      <ConfirmPopover
+        state={confirm.confirm}
+        message="删除这个音色版本？"
+        onCancel={confirm.close}
+        onConfirm={(id) => { confirm.close(); onDeleteVersion?.(id) }}
+      />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import type { IconName } from '../components/Icon'
 import { listTtsWorkflows } from './comfyAudio'
+import { uploadMediaFile } from './comfyMux'
 import { loadWorkflow } from './comfyClient'
 import type { ComfyApiGraph, WorkflowRef } from './comfyTypes'
 import type { ComicAudioRef } from './comicVoiceTypes'
@@ -36,6 +37,10 @@ export interface StudioVoice {
   speaker?: string
   speakerLabel?: string
   referenceName?: string
+  /** Original uploaded reference clip, preserved for consistent long narration. */
+  referenceRef?: ComicAudioRef
+  /** Transcript of the reference clip, when provided in Voice Studio. */
+  referenceText?: string
   audio: ComicAudioRef
   /** Seed used when this voice was created; reused for consistent narration. */
   seed?: number
@@ -68,8 +73,8 @@ export const PRESET_INSTRUCTIONS = [
 
 const MODE_ORDER: Record<VoiceMode, number> = { design: 0, clone: 1, preset: 2 }
 const ENGINE_ORDER: Record<VoiceMode, string[]> = {
-  design: ['voxcpm2', 'qwen3'],
-  clone: ['voxcpm2', 'qwen3'],
+  design: ['qwen3', 'voxcpm2'],
+  clone: ['qwen3', 'voxcpm2'],
   preset: ['qwen3'],
 }
 
@@ -137,7 +142,7 @@ export async function listStudioWorkflows(): Promise<StudioWorkflow[]> {
       || engineRank(a) - engineRank(b) || a.name.localeCompare(b.name, 'zh-CN'))
 }
 
-function engineRank(item: StudioWorkflow): number {
+export function engineRank(item: StudioWorkflow): number {
   const order = ENGINE_ORDER[item.mode]
   const index = order.indexOf(item.engine)
   return index < 0 ? order.length : index
@@ -157,6 +162,16 @@ export function loadStudioVoices(): StudioVoice[] {
 
 export function saveStudioVoices(voices: StudioVoice[]): void {
   writeJson(STORAGE_KEYS.voiceLibrary, voices)
+}
+
+/** Persist the original reference clip so long narrations clone the exact voice. */
+export async function persistReferenceClip(file: File): Promise<ComicAudioRef | undefined> {
+  try {
+    const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'wav'
+    const stored = await uploadMediaFile(file, `ai-factory-ref-${Date.now()}.${ext}`)
+    const parts = stored.split('/')
+    return { filename: parts.pop() || stored, subfolder: parts.join('/'), type: 'input' }
+  } catch { return undefined }
 }
 
 export function formatVoiceTime(timestamp: number): string {

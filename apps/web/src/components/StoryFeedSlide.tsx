@@ -1,34 +1,27 @@
-import { forwardRef, useImperativeHandle, useRef } from 'react'
-import { audioUrl } from '../lib/comfyAudio'
+import { forwardRef, useImperativeHandle, useRef, type RefObject } from 'react'
 import { coverUrl } from '../lib/storyCoverVariant'
 import { versionVoiceName } from '../lib/storyAudioVersions'
 import { formatTime } from '../lib/storyBookExport'
-import type { ComfyOutputImage } from '../lib/comfyTypes'
-import type { StoryAudioVersion } from '../lib/storyTypes'
-import { useStoryFeedAudio } from '../lib/useStoryFeedAudio'
+import type { StoryFeedBook } from '../lib/storyFeedTypes'
 import { useStoryFeedScrub } from '../lib/useStoryFeedScrub'
 import { Icon } from './Icon'
 import { RisingNarration } from './RisingNarration'
 import { StoryFeedMobileBar } from './StoryFeedMobileBar'
 import { StoryFeedRail } from './StoryFeedRail'
 
-export interface StoryFeedBook {
-  id: string
-  title: string
-  url: string
-  siteName: string
-  versions: StoryAudioVersion[]
-  activeVersionId: string
-  cover: ComfyOutputImage | null
-  createdAt: number
-}
+export type { StoryFeedBook }
 
 interface Props {
   book: StoryFeedBook
-  index: number
   active: boolean
+  playing: boolean
+  time: number
+  duration: number
+  audioRef: RefObject<HTMLAudioElement | null>
+  onToggle: () => void
+  onSeek: (ratio: number) => void
+  onPrepareVersionSwitch: (id: string) => boolean
   autoNext: boolean
-  hasNext: boolean
   onToggleAutoNext: () => void
   liked: boolean
   saved: boolean
@@ -42,34 +35,29 @@ interface Props {
   onShare: () => void
   onPrev: () => void
   onNext: () => void
-  onActivePlayChange?: (playing: boolean) => void
 }
 
 export interface StoryFeedSlideHandle {
   toggle: () => void
 }
 
-/** One full-screen TapTap-style storybook slide: cover, rising text, social rail. */
+/** One full-screen TapTap-style storybook slide: cover, rising text, social actions. */
 export const StoryFeedSlide = forwardRef<StoryFeedSlideHandle, Props>(function StoryFeedSlide({
-  book, active, autoNext, hasNext, onToggleAutoNext, liked, saved, followed, onToggleFollow,
-  activeVersionId, onSelectVersion, onToggleLike, onToggleSave, onComment, onShare,
-  onPrev, onNext, onActivePlayChange,
+  book, active, playing, time, duration, audioRef, onToggle, onSeek, onPrepareVersionSwitch,
+  autoNext, onToggleAutoNext, liked, saved, followed, onToggleFollow, activeVersionId, onSelectVersion,
+  onToggleLike, onToggleSave, onComment, onShare, onPrev, onNext,
 }, ref) {
   const version = book.versions.find((item) => item.id === activeVersionId) ?? book.versions[0]
-  const audio = useStoryFeedAudio({
-    bookId: book.id, active, autoNext, hasNext, versionId: version.id, onNext, onActivePlayChange,
-  })
-  const progressRef = useRef<HTMLDivElement>(null)
-  const scrubbing = useStoryFeedScrub(progressRef, audio.duration, audio.time, audio.seek, audio.toggle)
-  useImperativeHandle(ref, () => ({ toggle: audio.toggle }), [audio.toggle])
+  const scrubZoneRef = useRef<HTMLDivElement>(null)
+  const scrubbing = useStoryFeedScrub(scrubZoneRef, duration, time, onSeek, onToggle)
+  useImperativeHandle(ref, () => ({ toggle: onToggle }), [onToggle])
 
   const handleSelectVersion = (id: string) => {
-    if (audio.prepareVersionSwitch(id, version.id)) onSelectVersion(id)
+    if (onPrepareVersionSwitch(id)) onSelectVersion(id)
   }
   const cover = book.cover ? coverUrl(book.cover) : ''
-  const progress = audio.duration > 0
-    ? Math.min(1, Math.max(0, audio.time / audio.duration)) : 0
-  const paused = active && !audio.playing
+  const progress = duration > 0 ? Math.min(1, Math.max(0, time / duration)) : 0
+  const paused = active && !playing
   const showProgress = scrubbing || paused
 
   return (
@@ -82,26 +70,29 @@ export const StoryFeedSlide = forwardRef<StoryFeedSlideHandle, Props>(function S
       <div className="sf-veil" aria-hidden="true" />
 
       <div className="sf-stage">
-        <div className="sf-index">选择音色</div>
-        <div className="sf-langs" role="group" aria-label="选择音色">
-          {book.versions.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              className={`sf-lang${item.id === version.id ? ' is-active' : ''}`}
-              aria-pressed={item.id === version.id}
-              title={item.voiceLabel}
-              onClick={() => handleSelectVersion(item.id)}
-            >
-              {versionVoiceName(item)}
-            </button>
-          ))}
+        <div className="sf-mobile-head">
+          <div className="sf-mobile-title">{book.title}</div>
+          <div className="sf-mobile-head-meta">
+            {book.siteName && <span>{book.siteName}</span>}
+            <a href={book.url} target="_blank" rel="noreferrer">原文链接</a>
+          </div>
+          <div className="sf-index">选择音色</div>
+          <div className="sf-langs" role="group" aria-label="选择音色">
+            {book.versions.map((item) => (
+              <button type="button" key={item.id}
+                className={`sf-lang${item.id === version.id ? ' is-active' : ''}`}
+                aria-pressed={item.id === version.id} title={item.voiceLabel}
+                onClick={() => handleSelectVersion(item.id)}>
+                {versionVoiceName(item)}
+              </button>
+            ))}
+          </div>
         </div>
         <button
           type="button"
-          className={`sf-cover${audio.playing ? ' is-playing' : ''}`}
-          onClick={audio.toggle}
-          aria-label={audio.playing ? '暂停朗读' : '点击播放故事'}
+          className={`sf-cover${playing && active ? ' is-playing' : ''}`}
+          onClick={onToggle}
+          aria-label={playing && active ? '暂停朗读' : '点击播放故事'}
         >
           {cover ? (
             <img src={cover} alt={book.title} />
@@ -111,10 +102,10 @@ export const StoryFeedSlide = forwardRef<StoryFeedSlideHandle, Props>(function S
           <div className="sf-cover-glow" aria-hidden="true" />
           <div className="sf-cover-text">
             <RisingNarration
-              audioRef={audio.audioRef}
+              audioRef={audioRef}
               narration={version.text}
-              duration={audio.duration}
-              playing={audio.playing && active}
+              duration={active ? duration : 0}
+              playing={playing && active}
             />
           </div>
         </button>
@@ -123,13 +114,14 @@ export const StoryFeedSlide = forwardRef<StoryFeedSlideHandle, Props>(function S
       <button
         type="button"
         className="sf-center-play"
-        onClick={audio.toggle}
+        onClick={onToggle}
         aria-label="继续播放"
         tabIndex={paused ? 0 : -1}
       >
         <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true">
           <path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z" />
         </svg>
+        <span className="sf-center-play-tip">点击继续播放</span>
       </button>
 
       <StoryFeedRail
@@ -154,13 +146,11 @@ export const StoryFeedSlide = forwardRef<StoryFeedSlideHandle, Props>(function S
             <a href={book.url} target="_blank" rel="noreferrer">原文链接</a>
           </span>
         </div>
-        <button type="button" className="sf-foot-play" onClick={audio.toggle} aria-label={audio.playing ? '暂停' : '播放'}>
-          {audio.playing ? '暂停' : '播放'}
+        <button type="button" className="sf-foot-play" onClick={onToggle} aria-label={playing ? '暂停' : '播放'}>
+          {playing ? '暂停' : '播放'}
         </button>
       </div>
       <StoryFeedMobileBar
-        title={book.title}
-        siteName={book.siteName}
         url={book.url}
         followed={followed}
         liked={liked}
@@ -173,25 +163,23 @@ export const StoryFeedSlide = forwardRef<StoryFeedSlideHandle, Props>(function S
         onShare={onShare}
         onToggleAutoNext={onToggleAutoNext}
       />
+      <div className="sf-scrub-zone" ref={scrubZoneRef} aria-hidden="true" />
       <div
-        ref={progressRef}
         className={`sf-progress${scrubbing ? ' is-scrubbing' : ''}${showProgress ? ' is-visible' : ''}`}
       >
         <div className="sf-time" aria-label="播放时间">
-          {formatTime(audio.time)} / {formatTime(audio.duration)}
+          {formatTime(active ? time : 0)} / {formatTime(active ? duration : 0)}
         </div>
         <input
           type="range"
           min={0}
           max={1000}
-          value={audio.duration ? Math.round((audio.time / audio.duration) * 1000) : 0}
+          value={active && duration ? Math.round((time / duration) * 1000) : 0}
           aria-label="播放进度"
           style={{ background: `linear-gradient(to right, #6ed3b4 0%, #6ed3b4 ${progress * 100}%, rgba(255,255,255,.14) ${progress * 100}%, rgba(255,255,255,.14) 100%)` }}
-          onChange={(event) => audio.seek(Number(event.target.value) / 1000)}
+          onChange={(event) => onSeek(Number(event.target.value) / 1000)}
         />
       </div>
-
-      <audio ref={audio.audioRef} src={audioUrl(version.audio)} loop={!autoNext || !hasNext} preload="metadata" />
     </section>
   )
 })

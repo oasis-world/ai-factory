@@ -80,7 +80,7 @@ async function encodeMp3(buffer: AudioBuffer, kbps = 96): Promise<Blob | null> {
 }
 
 /** Clean 16-bit PCM WAV fallback (no 8-bit quantisation hiss). */
-function buildWav16(samples: Float32Array, sampleRate: number): Blob {
+export function buildWav16(samples: Float32Array, sampleRate: number): Blob {
   const bytes = new Uint8Array(44 + samples.length * 2)
   const view = new DataView(bytes.buffer)
   const write = (offset: number, text: string) => {

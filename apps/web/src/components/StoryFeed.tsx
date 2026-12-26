@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { loadCloudStoryBooks, STORY_BOOKS_UPDATED_EVENT } from '../lib/cloudStoryBooks'
 import { toAudioVersion } from '../lib/storyAudioVersions'
 import { coverImageFor, useDesktopScreen } from '../lib/storyCoverVariant'
 import { navigate, PATHS } from '../lib/router'
 import { loadStoryProjects } from '../lib/storyStore'
 import { readJson, STORAGE_KEYS, writeJson } from '../lib/storage'
+import type { StoryFeedBook } from '../lib/storyFeedTypes'
+import { useStoryFeedPlayer } from '../lib/useStoryFeedPlayer'
 import { useStoryFeedWheel } from '../lib/useStoryFeedWheel'
 import { Icon } from './Icon'
-import { StoryFeedSlide, type StoryFeedBook, type StoryFeedSlideHandle } from './StoryFeedSlide'
+import { StoryFeedSlide } from './StoryFeedSlide'
 
 function collectBooks(desktop: boolean): StoryFeedBook[] {
   return loadStoryProjects()
@@ -30,26 +33,41 @@ function collectBooks(desktop: boolean): StoryFeedBook[] {
     .filter((item): item is StoryFeedBook => item !== null)
 }
 
-/** Full-screen vertical swipe feed prototype for generated audio storybooks. */
+/** Full-screen vertical swipe feed for generated audio storybooks. */
 export function StoryFeed() {
   const desktop = useDesktopScreen()
-  const books = useMemo(() => collectBooks(desktop), [desktop])
-  const [activeIndex, setActiveIndex] = useState(0)
+  const [cloudBooks, setCloudBooks] = useState<StoryFeedBook[]>([])
+  const books = useMemo(() => {
+    const map = new Map<string, StoryFeedBook>()
+    for (const item of collectBooks(desktop)) map.set(item.id, item)
+    for (const item of cloudBooks) map.set(item.id, item)
+    return [...map.values()].sort((a, b) => b.createdAt - a.createdAt)
+  }, [desktop, cloudBooks])
+
+  useEffect(() => {
+    let alive = true
+    const refresh = () => void loadCloudStoryBooks(desktop)
+      .then((items) => { if (alive) setCloudBooks(items) })
+      .catch(() => { /* cloud optional; local books still work */ })
+    refresh()
+    window.addEventListener(STORY_BOOKS_UPDATED_EVENT, refresh)
+    return () => { alive = false; window.removeEventListener(STORY_BOOKS_UPDATED_EVENT, refresh) }
+  }, [desktop])
+  const [activeIndex, setActiveIndex] = useState(() =>
+    Math.max(0, readJson<number>(STORAGE_KEYS.storyFeedActiveIndex, 0)))
+  const initialIndexRef = useRef(activeIndex)
   const [autoNext, setAutoNext] = useState(() =>
     readJson<boolean>(STORAGE_KEYS.storyFeedAutoNext, true) !== false)
-  const toggleAutoNext = useCallback(() => {
-    setAutoNext((prev) => {
-      writeJson(STORAGE_KEYS.storyFeedAutoNext, !prev)
-      return !prev
-    })
-  }, [])
+  const toggleAutoNext = useCallback(() => setAutoNext((prev) => {
+    writeJson(STORAGE_KEYS.storyFeedAutoNext, !prev)
+    return !prev
+  }), [])
   const [likes, setLikes] = useState<Record<string, boolean>>({})
   const [saves, setSaves] = useState<Record<string, boolean>>({})
   const [follows, setFollows] = useState<Record<string, boolean>>({})
   const [selectedVersions, setSelectedVersions] = useState<Record<string, string>>({})
   const [toast, setToast] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
-  const activeSlideRef = useRef<StoryFeedSlideHandle>(null)
 
   const showToast = useCallback((message: string) => {
     setToast(message)
@@ -62,15 +80,24 @@ export function StoryFeed() {
     container.scrollTo({ top: index * container.clientHeight, behavior: 'smooth' })
   }, [books.length])
 
-  // Always start on the first book; ignore browser scroll restoration on reload.
+  const activeVersionId = books[activeIndex]
+    ? (selectedVersions[books[activeIndex].id] || books[activeIndex].activeVersionId) : ''
+  const { audioRef, playing, time, duration, toggle, seek, jump, prepareVersionSwitch } =
+    useStoryFeedPlayer({ books, activeIndex, activeVersionId, autoNext, onSelectIndex: scrollToIndex })
+
   useEffect(() => {
     const previous = window.history.scrollRestoration
     window.history.scrollRestoration = 'manual'
-    if (containerRef.current) containerRef.current.scrollTop = 0
+    const container = containerRef.current
+    if (container) {
+      const maxIndex = Math.max(0, Math.round(container.scrollHeight / Math.max(1, container.clientHeight)) - 1)
+      container.scrollTop = Math.min(initialIndexRef.current, maxIndex) * container.clientHeight
+    }
     return () => { window.history.scrollRestoration = previous }
   }, [])
 
-  // Derive the active slide directly from scroll offset so it always matches the visible slot.
+  useEffect(() => { writeJson(STORAGE_KEYS.storyFeedActiveIndex, activeIndex) }, [activeIndex])
+
   useEffect(() => {
     const container = containerRef.current
     if (!container || books.length === 0) return
@@ -80,10 +107,7 @@ export function StoryFeed() {
     }
     container.addEventListener('scroll', sync, { passive: true })
     window.addEventListener('resize', sync)
-    return () => {
-      container.removeEventListener('scroll', sync)
-      window.removeEventListener('resize', sync)
-    }
+    return () => { container.removeEventListener('scroll', sync); window.removeEventListener('resize', sync) }
   }, [books.length])
 
   useStoryFeedWheel(containerRef, activeIndex, scrollToIndex, books.length)
@@ -92,30 +116,24 @@ export function StoryFeed() {
     const onKey = (event: KeyboardEvent) => {
       if (event.code === 'Space' || event.key === ' ') {
         event.preventDefault()
-        if (!event.repeat) activeSlideRef.current?.toggle()
+        if (!event.repeat) toggle()
         return
       }
       const tag = (event.target as HTMLElement | null)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
       if (event.key === 'ArrowDown' || event.key === 'PageDown') {
-        event.preventDefault(); scrollToIndex(activeIndex + 1)
+        event.preventDefault(); jump(1)
       } else if (event.key === 'ArrowUp' || event.key === 'PageUp') {
-        event.preventDefault(); scrollToIndex(activeIndex - 1)
+        event.preventDefault(); jump(-1)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [activeIndex, scrollToIndex])
+  }, [toggle, jump])
 
-  const toggleLike = useCallback((id: string) => {
-    setLikes((prev) => ({ ...prev, [id]: !prev[id] }))
-  }, [])
-  const toggleSave = useCallback((id: string) => {
-    setSaves((prev) => ({ ...prev, [id]: !prev[id] }))
-  }, [])
-  const toggleFollow = useCallback((id: string) => {
-    setFollows((prev) => ({ ...prev, [id]: !prev[id] }))
-  }, [])
+  const toggleLike = useCallback((id: string) => setLikes((prev) => ({ ...prev, [id]: !prev[id] })), [])
+  const toggleSave = useCallback((id: string) => setSaves((prev) => ({ ...prev, [id]: !prev[id] })), [])
+  const toggleFollow = useCallback((id: string) => setFollows((prev) => ({ ...prev, [id]: !prev[id] })), [])
 
   return (
     <div className="sf-page">
@@ -144,12 +162,16 @@ export function StoryFeed() {
           {books.map((book, index) => (
             <div key={book.id} data-index={index} className="sf-slot">
               <StoryFeedSlide
-                ref={index === activeIndex ? activeSlideRef : undefined}
                 book={book}
-                index={index}
                 active={index === activeIndex}
+                playing={playing}
+                time={time}
+                duration={duration}
+                audioRef={audioRef}
+                onToggle={toggle}
+                onSeek={seek}
+                onPrepareVersionSwitch={prepareVersionSwitch}
                 autoNext={autoNext}
-                hasNext={index < books.length - 1}
                 onToggleAutoNext={toggleAutoNext}
                 liked={!!likes[book.id]}
                 saved={!!saves[book.id]}
@@ -159,16 +181,18 @@ export function StoryFeed() {
                 onSelectVersion={(id) => setSelectedVersions((prev) => ({ ...prev, [book.id]: id }))}
                 onToggleLike={() => toggleLike(book.id)}
                 onToggleSave={() => toggleSave(book.id)}
-                onPrev={() => scrollToIndex(index - 1)}
+                onPrev={() => jump(-1)}
                 onComment={() => showToast('评论功能已预留，社区上线后开放')}
                 onShare={() => showToast('分享功能已预留，社区上线后开放')}
-                onNext={() => scrollToIndex(index + 1)}
+                onNext={() => jump(1)}
               />
             </div>
           ))}
         </div>
       )}
 
+      {/* One shared element keeps iOS/Android background audio sessions alive. */}
+      <audio ref={audioRef} preload="metadata" />
       {toast && <div className="sf-toast" role="status">{toast}</div>}
     </div>
   )

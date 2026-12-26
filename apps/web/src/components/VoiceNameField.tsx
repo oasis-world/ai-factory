@@ -10,11 +10,17 @@ interface Props {
   onShuffle: () => void
   disabled: boolean
   onEnter?: () => void
+  generateLabel: string
+  generating: boolean
+  canGenerate: boolean
+  onGenerate: () => void
+  onStop: () => void
 }
 
-/** Memorable, language-matched name picker with one-tap reroll. */
+/** Memorable, language-matched name picker with reroll and inline generate button. */
 export function VoiceNameField({
   language, name, onName, onShuffle, disabled, onEnter,
+  generateLabel, generating, canGenerate, onGenerate, onStop,
 }: Props) {
   return (
     <div className="vs-field vs-name-field">
@@ -42,6 +48,26 @@ export function VoiceNameField({
         >
           <Icon name="refresh" size={14} /> 换一个
         </button>
+        <button
+          type="button"
+          className="vs-generate-btn"
+          disabled={!canGenerate || generating}
+          onClick={onGenerate}
+        >
+          <Icon name={generating ? 'wave' : 'spark'} size={15} />
+          {generateLabel}
+        </button>
+        {generating && (
+          <button
+            type="button"
+            className="vs-stop-btn"
+            aria-label="停止生成"
+            title="停止生成"
+            onClick={onStop}
+          >
+            <Icon name="stop" size={15} />
+          </button>
+        )}
       </div>
     </div>
   )

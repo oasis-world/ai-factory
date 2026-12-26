@@ -148,6 +148,8 @@ export function StoryWorkspace({
             {hasCover && (
               <StoryBookCard
                 title={source.analysis?.title || source.page.title}
+                url={source.page.url}
+                siteName={source.page.siteName || ''}
                 narration={narration.text}
                 onNarration={narration.setText}
                 voice={voice}

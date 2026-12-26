@@ -1,9 +1,7 @@
 /* Touch scrubbing: bottom horizontal drag reveals the progress bar and time. */
 @media (hover: none), (pointer: coarse) {
   .sf-top-btn:active { opacity: .75; }
-  .sf-progress {
-    height: 124px; touch-action: pan-y; opacity: 0; transition: opacity .18s ease;
-  }
+  .sf-progress { opacity: 0; transition: opacity .18s ease; }
   .sf-progress.is-visible { opacity: 1; }
   .sf-progress input[type=range],
   .sf-progress:hover input[type=range] { pointer-events: none; }

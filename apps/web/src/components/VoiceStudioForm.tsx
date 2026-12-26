@@ -1,12 +1,10 @@
 import { Icon } from './Icon'
-import { VOICE_MODES } from '../lib/voiceStudio'
-import type { StudioVoice, StudioWorkflow, VoiceMode } from '../lib/voiceStudio'
+import { engineRank, VOICE_MODES, type StudioVoice, type StudioWorkflow, type VoiceMode } from '../lib/voiceStudio'
 import type { VoiceLanguage } from '../lib/voiceLanguages'
 import type { VoiceProgress } from '../lib/useVoiceStudioRun'
 import { VoiceLanguagePicker } from './VoiceLanguagePicker'
 import { VoiceNameField } from './VoiceNameField'
-import { VoiceStudioFields } from './VoiceStudioFields'
-import type { Props as VoiceFieldsProps } from './VoiceStudioFields'
+import { VoiceStudioFields, type Props as VoiceFieldsProps } from './VoiceStudioFields'
 import { VoiceResultCard } from './VoiceResultCard'
 
 type FieldValues = Omit<VoiceFieldsProps, 'mode' | 'language' | 'disabled'>
@@ -28,11 +26,13 @@ interface Props {
   fields: FieldValues
   generating: boolean
   progress: VoiceProgress | null
-  error: string
-  canGenerate: boolean
+  error: string; canGenerate: boolean
   onGenerate: () => void
   onStop: () => void
   latest: StudioVoice | null
+  pendingVoice?: StudioVoice | null
+  onApprove?: () => void
+  onReject?: () => void
 }
 
 const EMPTY_HINTS: Record<VoiceMode, string> = {
@@ -58,8 +58,10 @@ export function VoiceStudioForm({
   online, loading, workflows, language, onLanguage, languageCounts,
   voiceName, onVoiceName, onShuffleName, mode, onMode, workflowPath, onWorkflow,
   fields, generating, progress, error, canGenerate, onGenerate, onStop, latest,
+  pendingVoice, onApprove, onReject,
 }: Props) {
   const modeWorkflows = workflows.filter((item) => item.mode === mode)
+    .sort((a, b) => engineRank(a) - engineRank(b) || a.name.localeCompare(b.name, 'zh-CN'))
   const ready = online && !loading && modeWorkflows.length > 0
   const stepRatio = progress?.stepMax
     ? Math.min(1, Math.max(0, (progress.step ?? 0) / progress.stepMax))
@@ -156,35 +158,24 @@ export function VoiceStudioForm({
             onShuffle={onShuffleName}
             disabled={generating}
             onEnter={canGenerate ? onGenerate : undefined}
+            generateLabel={generating ? RUN_LABELS[mode] : GENERATE_LABELS[mode]}
+            generating={generating}
+            canGenerate={canGenerate}
+            onGenerate={onGenerate}
+            onStop={onStop}
           />
-
-          <div className="vs-actions">
-            <button
-              type="button"
-              className="vs-generate-btn"
-              disabled={!canGenerate || generating}
-              onClick={onGenerate}
-            >
-              <Icon name={generating ? 'wave' : 'spark'} size={17} />
-              {generating ? RUN_LABELS[mode] : GENERATE_LABELS[mode]}
-            </button>
-            {generating && (
-              <button
-                type="button"
-                className="vs-stop-btn"
-                aria-label="停止生成"
-                title="停止生成"
-                onClick={onStop}
-              >
-                <Icon name="stop" size={15} />
-              </button>
-            )}
-          </div>
         </>
       )}
 
       {error && !ready && <p className="vs-error" role="alert">{error}</p>}
-      {latest && !generating && <VoiceResultCard voice={latest} />}
+      {pendingVoice && !generating ? (
+        <VoiceResultCard
+          voice={pendingVoice}
+          pending
+          onApprove={onApprove}
+          onReject={onReject}
+        />
+      ) : (latest && !generating && <VoiceResultCard voice={latest} />)}
     </section>
   )
 }

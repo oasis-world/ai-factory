@@ -807,3 +807,73 @@ create policy "comfy renders are updatable"
 drop policy if exists "comfy renders are deletable" on storage.objects;
 create policy "comfy renders are deletable"
   on storage.objects for delete using (bucket_id = 'comfy-renders');
+
+-- ── Story books: audio storybooks uploaded for cloud & mobile playback ───────
+-- Generated in the local Story Studio (card 03) and uploaded on demand. Public
+-- reads let a deployed site or a phone browse storybooks without a local
+-- ComfyUI / localhost audio server; writes stay owner-scoped. No expires_at,
+-- so one-hour's 1-hour purge never touches uploaded storybooks.
+
+create table if not exists public.story_books (
+  id text primary key, -- reuses the local StoryProjectRecord.id (page URL)
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 300),
+  url text not null default '',
+  site_name text not null default '',
+  narration text not null default '',
+  cover_path text, -- story-books bucket: {owner}/{book}/cover.jpg
+  cover_desktop_path text, -- story-books bucket: {owner}/{book}/cover-desktop.jpg
+  versions jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.story_books replica identity full;
+create index if not exists story_books_recent on public.story_books (created_at desc);
+alter table public.story_books enable row level security;
+
+drop policy if exists "story books are publicly readable" on public.story_books;
+create policy "story books are publicly readable"
+  on public.story_books for select using (true);
+drop policy if exists "owners may create their story books" on public.story_books;
+create policy "owners may create their story books"
+  on public.story_books for insert with check (auth.uid() = owner_id);
+drop policy if exists "owners may update their story books" on public.story_books;
+create policy "owners may update their story books"
+  on public.story_books for update using (auth.uid() = owner_id)
+  with check (auth.uid() = owner_id);
+drop policy if exists "owners may delete their story books" on public.story_books;
+create policy "owners may delete their story books"
+  on public.story_books for delete using (auth.uid() = owner_id);
+
+grant select on public.story_books to anon;
+grant select, insert, update, delete on public.story_books to authenticated;
+
+insert into storage.buckets (id, name, public)
+values ('story-books', 'story-books', true)
+on conflict (id) do nothing;
+
+drop policy if exists "story book files are publicly readable" on storage.objects;
+create policy "story book files are publicly readable"
+  on storage.objects for select using (bucket_id = 'story-books');
+drop policy if exists "story book files are writable by owner folder" on storage.objects;
+create policy "story book files are writable by owner folder"
+  on storage.objects for insert with check (
+    bucket_id = 'story-books' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+drop policy if exists "story book files are updatable by owner folder" on storage.objects;
+create policy "story book files are updatable by owner folder"
+  on storage.objects for update using (
+    bucket_id = 'story-books' and (storage.foldername(name))[1] = auth.uid()::text
+  ) with check (
+    bucket_id = 'story-books' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+drop policy if exists "story book files are deletable by owner folder" on storage.objects;
+create policy "story book files are deletable by owner folder"
+  on storage.objects for delete using (
+    bucket_id = 'story-books' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+do $$
+begin
+  alter publication supabase_realtime add table public.story_books;
+exception when duplicate_object then null; end $$;

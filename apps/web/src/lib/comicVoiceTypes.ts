@@ -4,6 +4,8 @@ export interface ComicAudioRef {
   filename: string
   subfolder: string
   type: string
+  /** Self-contained URL (data URL or cloud public URL); wins over ComfyUI view. */
+  dataUrl?: string
 }
 
 /** Voice presets map to reference-audio files in ComfyUI's input folder.

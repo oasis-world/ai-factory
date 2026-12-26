@@ -39,6 +39,12 @@ export function useVoiceStudioLibrary() {
     setLatest((prev) => (prev?.id === id ? null : prev))
   }
 
+  const clearAll = () => {
+    setVoices([])
+    saveStudioVoices([])
+    setLatest(null)
+  }
+
   const rename = (id: string, title: string) => {
     const nextTitle = title.trim()
     if (!nextTitle) return
@@ -61,6 +67,6 @@ export function useVoiceStudioLibrary() {
 
   return {
     voices, latest, voiceName, setVoiceName,
-    usedTitles, languageCounts, add, remove, rename, shuffleTitle,
+    usedTitles, languageCounts, add, remove, clearAll, rename, shuffleTitle,
   }
 }
