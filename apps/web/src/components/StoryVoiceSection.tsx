@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { LLMProvider } from '@llm'
 import { QWEN_SPEAKERS, VOICE_DESCRIPTIONS } from '../lib/comicVoiceTypes'
-import { loadStudioVoices, modeLabel } from '../lib/voiceStudio'
+import { loadApprovedVoices } from '../lib/studioVoiceIdb'
+import { modeLabel } from '../lib/voiceStudio'
 import { workflowForStudioVoice } from '../lib/studioVoiceWorkflow'
 import type { StudioVoice } from '../lib/voiceStudio'
 import { StoryCard } from './StoryCard'
@@ -9,27 +11,43 @@ import { Icon } from './Icon'
 import { StoryLoadingPill, StorySpinner } from './StoryLoader'
 import { StoryVoiceFields } from './StoryVoiceFields'
 import { StoryVoiceHistory } from './StoryVoiceHistory'
+import { StoryVoiceProgress } from './StoryVoiceProgress'
 import { studioVoiceSource, type VoiceKind } from '../lib/storyVoiceSource'
+import { longFormWorkflows } from '../lib/storyVoiceIdentity'
+import { StoryLongEngineField } from './StoryLongEngineField'
 import type { StoryVoiceState } from '../lib/useStoryVoice'
 
 interface Props {
   voice: StoryVoiceState
   narration: string
   onNarration: (value: string) => void
+  llm?: { getProvider: () => LLMProvider; model: string }
 }
 
 /** Step 04: narration text → audio with TTS workflows and crafted voices. */
-export function StoryVoiceSection({ voice, narration, onNarration }: Props) {
+export function StoryVoiceSection({ voice, narration, onNarration, llm }: Props) {
   const [chosenPath, setChosenPath] = useState('')
   const [kind, setKind] = useState<VoiceKind>('preset')
   const [speaker, setSpeaker] = useState(QWEN_SPEAKERS[0].id)
   const [instruct, setInstruct] = useState('')
   const [description, setDescription] = useState(VOICE_DESCRIPTIONS[0].description)
-  const [studioVoices] = useState<StudioVoice[]>(() => loadStudioVoices())
+  const [studioVoices, setStudioVoices] = useState<StudioVoice[]>([])
+  useEffect(() => {
+    let alive = true
+    void loadApprovedVoices().then((items) => { if (alive) setStudioVoices(items) })
+    return () => { alive = false }
+  }, [])
   const [studioVoiceId, setStudioVoiceId] = useState('')
+  const [expressive, setExpressive] = useState(true)
+  const [enginePath, setEnginePath] = useState('')
+  const [chunkTarget, setChunkTarget] = useState(140)
 
-  const selectedStudio = studioVoices.find((item) => item.id === studioVoiceId)
-    ?? studioVoices[0]
+  const selectedStudio = kind === 'studio'
+    ? (studioVoices.find((item) => item.id === studioVoiceId) ?? studioVoices[0])
+    : undefined
+  const longEngines = longFormWorkflows(voice.workflows)
+  const effectiveEngine = longEngines.find((item) => item.path === enginePath) ?? longEngines[0]
+  const isLong = narration.trim().length >= 180
   const modeWorkflows = kind === 'studio'
     ? []
     : voice.workflows.filter((item) => item.mode === kind)
@@ -39,12 +57,13 @@ export function StoryVoiceSection({ voice, narration, onNarration }: Props) {
     : (chosen?.path ?? modeWorkflows[0]?.path ?? '')
   const voiceSource = studioVoiceSource(kind, speaker, instruct, description, selectedStudio)
   const online = !!voice.status
-  const canGenerate = online && !!effectivePath && !!narration.trim() && !!voiceSource && !voice.busy
+  const canGenerate = online && !!narration.trim() && !voice.busy
+    && (isLong ? (!!selectedStudio && !!effectiveEngine) : (!!effectivePath && !!voiceSource))
   const active = voice.activeClip
 
   const workflowSlot = (
     <>
-      {kind !== 'studio' && (
+      {kind !== 'studio' && !isLong && (
         <div className="story-toolbar">
           <label className="story-field story-field-grow">
             <span>TTS 工作流</span>
@@ -79,7 +98,7 @@ export function StoryVoiceSection({ voice, narration, onNarration }: Props) {
       {!voice.loadingWorkflows && !online && (
         <p className="story-notice">连接不到本机 ComfyUI，请先启动它再点刷新连接。</p>
       )}
-      {kind !== 'studio' && !voice.loadingWorkflows && online && modeWorkflows.length === 0 && (
+      {kind !== 'studio' && !isLong && !voice.loadingWorkflows && online && modeWorkflows.length === 0 && (
         <p className="story-notice">
           {kind === 'preset'
             ? '未找到预设音色工作流。请在 ComfyUI 中保存 Qwen3-TTS MLX CustomVoice 工作流，再点刷新。'
@@ -90,8 +109,17 @@ export function StoryVoiceSection({ voice, narration, onNarration }: Props) {
   )
 
   const handleGenerate = () => {
-    if (!canGenerate || !voiceSource) return
-    void voice.generate({ workflowPath: effectivePath, text: narration, source: voiceSource })
+    if (!canGenerate) return
+    const source = voiceSource ?? (selectedStudio
+      ? { kind: 'studio' as const, voice: selectedStudio } : null)
+    if (!source) return
+    void voice.generate({
+      workflowPath: effectivePath, text: narration, source,
+      expressive, llm,
+      studioVoice: selectedStudio,
+      longFormWorkflowPath: effectiveEngine?.path,
+      chunkTarget,
+    })
   }
 
   return (
@@ -100,8 +128,22 @@ export function StoryVoiceSection({ voice, narration, onNarration }: Props) {
       domId="story-voice"
       step="04"
       title="文字配音"
-      hint="选择 TTS 工作流与音色，把提炼出的文字转成旁白音频；支持内置音色、描述造声，以及你在「创作音色」里保存的本地音色。"
+      hint="短旁白（<180 字）快速合成；长文自动切换工程模式：固定音色身份 + Qwen3 Base / VoxCPM2 逐段合成与 ffmpeg 母带。"
     >
+      {isLong && <StoryLongEngineField
+        workflows={longEngines}
+        value={effectiveEngine?.path ?? ''}
+        onChange={setEnginePath}
+        chunkTarget={chunkTarget}
+        onChunkTarget={setChunkTarget}
+        disabled={voice.busy}
+      />}
+      {isLong && !selectedStudio && (
+        <p className="story-notice">
+          长文工程模式需要固定声音身份，请切到「我的音色」选择一个在「创作音色」里通过试听的音色。
+          <button type="button" className="story-text-btn" onClick={() => setKind('studio')}>切换</button>
+        </p>
+      )}
       <StoryVoiceFields
         kind={kind}
         workflowSlot={workflowSlot}
@@ -116,6 +158,9 @@ export function StoryVoiceSection({ voice, narration, onNarration }: Props) {
         studioVoiceId={studioVoiceId}
         onStudioVoice={setStudioVoiceId}
         selectedStudio={selectedStudio}
+        expressive={expressive}
+        onExpressive={setExpressive}
+        hideExpressive={isLong}
         disabled={voice.busy}
       />
 
@@ -157,6 +202,7 @@ export function StoryVoiceSection({ voice, narration, onNarration }: Props) {
           </button>
         )}
       </div>
+      <StoryVoiceProgress voice={voice} />
 
       {voice.error && <p className="story-error" role="alert">{voice.error}</p>}
 

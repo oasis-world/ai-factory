@@ -51,24 +51,25 @@
 
 .sf-langs {
   position: absolute; top: 78px; left: 20px; z-index: 4;
-  display: flex; flex-wrap: wrap; gap: 5px; max-width: calc(100% - 90px);
+  display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 90px);
 }
 .sf-lang {
-  max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  padding: 4px 10px; border-radius: 999px;
+  max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 6px 12px; border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, .28);
   background: rgba(12, 26, 23, .5); backdrop-filter: blur(8px);
-  color: rgba(246, 244, 237, .82); font-size: 11px; font-weight: 600; cursor: pointer;
+  color: rgba(246, 244, 237, .82); font-size: 12px; font-weight: 600; cursor: pointer;
 }
 .sf-lang.is-active {
   background: #58c6a6; border-color: #8cd8c4; color: #0c1f1b; font-weight: 750;
 }
 
 @media (max-width: 759px) {
-  .sf-langs { position: static; top: auto; left: auto; margin-top: 4px; max-width: 100%; }
+  .sf-langs { position: static; top: auto; left: auto; margin-top: 6px; max-width: 100%; }
 }
 @media (max-width: 560px) {
-  .sf-lang { padding: 4px 8px; font-size: 10.5px; }
+  .sf-langs { gap: 8px; }
+  .sf-lang { padding: 8px 15px; min-height: 36px; max-width: 100%; font-size: 13px; }
 }
 @media (hover: none), (pointer: coarse) {
   .story-lang-pill:hover:not(.is-active) {

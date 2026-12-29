@@ -25,7 +25,7 @@ function speakerTone(label: string): { tone: string; lang: string } {
 export function VoicePresetFields({
   engine, language, speaker, onSpeaker, instruction, onInstruction, disabled,
 }: Props) {
-  if (engine === 'caramel2' || engine === 'kokoro' || engine === 'ming3') {
+  if (engine === 'caramel2' || engine === 'kokoro') {
     return (
       <EnginePresetFields
         engine={engine}

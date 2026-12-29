@@ -1,6 +1,6 @@
 import { imageUrl } from './comfyClient'
 import type { ComfyOutputImage } from './comfyTypes'
-import { readJson, STORAGE_KEYS, writeJson } from './storage'
+import { readJson, storage, STORAGE_KEYS, writeJson } from './storage'
 
 const MAX_ENTRIES = 40
 const MAX_EDGE = 720
@@ -19,6 +19,12 @@ function read(): Cache {
 function write(cache: Cache): void {
   memory = cache
   writeJson(STORAGE_KEYS.imageCache, cache)
+}
+
+/** Evict regenerable image data URLs to free localStorage for saved articles. */
+export function clearImageCache(): void {
+  memory = {}
+  storage.remove(STORAGE_KEYS.imageCache)
 }
 
 /** Stable identity for one ComfyUI output file. */

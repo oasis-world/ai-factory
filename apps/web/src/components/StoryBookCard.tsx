@@ -1,23 +1,27 @@
-import { useState } from 'react'
-import { uploadStoryBookToCloud } from '../lib/cloudStoryBooks'
+import { useEffect, useState } from 'react'
+import { useStoryBookCloudUpload } from '../lib/useStoryBookCloudUpload'
 import { toAudioVersion } from '../lib/storyAudioVersions'
 import { COMPACT_AUDIO_HINT } from '../lib/storyAudioCompact'
 import { coverImageFor, useDesktopScreen } from '../lib/storyCoverVariant'
 import type { StoryCoverImage } from '../lib/storyCoverPrompt'
 import { studioVoiceSource } from '../lib/storyVoiceSource'
-import { loadStudioVoices } from '../lib/voiceStudio'
+import { loadApprovedVoices } from '../lib/studioVoiceIdb'
 import type { StudioVoice } from '../lib/voiceStudio'
 import { languageOption, voiceLanguageOf } from '../lib/voiceLanguages'
 import type { VoiceLanguage } from '../lib/voiceLanguages'
 import { workflowForStudioVoice } from '../lib/studioVoiceWorkflow'
+import { longFormWorkflows } from '../lib/storyVoiceIdentity'
 import type { ProviderState } from '../lib/useComicProvider'
 import type { StoryVoiceState } from '../lib/useStoryVoice'
 import { Icon } from './Icon'
+import { StoryLongEngineField } from './StoryLongEngineField'
 import { StoryBookDownloads } from './StoryBookDownloads'
 import { StoryBookLanguagePicker } from './StoryBookLanguagePicker'
 import { StoryCard } from './StoryCard'
 import { StoryClearableTextarea } from './StoryField'
+import { StoryExpressiveToggle } from './StoryExpressiveToggle'
 import { StoryLoadingPill, StorySpinner } from './StoryLoader'
+import { StoryVoiceProgress } from './StoryVoiceProgress'
 import { StoryScrollReader } from './StoryScrollReader'
 
 interface Props {
@@ -36,26 +40,34 @@ interface Props {
 export function StoryBookCard({
   title, url, siteName, narration, onNarration, voice, provider, cover, onGoVoiceStudio,
 }: Props) {
-  const [studioVoices] = useState<StudioVoice[]>(() => loadStudioVoices())
-  const [uploading, setUploading] = useState(false)
-  const [uploadNote, setUploadNote] = useState('')
-  const [uploadError, setUploadError] = useState('')
+  const [studioVoices, setStudioVoices] = useState<StudioVoice[]>([])
+  useEffect(() => {
+    let alive = true
+    void loadApprovedVoices().then((items) => { if (alive) setStudioVoices(items) })
+    return () => { alive = false }
+  }, [])
+  const [expressive, setExpressive] = useState(true)
   const [language, setLanguage] = useState<VoiceLanguage>('mandarin')
   const [selectedVoiceId, setSelectedVoiceId] = useState('')
+  const [enginePath, setEnginePath] = useState('')
+  const [chunkTarget, setChunkTarget] = useState(140)
   const available = studioVoices.filter((item) => voiceLanguageOf(item.language) === language)
   const selected = available.find((item) => item.id === selectedVoiceId) ?? available[0]
   const source = studioVoiceSource('studio', '', '', '', selected)
   const workflowPath = selected ? workflowForStudioVoice(voice.workflows, selected) : ''
+  const longEngines = longFormWorkflows(voice.workflows)
+  const effectiveEngine = longEngines.find((item) => item.path === enginePath) ?? longEngines[0]
+  const isLong = narration.trim().length >= 180
   const online = !!voice.status
-  const canGenerate = Boolean(online && workflowPath && source && narration.trim() && !voice.busy)
+  const canGenerate = Boolean(online && narration.trim() && !voice.busy
+    && (isLong ? (selected && effectiveEngine) : (workflowPath && source)))
   const versions = voice.clips.map(toAudioVersion)
   const activeVersion = versions.find((item) => item.id === voice.activeId) ?? versions[0]
   const hasSameLanguage = versions.some((item) => (item.language ?? 'mandarin') === language)
   const previewCover = coverImageFor(cover, useDesktopScreen())
-  const progressLabel = voice.phase === 'translating'
-    ? `正在把旁白翻译成${languageOption(language).label}…`
-    : `正在合成${languageOption(language).label}配音…`
-
+  const cloud = useStoryBookCloudUpload({
+    id: url || title, title, url, siteName, narration, cover, versions,
+  })
   const handleGenerate = () => {
     if (!canGenerate || !source) return
     void voice.generate({
@@ -64,25 +76,13 @@ export function StoryBookCard({
       source,
       language,
       compact: true,
+      expressive,
+      studioVoice: selected,
+      longFormWorkflowPath: effectiveEngine?.path,
+      chunkTarget,
+      llm: { getProvider: provider.provider, model: provider.model },
       translate: { getProvider: provider.provider, model: provider.model },
     })
-  }
-
-  const handleUploadCloud = async () => {
-    if (!activeVersion || uploading) return
-    setUploadError('')
-    setUploadNote('')
-    setUploading(true)
-    try {
-      const count = await uploadStoryBookToCloud({
-        id: url || title, title, url, siteName, narration, cover, versions,
-      })
-      setUploadNote(`已上传云端（${count} 个语种版本），手机或部署后的网站也能刷到这本书。`)
-    } catch (cause) {
-      setUploadError(cause instanceof Error ? cause.message : String(cause))
-    } finally {
-      setUploading(false)
-    }
   }
 
   return (
@@ -115,8 +115,26 @@ export function StoryBookCard({
         {!voice.loadingWorkflows && !online && (
           <p className="story-notice">连接不到本机 ComfyUI，请先启动它再点刷新连接。</p>
         )}
-        <p className="story-book-format-note">配音保存为 {COMPACT_AUDIO_HINT}</p>
+        <p className="story-book-format-note">
+          {isLong ? '长文工程模式：固定音色 + 逐段情绪 + ffmpeg 母带（MP3）' : `配音保存为 ${COMPACT_AUDIO_HINT}`}
+        </p>
+        {isLong && <StoryLongEngineField
+          workflows={longEngines}
+          value={effectiveEngine?.path ?? ''}
+          onChange={setEnginePath}
+          chunkTarget={chunkTarget}
+          onChunkTarget={setChunkTarget}
+          disabled={voice.busy}
+        />}
       </div>
+
+      {!isLong && (
+        <StoryExpressiveToggle
+          checked={expressive}
+          onChange={setExpressive}
+          disabled={voice.busy}
+        />
+      )}
 
       <details className="story-raw">
         <summary>编辑中文旁白文字（{narration.trim().length} 字）</summary>
@@ -139,7 +157,7 @@ export function StoryBookCard({
           onClick={handleGenerate}
         >
           {voice.busy ? <StorySpinner size={14} light /> : <Icon name="wave" size={15} />}
-          {voice.busy ? progressLabel
+          {voice.busy ? '正在合成配音…'
             : hasSameLanguage ? `再生成${languageOption(language).label}版本` : `生成${languageOption(language).label}有声故事书`}
         </button>
         {voice.busy && (
@@ -154,6 +172,7 @@ export function StoryBookCard({
           </button>
         )}
       </div>
+      <StoryVoiceProgress voice={voice} languageLabel={languageOption(language).label} />
       {voice.error && <p className="story-error" role="alert">{voice.error}</p>}
 
       {activeVersion && (
@@ -176,18 +195,18 @@ export function StoryBookCard({
               <button
                 type="button"
                 className="story-btn primary"
-                disabled={uploading}
-                onClick={() => void handleUploadCloud()}
+                disabled={cloud.uploading}
+                onClick={() => void cloud.upload()}
               >
-                {uploading ? <StorySpinner size={14} light /> : <Icon name="upload" size={14} />}
-                {uploading ? '正在上传云端…' : '上传云端'}
+                {cloud.uploading ? <StorySpinner size={14} light /> : <Icon name="upload" size={14} />}
+                {cloud.uploading ? '正在上传云端…' : '上传云端'}
               </button>
             }
           />
-          {(uploadNote || uploadError) && (
+          {(cloud.note || cloud.error) && (
             <div className="story-book-cloud">
-              {uploadNote && <p className="story-book-export-note">{uploadNote}</p>}
-              {uploadError && <p className="story-error" role="alert">{uploadError}</p>}
+              {cloud.note && <p className="story-book-export-note">{cloud.note}</p>}
+              {cloud.error && <p className="story-error" role="alert">{cloud.error}</p>}
             </div>
           )}
         </div>

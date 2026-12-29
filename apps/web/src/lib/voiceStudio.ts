@@ -76,9 +76,9 @@ export const PRESET_INSTRUCTIONS = [
 
 const MODE_ORDER: Record<VoiceMode, number> = { design: 0, clone: 1, preset: 2 }
 const ENGINE_ORDER: Record<VoiceMode, string[]> = {
-  design: ['qwen3', 'voxcpm2', 'ming3', 'custom'],
-  clone: ['qwen3', 'voxcpm2', 'ming3', 'custom'],
-  preset: ['qwen3', 'caramel2', 'kokoro', 'ming3'],
+  design: ['qwen3', 'voxcpm2', 'custom'],
+  clone: ['qwen3', 'voxcpm2', 'custom'],
+  preset: ['qwen3', 'caramel2', 'kokoro'],
 }
 
 export function modeLabel(mode: VoiceMode): string {

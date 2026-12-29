@@ -51,6 +51,7 @@ export const STORAGE_KEYS = {
   voiceDescriptionDraft: 'ai-factory-voice-description-draft-v1',
   voiceDescriptionDrafts: 'ai-factory-voice-description-drafts-v1',
   storyProjects: 'ai-factory-story-projects-v1',
+  storyActiveId: 'ai-factory-story-active-id-v1',
   storyVoiceJob: 'ai-factory-story-voice-job-v1',
   storyFeedAutoNext: 'ai-factory-story-feed-auto-next-v1',
   storyFeedProgress: 'ai-factory-story-feed-progress-v1',

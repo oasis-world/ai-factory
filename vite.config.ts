@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { opencodeProxy } from './vite/opencodeProxy.ts'
 import { storyProxy } from './vite/storyProxy.ts'
+import { audioStudioProxy } from './vite/audioStudioProxy.ts'
 
 const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
@@ -21,6 +22,7 @@ export default defineConfig(({ mode }) => {
         env.OPENCODE_BASE_URL || undefined,
       ),
       storyProxy(),
+      audioStudioProxy(),
     ],
     resolve: {
       alias: {

@@ -2,6 +2,7 @@ import { StoryMoreMenu } from './StoryMoreMenu'
 
 interface Props {
   url: string
+  siteName: string
   followed: boolean
   liked: boolean
   saved: boolean
@@ -14,15 +15,15 @@ interface Props {
   onToggleAutoNext: () => void
 }
 
-/** WeChat Channels-inspired bottom bar: identity on the left, actions on the right. */
+/** Mobile bottom bar: account name + follow on the left, actions on the right. */
 export function StoryFeedMobileBar({
-  url, followed, liked, saved, autoNext,
+  url, siteName, followed, liked, saved, autoNext,
   onToggleFollow, onToggleLike, onComment, onToggleSave, onShare, onToggleAutoNext,
 }: Props) {
   return (
     <div className="sf-mobile-bar">
       <div className="sf-mobile-info">
-        <span className="sf-mobile-avatar" title="我的书架">我</span>
+        {siteName && <span className="sf-mobile-account" title={siteName}>{siteName}</span>}
         <button
           type="button"
           className={`sf-follow-btn${followed ? ' is-followed' : ''}`}

@@ -70,6 +70,21 @@
 .story-cover-idea {
   margin: 0; font-size: 12.5px; line-height: 1.65; color: #3c514b; font-weight: 550;
 }
+.story-cover-idea.is-theme { color: var(--accent); font-weight: 650; }
+.story-cover-theme-groups { display: flex; flex-wrap: wrap; gap: 6px; }
+.story-theme-pill {
+  padding: 4px 10px; border: 1px solid #d2e2dc; border-radius: 999px;
+  background: #fff; color: #5c6a66; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.story-theme-pill.is-active { border-color: var(--accent); background: var(--accent); color: #fff; }
+.story-theme-pill:disabled { opacity: 0.55; cursor: not-allowed; }
+.story-cover-theme-origin {
+  margin-left: 8px; padding: 2px 7px; border-radius: 999px;
+  background: #e5f1ec; color: #4e6e65; font-size: 10px; font-weight: 600;
+}
+@media (hover: none), (pointer: coarse) {
+  .story-theme-pill:hover:not(.is-active) { border-color: #d2e2dc; background: #fff; }
+}
 .story-cover-prompt {
   display: flex; flex-direction: column; gap: 8px; padding: 11px 13px;
   border: 1px solid #e1ebe7; border-radius: 14px; background: #f8fbfa;

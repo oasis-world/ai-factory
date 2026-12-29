@@ -53,7 +53,12 @@ export async function handleStoryPage(rawUrl, fetchImpl = fetch) {
   const finalUrl = upstream.url || target.href
   let siteName = /mp\.weixin\.qq\.com$/i.test(new URL(finalUrl).hostname)
     ? extractWechatAccount(html) : ''
-  if (!siteName) siteName = plainText(meta['og:site_name'] || meta['application-name'] || '')
+  if (!siteName) {
+    const metaSite = plainText(meta['og:site_name'] || meta['application-name'] || '')
+    if (!/^(?:微信公众平台|Weixin Official Accounts Platform|微信|Weixin)$/i.test(metaSite)) {
+      siteName = metaSite
+    }
+  }
   if (!siteName) {
     try {
       siteName = new URL(finalUrl).hostname.replace(/^www\./, '')

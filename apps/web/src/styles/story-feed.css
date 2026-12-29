@@ -88,11 +88,6 @@
 }
 .sf-arrow-btn + .sf-arrow-btn { margin-top: 8px; }
 .sf-arrow-btn:hover { background: rgba(88, 198, 166, .34); }
-.sf-avatar {
-  width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, .8); background: linear-gradient(145deg, #2f6e64, #58c6a6);
-  font-size: 14px; font-weight: 750; margin-top: 10px; margin-bottom: 18px;
-}
 .sf-more-wrap { position: relative; }
 .sf-more-menu {
   z-index: 60; width: 220px; padding: 8px; border-radius: 16px;
@@ -136,6 +131,12 @@
 .sf-source { display: flex; align-items: center; gap: 8px; }
 .sf-source em { font-style: normal; max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sf-source a { color: #8cd8c4; text-decoration: underline; text-underline-offset: 2px; }
+.sf-foot-follow {
+  padding: 3px 10px; border: 1px solid rgba(140, 216, 196, .5); border-radius: 999px;
+  background: rgba(88, 198, 166, .18); color: #8cd8c4;
+  font-size: 10.5px; font-weight: 700; cursor: pointer;
+}
+.sf-foot-follow.is-followed { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); color: rgba(246, 244, 237, .82); }
 .sf-time {
   position: absolute; z-index: 6; left: 20px; bottom: 14px;
   pointer-events: none; white-space: nowrap; font-size: 10.5px;
@@ -188,7 +189,6 @@
   .sf-index { top: 52px; left: 14px; }
   .sf-rail { right: 8px; gap: 12px; }
   .sf-arrow-btn { width: 36px; height: 36px; }
-  .sf-avatar { margin-bottom: 12px; }
   .sf-more-menu { right: 48px; }
   .sf-time { left: 14px; }
   .sf-foot { left: 14px; right: 68px; bottom: 42px; }

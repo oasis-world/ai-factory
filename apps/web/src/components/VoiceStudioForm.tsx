@@ -7,6 +7,7 @@ import { VoiceLanguagePicker } from './VoiceLanguagePicker'
 import { VoiceNameField } from './VoiceNameField'
 import { VoiceStudioFields, type Props as VoiceFieldsProps } from './VoiceStudioFields'
 import { VoiceResultCard } from './VoiceResultCard'
+import { EMPTY_HINTS, GENERATE_LABELS, RUN_LABELS } from '../lib/voiceStudioFormLabels'
 
 type FieldValues = Omit<VoiceFieldsProps, 'mode' | 'language' | 'disabled'>
 
@@ -35,24 +36,10 @@ interface Props {
   pendingVoice?: StudioVoice | null
   onApprove?: () => void
   onReject?: () => void
-}
-
-const EMPTY_HINTS: Record<VoiceMode, string> = {
-  design: '未找到描述造声工作流。请在 ComfyUI 中保存 MLXVoiceClone（VoxCPM2 / Qwen3-TTS / Ming-3.0）描述造声工作流（如 07_音频/tts_ming3_design.json）。',
-  clone: '未找到参考克隆工作流。请在 ComfyUI 中保存带 LoadAudio 的 MLXVoiceClone 克隆工作流（如 07_音频/tts_ming3_clone.json、07_音频/tts_qwen3_clone.json）。',
-  preset: '未找到预设音色工作流。请在 ComfyUI 中保存 Caramel-2 / Kokoro-82M / Ming-3.0 / Qwen3-TTS 预设音色工作流（如 07_音频/tts_caramel2_preset.json）。',
-}
-
-const GENERATE_LABELS: Record<VoiceMode, string> = {
-  design: '生成这个音色',
-  clone: '克隆并试听',
-  preset: '合成试听',
-}
-
-const RUN_LABELS: Record<VoiceMode, string> = {
-  design: '正在调制新音色…',
-  clone: '正在克隆这个声音…',
-  preset: '正在合成试听声音…',
+  cloudUploading?: boolean
+  cloudNote?: string
+  cloudError?: string
+  onRetryCloud?: () => void
 }
 
 /** Composer panel: mode switch, engine picker, mode fields and run actions. */
@@ -60,7 +47,7 @@ export function VoiceStudioForm({
   online, loading, workflows, language, onLanguage, languageCounts,
   voiceName, onVoiceName, onShuffleName, mode, onMode, engine, workflowPath, onWorkflow,
   fields, generating, progress, error, canGenerate, onGenerate, onStop, latest,
-  pendingVoice, onApprove, onReject,
+  pendingVoice, onApprove, onReject, cloudUploading, cloudNote, cloudError, onRetryCloud,
 }: Props) {
   const modeWorkflows = workflows.filter((item) => item.mode === mode)
     .sort((a, b) => engineRank(a) - engineRank(b) || a.name.localeCompare(b.name, 'zh-CN'))
@@ -183,7 +170,15 @@ export function VoiceStudioForm({
           onApprove={onApprove}
           onReject={onReject}
         />
-      ) : (latest && !generating && <VoiceResultCard voice={latest} />)}
+      ) : (latest && !generating && (
+        <VoiceResultCard
+          voice={latest}
+          cloudUploading={cloudUploading}
+          cloudNote={cloudNote}
+          cloudError={cloudError}
+          onRetryCloud={onRetryCloud}
+        />
+      ))}
     </section>
   )
 }

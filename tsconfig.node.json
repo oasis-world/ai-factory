@@ -19,5 +19,11 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vite/opencodeProxy.ts", "vite/storyProxy.ts"]
+  "include": [
+    "vite.config.ts",
+    "vite/opencodeProxy.ts",
+    "vite/storyProxy.ts",
+    "vite/audioStudioProxy.ts",
+    "vite/audioStudioFfmpeg.ts"
+  ]
 }

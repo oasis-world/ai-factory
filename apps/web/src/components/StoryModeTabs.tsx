@@ -15,18 +15,18 @@ const MODES: Array<{
   steps: string[]
 }> = [
   {
-    id: 'video',
-    label: '视频版',
-    desc: '把网页做成会动的短片',
-    icon: 'clapper',
-    steps: ['AI 提炼', '图片风格化', '图生视频', '文字配音', '合成成片'],
-  },
-  {
     id: 'book',
     label: '图文版',
     desc: '封面 + 柔焦 + 文字上滚，像刷故事书',
     icon: 'book',
     steps: ['AI 提炼全文', '画面构思与封面', '我的音色配音', '上下滑动刷书'],
+  },
+  {
+    id: 'video',
+    label: '视频版',
+    desc: '把网页做成会动的短片',
+    icon: 'clapper',
+    steps: ['AI 提炼', '图片风格化', '图生视频', '文字配音', '合成成片'],
   },
 ]
 

@@ -1,5 +1,6 @@
 import { extractAudios } from './comfyAudio'
 import { compactAudioRef } from './storyAudioCompact'
+import { resumeExpressiveVoice } from './storyExpressiveResume'
 import { findHistoryError, getHistory, watchProgress } from './comfyClient'
 import { wait } from './comfyRender'
 import {
@@ -18,6 +19,7 @@ export interface ResumeVoiceJobContext {
   activePromptIdRef: { current: string }
   resumedRef: { current: string }
   onBusy: (busy: boolean) => void
+  onPhase?: (phase: 'translating' | 'cues' | 'tts') => void
   onProgress: (progress: StoryProgress | null) => void
   onClip: (clip: StoryAudioClip) => void
   onError: (message: string) => void
@@ -40,6 +42,23 @@ export async function resumeVoiceJobOnLoad(ctx: ResumeVoiceJobContext): Promise<
   ctx.clientIdRef.current = job.clientId
   if (job.promptId) ctx.activePromptIdRef.current = job.promptId
   ctx.onBusy(true)
+  if (job.expressive) {
+    try {
+      await resumeExpressiveVoice(job, ctx, waitForVoiceJob)
+    } catch (cause) {
+      if (!signal.aborted) {
+        clearVoiceJob(job.clientId)
+        ctx.onError(cause instanceof Error ? cause.message : String(cause))
+      }
+    } finally {
+      ctx.activePromptIdRef.current = ''
+      ctx.clientIdRef.current = ''
+      ctx.resumedRef.current = ''
+      ctx.onBusy(false)
+      ctx.onProgress(null)
+    }
+    return
+  }
   ctx.onProgress({ done: 0, total: 1 })
   try {
     const result = await waitForVoiceJob(job, {

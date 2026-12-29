@@ -6,11 +6,13 @@ import ManagerPage from './pages/ManagerPage'
 import StoryFeedPage from './pages/StoryFeedPage'
 import PromptStudioPage from './pages/PromptStudioPage'
 import { parsePath, type Route } from './lib/router'
+import { hydrateStoryStore } from './lib/storyStore'
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parsePath(window.location.pathname))
 
   useEffect(() => {
+    void hydrateStoryStore()
     // Clean the legacy /comic URL up to / without a navigation.
     if (window.location.pathname === '/comic') {
       window.history.replaceState({}, '', '/')

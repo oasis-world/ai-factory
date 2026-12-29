@@ -18,7 +18,7 @@ interface NarrationState {
 export function useStoryNarration(
   source: StorySourceState,
   initialText?: string,
-  mode: StoryMode = 'video',
+  mode: StoryMode = 'book',
 ) {
   const cleaned = cleanArticleText(source.page?.text ?? '')
   const body = cleaned || source.page?.text || ''

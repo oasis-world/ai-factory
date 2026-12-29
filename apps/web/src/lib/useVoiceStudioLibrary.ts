@@ -1,16 +1,25 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { loadApprovedVoices, putStudioVoice } from './studioVoiceIdb'
 import { voiceLanguageOf } from './voiceLanguages'
 import type { VoiceLanguage } from './voiceLanguages'
 import { pickVoiceName } from './voiceNames'
-import { loadStudioVoices, saveStudioVoices } from './voiceStudio'
 import type { StudioVoice } from './voiceStudio'
 
-/** Local library of saved timbres, their language tags and memorable names. */
+/** Approved timbres: persisted in IndexedDB + cloud, no longer in localStorage. */
 export function useVoiceStudioLibrary() {
-  const [voices, setVoices] = useState<StudioVoice[]>(() => loadStudioVoices())
+  const [voices, setVoices] = useState<StudioVoice[]>([])
   const [latest, setLatest] = useState<StudioVoice | null>(null)
-  const [voiceName, setVoiceName] = useState(() =>
-    pickVoiceName('mandarin', voices.map((item) => item.title)))
+  const [voiceName, setVoiceName] = useState(() => pickVoiceName('mandarin', []))
+
+  useEffect(() => {
+    let alive = true
+    void loadApprovedVoices().then((items) => {
+      if (!alive || !items.length) return
+      setVoices(items)
+      setVoiceName(pickVoiceName('mandarin', items.map((item) => item.title)))
+    })
+    return () => { alive = false }
+  }, [])
 
   const usedTitles = voices.map((item) => item.title)
   const languageCounts = voices.reduce<Partial<Record<VoiceLanguage, number>>>((acc, voice) => {
@@ -23,46 +32,35 @@ export function useVoiceStudioLibrary() {
     const lang = voiceLanguageOf(voice.language)
     setLatest(voice)
     setVoiceName(pickVoiceName(lang, [voice.title, ...usedTitles]))
-    setVoices((prev) => {
-      const next = [voice, ...prev].slice(0, 60)
-      saveStudioVoices(next)
-      return next
-    })
+    setVoices((prev) => [voice, ...prev].slice(0, 60))
   }
 
   const remove = (id: string) => {
-    setVoices((prev) => {
-      const next = prev.filter((item) => item.id !== id)
-      saveStudioVoices(next)
-      return next
-    })
+    setVoices((prev) => prev.filter((item) => item.id !== id))
     setLatest((prev) => (prev?.id === id ? null : prev))
   }
 
   const clearAll = () => {
     setVoices([])
-    saveStudioVoices([])
     setLatest(null)
   }
 
-  const rename = (id: string, title: string) => {
+  const rename = (id: string, title: string): string | undefined => {
     const nextTitle = title.trim()
     if (!nextTitle) return
-    setVoices((prev) => {
-      const next = prev.map((item) => (item.id === id ? { ...item, title: nextTitle } : item))
-      saveStudioVoices(next)
-      return next
-    })
+    const target = voices.find((item) => item.id === id)
+    if (target) void putStudioVoice({ ...target, title: nextTitle }).catch(() => {})
+    setVoices((prev) => prev.map((item) => (item.id === id ? { ...item, title: nextTitle } : item)))
     setLatest((prev) => (prev?.id === id ? { ...prev, title: nextTitle } : prev))
+    return nextTitle
   }
 
-  const shuffleTitle = (id: string) => {
+  const shuffleTitle = (id: string): string | undefined => {
     const target = voices.find((item) => item.id === id)
     if (!target) return
     const lang = voiceLanguageOf(target.language)
     const others = voices.filter((item) => item.id !== id).map((item) => item.title)
-    const title = pickVoiceName(lang, others, target.title)
-    rename(id, title)
+    return rename(id, pickVoiceName(lang, others, target.title))
   }
 
   return {

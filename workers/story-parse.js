@@ -74,22 +74,33 @@ export function plainText(html) {
   return decodeEntities(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
 }
 
+function cleanAccountName(raw) {
+  return plainText(String(raw || '').replace(/\\(['"\\])/g, '$1'))
+    .replace(/^(?:公众号|微信公众平台)[：:\s]*/, '')
+    .trim()
+}
+
+const ACCOUNT_PLACEHOLDER = /^(?:data-[a-z-]+|微信公众平台|微信|Weixin Official Accounts Platform|undefined|null|true|false)$/i
+
 /** WeChat mp articles embed the official account name in JS or #js_name. */
 export function extractWechatAccount(html) {
+  // Order matters: WeChat's bundled scripts contain `nickname: "data-miniprogram-nickname"`
+  // attribute maps, which must never win over the real account metadata.
   const patterns = [
-    /\b(?:var\s+)?nickname\s*=\s*(['"])([\s\S]*?)\1/,
+    /\b(?:var\s+|window\.)?nickname\s*=\s*(?:htmlDecode\s*\(\s*)?(['"])([\s\S]*?)\1/,
+    /<[^>]*id=["']js_name["'][^>]*>([\s\S]*?)<\//i,
+    /\bnick_name\s*:\s*(['"])([\s\S]*?)\1/,
     /\bnickname\s*:\s*(['"])([\s\S]*?)\1/,
     /<meta\b[^>]*name=["']author["'][^>]*content=["']([^"']+)["']/i,
     /<meta\b[^>]*content=["']([^"']+)["'][^>]*name=["']author["']/i,
-    /<[^>]*id=["']js_name["'][^>]*>([\s\S]*?)<\//i,
   ]
   for (const re of patterns) {
-    const match = html.match(re)
-    const raw = match && (match[2] ?? match[1])
-    const name = plainText(String(raw || '').replace(/\\(['"\\])/g, '$1'))
-      .replace(/^(?:公众号|微信公众平台)[：:\s]*/, '')
-      .trim()
-    if (name && name.length <= 80 && !/^(?:微信公众平台|微信)$/.test(name)) return name
+    const global = new RegExp(re.source, `${re.flags}g`)
+    for (const match of html.matchAll(global)) {
+      const name = cleanAccountName(match[2] ?? match[1])
+      if (name && name.length <= 80 && !ACCOUNT_PLACEHOLDER.test(name)
+        && !/miniprogram/i.test(name)) return name
+    }
   }
   return ''
 }

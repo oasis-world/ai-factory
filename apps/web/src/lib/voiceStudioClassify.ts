@@ -21,18 +21,10 @@ export function classifyStudioGraph(graph: ComfyApiGraph): Result | null {
     if (/kokoro/.test(custom)) {
       return { mode: 'preset', engine: 'kokoro', engineLabel: 'Kokoro-82M' }
     }
-    if (/ming[-_.]?3|ming-omni/.test(custom)) {
-      if (clone) return { mode: 'clone', engine: 'ming3', engineLabel: 'Ming-3.0 克隆' }
-      if (typeof mlx.inputs?.voice === 'string' && mlx.inputs.voice.trim()
-        && !String(mlx.inputs?.instruct ?? '').trim()) {
-        return { mode: 'preset', engine: 'ming3', engineLabel: 'Ming-3.0 预设' }
-      }
-      return { mode: 'design', engine: 'ming3', engineLabel: 'Ming-3.0 描述造声' }
-    }
     if (clone) {
       return isVox
         ? { mode: 'clone', engine: 'voxcpm2', engineLabel: 'VoxCPM2 MLX Clone' }
-        : { mode: 'clone', engine: 'qwen3', engineLabel: 'Qwen3-TTS MLX Clone' }
+        : { mode: 'clone', engine: 'qwen3', engineLabel: 'Qwen3-TTS 1.7B Base 克隆' }
     }
     if (/customvoice/.test(info)) {
       return { mode: 'preset', engine: 'qwen3', engineLabel: 'Qwen3-TTS MLX CustomVoice' }

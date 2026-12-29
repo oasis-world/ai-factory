@@ -18,8 +18,11 @@ export function useStorySource(
     analysis: StoryAnalysis | null
     analyzeMode?: StoryAnalyzeMode
   },
-  mode: StoryMode = 'video',
+  mode: StoryMode = 'book',
+  onAnalyzed?: (page: StoryPageData, analysis: StoryAnalysis) => void,
 ) {
+  const onAnalyzedRef = useRef(onAnalyzed)
+  useEffect(() => { onAnalyzedRef.current = onAnalyzed }, [onAnalyzed])
   const modeRef = useRef(mode)
   useEffect(() => { modeRef.current = mode }, [mode])
   const [analyzeMode, setAnalyzeMode] = useState<StoryAnalyzeMode>(
@@ -139,6 +142,7 @@ export function useStorySource(
       )
       if (abort.signal.aborted) return null
       setAnalysis(result)
+      onAnalyzedRef.current?.(pageData, result)
       return result
     } catch (cause) {
       if (!abort.signal.aborted) setAnalyzeError(toMessage(cause))

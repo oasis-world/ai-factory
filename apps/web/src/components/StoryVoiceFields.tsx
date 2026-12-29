@@ -5,6 +5,7 @@ import { modeLabel } from '../lib/voiceStudio'
 import { languageShort } from '../lib/voiceLanguages'
 import type { StudioVoice } from '../lib/voiceStudio'
 import { StoryClearableInput } from './StoryField'
+import { StoryExpressiveToggle } from './StoryExpressiveToggle'
 import type { VoiceKind } from '../lib/storyVoiceSource'
 
 const KINDS: Array<{ id: VoiceKind; label: string; hint: string }> = [
@@ -26,6 +27,8 @@ export interface VoiceFieldsState {
   studioVoiceId: string
   onStudioVoice: (value: string) => void
   selectedStudio: StudioVoice | undefined
+  expressive: boolean
+  onExpressive: (value: boolean) => void
   /** Workflow picker (if any) rendered right under the three source tabs. */
   workflowSlot?: ReactNode
 }
@@ -33,8 +36,9 @@ export interface VoiceFieldsState {
 /** Voice source tabs + the mode-specific controls (preset / design / my voices). */
 export function StoryVoiceFields({
   kind, onKind, speaker, onSpeaker, instruct, onInstruct, description, onDescription,
-  studioVoices, studioVoiceId, onStudioVoice, selectedStudio, workflowSlot, disabled,
-}: VoiceFieldsState & { disabled: boolean }) {
+  studioVoices, studioVoiceId, onStudioVoice, selectedStudio,
+  expressive, onExpressive, workflowSlot, hideExpressive, disabled,
+}: VoiceFieldsState & { disabled: boolean; hideExpressive?: boolean }) {
   return (
     <>
       <div className="story-voice-tabs" role="group" aria-label="音色来源">
@@ -152,6 +156,14 @@ export function StoryVoiceFields({
             </>
           )}
         </div>
+      )}
+
+      {!hideExpressive && (
+        <StoryExpressiveToggle
+          checked={expressive}
+          onChange={onExpressive}
+          disabled={disabled}
+        />
       )}
     </>
   )

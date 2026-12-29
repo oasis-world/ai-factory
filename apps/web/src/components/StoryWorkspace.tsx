@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
+import { saveAnalyzedPage } from '../lib/storyStore'
 import { useComfyWorkflows } from '../lib/useComfyWorkflows'
 import { useImageEditWorkflows } from '../lib/useImageEditWorkflows'
 import { useStoryCover } from '../lib/useStoryCover'
@@ -45,6 +46,7 @@ export function StoryWorkspace({
       ? { page: initial.page, analysis: initial.analysis, analyzeMode: initial.analyzeMode }
       : undefined,
     mode,
+    (page, analysis) => saveAnalyzedPage(page, analysis, mode, analysis.analyzeMode ?? 'verbatim'),
   )
   const t2i = useComfyWorkflows()
   const bookCover = useStoryCover(t2i, source.epoch, initial?.coverImage ?? null)
@@ -138,9 +140,6 @@ export function StoryWorkspace({
         {source.page && mode === 'book' && (
           <>
             <StoryCoverCard
-              analysis={source.analysis}
-              provider={provider}
-              modelLabel={modelLabel}
               t2i={t2i}
               cover={bookCover}
               onRefresh={() => void t2i.refresh()}
@@ -173,6 +172,7 @@ export function StoryWorkspace({
               voice={voice}
               narration={narration.text}
               onNarration={narration.setText}
+              llm={{ getProvider: provider.provider, model: provider.model }}
             />
             <StoryFinalSection video={video} voice={voice} mux={mux} online={online} />
             <p className="story-foot-note">

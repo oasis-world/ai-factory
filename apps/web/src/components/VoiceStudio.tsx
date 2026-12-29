@@ -1,15 +1,16 @@
 import { useState } from 'react'
+import { deleteCloudVoice, deleteCloudVoices } from '../lib/cloudVoiceDelete'
+import { renameCloudVoice } from '../lib/cloudVoiceRename'
+import { clearStudioVoices, deleteStudioVoice, putStudioVoice } from '../lib/studioVoiceIdb'
 import { buildStudioVoice } from '../lib/voiceStudioRecord'
+import { useVoiceCloudSync } from '../lib/useVoiceCloudSync'
 import { useVoiceStudioReuse } from '../lib/useVoiceStudioReuse'
 import { useVoiceDescriptionDraft } from '../lib/voiceStudioDraft'
 import { useVoiceReference } from '../lib/useVoiceReference'
 import { useVoiceStudioRun } from '../lib/useVoiceStudioRun'
 import { useVoiceStudioLibrary } from '../lib/useVoiceStudioLibrary'
-import { persistReferenceClip, SAMPLE_TEXTS, type StudioVoice, type VoiceMode } from '../lib/voiceStudio'
-import {
-  defaultSpeakerFor, engineSupportsLanguage, engineVoicesFor,
-  type StudioEngine,
-} from '../lib/voiceStudioEngines'
+import { SAMPLE_TEXTS, type StudioVoice, type VoiceMode } from '../lib/voiceStudio'
+import { engineSupportsLanguage, syncSpeakerFor, type StudioEngine } from '../lib/voiceStudioEngines'
 import { SAMPLE_TEXTS_BY_LANGUAGE, speakersForLanguage, voiceLanguageOf, type VoiceLanguage } from '../lib/voiceLanguages'
 import { pickVoiceName } from '../lib/voiceNames'
 import { VoiceLibrary, type VoiceFilter } from './VoiceLibrary'
@@ -38,25 +39,20 @@ export function VoiceStudio() {
   const [text, setText] = useState<string>(SAMPLE_TEXTS[0].text)
   const [libraryFilter, setLibraryFilter] = useState<VoiceFilter>('all')
   const [pendingVoice, setPendingVoice] = useState<StudioVoice | null>(null)
+  const cloud = useVoiceCloudSync()
 
   const modeWorkflows = run.workflows.filter((item) => item.mode === mode)
   const workflowPath = modeWorkflows.some((item) => item.path === workflowByMode[mode])
     ? workflowByMode[mode]
     : (modeWorkflows[0]?.path ?? '')
-  const selectedWorkflow = modeWorkflows.find((item) => item.path === workflowPath)
-  const selectedEngine = selectedWorkflow?.engine as StudioEngine | undefined
+  const selectedWorkflow = modeWorkflows.find((item) => item.path === workflowPath); const selectedEngine = selectedWorkflow?.engine as StudioEngine | undefined
   const canGenerate = !!workflowPath && !!text.trim() && (mode === 'design'
-    ? !!description.trim() : mode === 'clone' ? !!reference
-      : !!speaker || (selectedEngine === 'ming3' && !!instruction.trim()))
+    ? !!description.trim() : mode === 'clone' ? !!reference : !!speaker)
 
   const syncSpeaker = (engine: StudioEngine | undefined, next: VoiceLanguage) => {
-    if (!engine) return
-    const voices = engineVoicesFor(engine, next)
-    if (!voices.length) return
-    if (!voices.some((item) => item.id === speaker)) {
-      setSpeaker(defaultSpeakerFor(engine, next))
-    }
-    if (engine === 'caramel2' && !instruction) setInstruction('normal')
+    const patch = syncSpeakerFor(engine, next, speaker, instruction)
+    if (patch.speaker !== undefined) setSpeaker(patch.speaker)
+    if (patch.instruction !== undefined) setInstruction(patch.instruction)
   }
 
   const changeMode = (next: VoiceMode) => {
@@ -96,6 +92,7 @@ export function VoiceStudio() {
       return
     }
     setPendingVoice(null)
+    cloud.reset()
     const result = await run.generate({
       mode,
       engine: selectedEngine,
@@ -109,14 +106,13 @@ export function VoiceStudio() {
       referenceText,
     })
     if (!result) return
-    const referenceRef = mode === 'clone' && reference?.file ? await persistReferenceClip(reference.file) : undefined
-    const voice: StudioVoice = buildStudioVoice({
+    const voice = await buildStudioVoice({
       title: library.voiceName.trim() || pickVoiceName(language, library.usedTitles),
       language, mode, engine: selectedEngine,
       engineLabel: selectedWorkflow?.engineLabel ?? 'TTS',
       workflowName: selectedWorkflow?.name ?? workflowPath.split('/').pop() ?? '',
       description, text, speaker, instruction, cloneStyle,
-      referenceName: reference?.file.name, referenceRef, referenceText,
+      referenceName: reference?.file.name, referenceFile: reference?.file, referenceText,
       result,
     })
     setPendingVoice(voice)
@@ -124,8 +120,31 @@ export function VoiceStudio() {
 
   const approveVoice = () => {
     if (!pendingVoice) return
-    library.add(pendingVoice)
-    setLibraryFilter(voiceLanguageOf(pendingVoice.language)); setPendingVoice(null)
+    const voice = pendingVoice
+    library.add(voice)
+    setLibraryFilter(voiceLanguageOf(voice.language))
+    setPendingVoice(null)
+    void putStudioVoice(voice).catch(() => { /* localStorage + cloud still save it */ })
+    void cloud.sync(voice)
+  }
+
+  const renameVoice = (id: string, title: string) => {
+    const next = library.rename(id, title)
+    if (next) void renameCloudVoice(id, next)
+  }
+
+  const shuffleVoiceTitle = (id: string) => {
+    const next = library.shuffleTitle(id)
+    if (next) void renameCloudVoice(id, next)
+  }
+
+  const removeVoice = (id: string) => {
+    library.remove(id); void deleteStudioVoice(id).catch(() => {}); void deleteCloudVoice(id)
+  }
+
+  const clearAllVoices = () => {
+    const ids = library.voices.map((item) => item.id)
+    library.clearAll(); void clearStudioVoices().catch(() => {}); void deleteCloudVoices(ids)
   }
 
   return (
@@ -154,23 +173,9 @@ export function VoiceStudio() {
           workflowPath={workflowPath}
           onWorkflow={changeWorkflow}
           fields={{
-            description,
-            descriptionId,
-            onDescription: setDescription,
-            onDescriptionIdea: selectIdea,
-            speaker,
-            onSpeaker: setSpeaker,
-            instruction,
-            onInstruction: setInstruction,
-            reference,
-            onReference: pickReference,
-            onClearReference: clearReference,
-            referenceText,
-            onReferenceText: setReferenceText,
-            cloneStyle,
-            onCloneStyle: setCloneStyle,
-            text,
-            onText: setText,
+            description, descriptionId, onDescription: setDescription, onDescriptionIdea: selectIdea, speaker, onSpeaker: setSpeaker,
+            instruction, onInstruction: setInstruction, reference, onReference: pickReference, onClearReference: clearReference,
+            referenceText, onReferenceText: setReferenceText, cloneStyle, onCloneStyle: setCloneStyle, text, onText: setText,
           }}
           generating={run.generating}
           progress={run.progress}
@@ -182,13 +187,17 @@ export function VoiceStudio() {
           pendingVoice={pendingVoice}
           onApprove={approveVoice}
           onReject={() => setPendingVoice(null)}
+          cloudUploading={cloud.uploading}
+          cloudNote={cloud.note}
+          cloudError={cloud.error}
+          onRetryCloud={() => library.latest && void cloud.sync(library.latest)}
         />
         <VoiceLibrary
           voices={library.voices}
-          onDelete={library.remove}
-          onDeleteAll={library.clearAll}
-          onRename={library.rename}
-          onShuffleTitle={library.shuffleTitle}
+          onDelete={removeVoice}
+          onDeleteAll={clearAllVoices}
+          onRename={renameVoice}
+          onShuffleTitle={shuffleVoiceTitle}
           onReuse={(voice) => void handleReuse(voice)}
           reusingId={reusingId}
           filter={libraryFilter}

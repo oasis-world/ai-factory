@@ -122,7 +122,7 @@ export function StoryRecentList({ projects, activeId, onOpen, onDelete, onNew }:
                     aria-expanded={confirming}
                     onClick={(event) => toggleConfirm(event, item.id)}
                   >
-                    <Icon name="trash" size={13} />
+                    <Icon name="trash" size={18} />
                   </button>
                 </div>
               </div>

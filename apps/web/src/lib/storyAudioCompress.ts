@@ -25,7 +25,7 @@ function readAsDataUrl(blob: Blob): Promise<string> {
   })
 }
 
-async function decodeAudio(buffer: ArrayBuffer): Promise<AudioBuffer> {
+export async function decodeAudio(buffer: ArrayBuffer): Promise<AudioBuffer> {
   const Ctx = window.AudioContext
     || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!Ctx) throw new Error('浏览器不支持音频解码。')
@@ -34,7 +34,7 @@ async function decodeAudio(buffer: ArrayBuffer): Promise<AudioBuffer> {
   finally { void context.close().catch(() => { /* best effort */ }) }
 }
 
-async function resampleMono(
+export async function resampleMono(
   buffer: AudioBuffer, targetRate: number,
 ): Promise<{ samples: Float32Array; sampleRate: number }> {
   if (buffer.sampleRate === targetRate && buffer.numberOfChannels === 1) {
@@ -59,7 +59,7 @@ function toInt16(samples: Float32Array): Int16Array {
 }
 
 /** Pure-JS MP3 encoding: consistent across browsers, no ADTS/WebCodecs codec quirks. */
-async function encodeMp3(buffer: AudioBuffer, kbps = 96): Promise<Blob | null> {
+export async function encodeMp3(buffer: AudioBuffer, kbps = 96): Promise<Blob | null> {
   const rate = MP3_SAMPLE_RATES.find((value) => value <= buffer.sampleRate) ?? 16000
   try {
     const { samples, sampleRate } = await resampleMono(buffer, rate)
@@ -81,7 +81,7 @@ async function encodeMp3(buffer: AudioBuffer, kbps = 96): Promise<Blob | null> {
 }
 
 /** Clean 16-bit PCM WAV fallback (no 8-bit quantisation hiss). */
-function buildWav16(samples: Float32Array, sampleRate: number): Blob {
+export function buildWav16(samples: Float32Array, sampleRate: number): Blob {
   const bytes = new Uint8Array(44 + samples.length * 2)
   const view = new DataView(bytes.buffer)
   const write = (offset: number, text: string) => {
@@ -101,7 +101,7 @@ function buildWav16(samples: Float32Array, sampleRate: number): Blob {
 }
 
 /** Encode mono PCM to Ogg Opus (48 kbps): ~0.36 MB/min, clear speech on iOS 18.4+. */
-async function encodeOggOpus(buffer: AudioBuffer, kbps = 48): Promise<Blob | null> {
+export async function encodeOggOpus(buffer: AudioBuffer, kbps = 48): Promise<Blob | null> {
   try {
     const { samples, sampleRate } = await resampleMono(buffer, 48000)
     const encoder = await opus({ sampleRate, channels: 1, bitrate: kbps, application: 'audio' })

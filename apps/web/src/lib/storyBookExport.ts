@@ -76,7 +76,7 @@ export async function downloadStoryBook(
     audioBytes,
     audioOriginalBytes: 0,
     audioCodec: audios[0].codec,
-    note: `已下载 ${name}（${kb(blob.size)}）：${coverNote}${trackNote}音频 ${kb(audioBytes)}（${audios[0].codec}）。`,
+    note: `已下载 ${name}（${kb(blob.size)}）：${coverNote}${trackNote}音频 ${kb(audioBytes)}（${audios[0].codec}，内嵌 base64）。`,
   }
 }
 

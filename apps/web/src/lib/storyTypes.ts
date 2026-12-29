@@ -109,6 +109,8 @@ export interface StoryProgress {
   total: number
   step?: number
   stepMax?: number
+  /** Live stage text from the long-form job engine. */
+  stage?: string
 }
 
 export interface StoryStyleResult {

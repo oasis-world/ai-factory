@@ -877,3 +877,86 @@ do $$
 begin
   alter publication supabase_realtime add table public.story_books;
 exception when duplicate_object then null; end $$;
+
+-- ── Voice Studio timbres: approved voices synced to the cloud ────────────────
+-- Created when a voice passes audition («通过») in the Voice Studio. Public
+-- reads let a future voice gallery / deployed site play timbres without a
+-- local ComfyUI; writes stay owner-scoped. No expires_at, so one-hour's
+-- 1-hour purge never touches approved voices.
+
+create table if not exists public.cloud_voices (
+  id text primary key, -- reuses the local StudioVoice.id
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 120),
+  language text not null default 'mandarin'
+    check (language in ('mandarin', 'en-us', 'en-gb', 'cantonese', 'ja', 'ko')),
+  mode text not null check (mode in ('design', 'clone', 'preset')),
+  engine_label text not null default '',
+  workflow_name text not null default '',
+  description text not null default '',
+  text text not null default '',
+  speaker text,
+  speaker_label text,
+  reference_name text,
+  reference_text text,
+  audio_path text not null, -- studio-voices bucket: {owner}/{id}.{ext}
+  audio_filename text not null,
+  reference_path text, -- optional clone reference clip in the same bucket
+  reference_filename text,
+  seed bigint,
+  duration_ms bigint,
+  created_at timestamptz not null default now()
+);
+alter table public.cloud_voices replica identity full;
+create index if not exists cloud_voices_recent on public.cloud_voices (created_at desc);
+create index if not exists cloud_voices_owner_recent
+  on public.cloud_voices (owner_id, created_at desc);
+create index if not exists cloud_voices_language on public.cloud_voices (language);
+alter table public.cloud_voices enable row level security;
+
+drop policy if exists "cloud voices are publicly readable" on public.cloud_voices;
+create policy "cloud voices are publicly readable"
+  on public.cloud_voices for select using (true);
+drop policy if exists "owners may create their cloud voices" on public.cloud_voices;
+create policy "owners may create their cloud voices"
+  on public.cloud_voices for insert with check (auth.uid() = owner_id);
+drop policy if exists "owners may update their cloud voices" on public.cloud_voices;
+create policy "owners may update their cloud voices"
+  on public.cloud_voices for update using (auth.uid() = owner_id)
+  with check (auth.uid() = owner_id);
+drop policy if exists "owners may delete their cloud voices" on public.cloud_voices;
+create policy "owners may delete their cloud voices"
+  on public.cloud_voices for delete using (auth.uid() = owner_id);
+
+grant select on public.cloud_voices to anon;
+grant select, insert, update, delete on public.cloud_voices to authenticated;
+
+insert into storage.buckets (id, name, public)
+values ('studio-voices', 'studio-voices', true)
+on conflict (id) do nothing;
+
+drop policy if exists "studio voice files are publicly readable" on storage.objects;
+create policy "studio voice files are publicly readable"
+  on storage.objects for select using (bucket_id = 'studio-voices');
+drop policy if exists "studio voice files are writable by owner folder" on storage.objects;
+create policy "studio voice files are writable by owner folder"
+  on storage.objects for insert with check (
+    bucket_id = 'studio-voices' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+drop policy if exists "studio voice files are updatable by owner folder" on storage.objects;
+create policy "studio voice files are updatable by owner folder"
+  on storage.objects for update using (
+    bucket_id = 'studio-voices' and (storage.foldername(name))[1] = auth.uid()::text
+  ) with check (
+    bucket_id = 'studio-voices' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+drop policy if exists "studio voice files are deletable by owner folder" on storage.objects;
+create policy "studio voice files are deletable by owner folder"
+  on storage.objects for delete using (
+    bucket_id = 'studio-voices' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+do $$
+begin
+  alter publication supabase_realtime add table public.cloud_voices;
+exception when duplicate_object then null; end $$;

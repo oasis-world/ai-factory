@@ -43,16 +43,19 @@ export function buildStoryBookHtml(
     id: 'default', label: '默认', metaHtml: `朗读 · ${voice}`,
     linesHtml: embedVersionLines(data.narration), dataUrl: audioDataUrl,
   }]
-  const sound = tracks[0].dataUrl.replace(/'/g, '%27')
+  // Store each asset once in CSS variables / JS payload; base64 is ~33% larger
+  // than the binary, so duplicating it (audio src + payload, cover bg + thumb)
+  // would roughly double the exported file size.
   const cover = coverDataUrl.replace(/'/g, '%27')
   const coverDesktop = coverDesktopDataUrl.replace(/'/g, '%27')
+  const coverVars = [
+    cover ? `--cover:url('${cover}')` : '',
+    coverDesktop ? `--cover-d:url('${coverDesktop}')` : '',
+  ].filter(Boolean).join(';')
+  const coverVarRule = coverVars ? `:root{${coverVars}}` : ''
   const desktopCoverRule = coverDesktop
-    ? `@media(min-width:760px){.bg.cover{background-image:url('${coverDesktop}')!important}}` : ''
-  const coverThumb = cover
-    ? coverDesktop
-      ? `<picture><source media="(min-width:760px)" srcset="${coverDesktop}"><img class="thumb" src="${cover}" alt="封面"></picture>`
-      : `<img class="thumb" src="${cover}" alt="封面">`
-    : ''
+    ? `@media(min-width:760px){.bg.cover{background-image:var(--cover-d)}}` : ''
+  const coverThumb = cover ? '<div class="thumb" aria-label="封面"></div>' : ''
   const multi = tracks.length > 1
   const langs = multi
     ? `<div class="langs" id="langs">${tracks.map((v, i) =>
@@ -67,17 +70,18 @@ export function buildStoryBookHtml(
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} · 有声故事书</title>
 <style>
+${coverVarRule}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#f6f4ed;background:#112320;overflow:hidden}
 .bg{position:fixed;inset:-28%;filter:blur(78px) saturate(1.15);opacity:.9;animation:drift 26s ease-in-out infinite alternate;
 background:radial-gradient(circle at 20% 24%,#3f8e7c 0%,transparent 44%),radial-gradient(circle at 78% 20%,#c8a466 0%,transparent 42%),radial-gradient(circle at 62% 82%,#2a6070 0%,transparent 46%),radial-gradient(circle at 18% 78%,#8b6d62 0%,transparent 42%),#112320}
-.bg.cover{background-size:cover;background-position:center;filter:blur(62px) saturate(1.25) brightness(.68)}
+.bg.cover{background-image:var(--cover);background-size:cover;background-position:center;filter:blur(62px) saturate(1.25) brightness(.68)}
 @keyframes drift{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.12) translate3d(-2%,1.5%,0)}}
 .veil{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 28%,rgba(8,18,16,.68) 100%)}
 .book{position:relative;z-index:1;height:100dvh;max-width:820px;margin:0 auto;padding:28px 22px 24px;display:flex;flex-direction:column;gap:12px}
 .head{text-align:center;flex:none}
-.thumb{width:62px;height:62px;object-fit:cover;border-radius:14px;border:1px solid rgba(255,255,255,.24);box-shadow:0 8px 22px rgba(0,0,0,.3);margin-bottom:8px}
+.thumb{width:62px;height:62px;background-image:var(--cover);background-size:cover;background-position:center;border-radius:14px;border:1px solid rgba(255,255,255,.24);box-shadow:0 8px 22px rgba(0,0,0,.3);margin-bottom:8px}
 .kicker{display:inline-block;padding:5px 13px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#b5e2d2;font-size:10.5px;font-weight:700;letter-spacing:.16em;backdrop-filter:blur(8px)}
 .langs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
 .lang{padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:rgba(246,244,237,.72);font-size:11.5px;cursor:pointer}
@@ -107,12 +111,12 @@ input[type=range]{width:100%;height:5px;appearance:none;background:rgba(255,255,
 @media(prefers-reduced-motion:reduce){.bg{animation:none}}
 ${desktopCoverRule}
 </style></head><body>
-<div class="bg${cover ? ' cover' : ''}"${cover ? ` style="background-image:url('${cover}')"` : ''} aria-hidden="true"></div><div class="veil" aria-hidden="true"></div>
+<div class="bg${cover ? ' cover' : ''}" aria-hidden="true"></div><div class="veil" aria-hidden="true"></div>
 <main class="book">
 <header class="head">${coverThumb}<span class="kicker">✦ 有声故事书</span>${langs}<h1>${title}</h1><p class="meta" id="meta">朗读 · ${voice}</p></header>
-<div class="window" id="window"><div class="track" id="track">${tracks[0].linesHtml.join('')}</div></div>
+<div class="window" id="window"><div class="track" id="track"></div></div>
 <p id="err" role="alert" hidden></p>
-<audio id="audio" src="${sound}" preload="metadata"></audio>
+<audio id="audio" preload="metadata"></audio>
 <div class="ctrl">
 <button class="play" id="play" type="button" aria-label="播放"><svg id="icon" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z"/></svg></button>
 <div class="mid"><div class="row"><span>边听边读</span><span id="time">0:00 / 0:00</span></div><input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放进度"></div>
@@ -144,7 +148,7 @@ function startLoop(){if(!raf)raf=requestAnimationFrame(loop)}
 function stopLoop(){if(raf){cancelAnimationFrame(raf);raf=0}}
 function choose(idx){var v0=versions[idx];if(!v0)return;a.src=v0.dataUrl;k.innerHTML=v0.linesHtml.join('');m.innerHTML=v0.metaHtml;p=Array.prototype.slice.call(k.querySelectorAll('p'));measure();if(langs){var bs=langs.querySelectorAll('.lang');for(var q=0;q<bs.length;q++)bs[q].classList.toggle('is-active',q===idx)}sync()}
 if(langs)langs.addEventListener('click',function(ev){var btn=ev.target.closest('.lang');if(btn)choose(Number(btn.dataset.i)||0)});
-measure();
+choose(0);
 b.onclick=function(){if(a.paused){a.play().catch(function(err){fail(err&&err.message||'浏览器无法解码此音频')})}else a.pause()};
 a.addEventListener('play',function(){e.hidden=true;startLoop();i.innerHTML='<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>'});
 a.addEventListener('pause',function(){stopLoop();sync();i.innerHTML='<path d="M8 5l11 7-11 7V5z"/>'});

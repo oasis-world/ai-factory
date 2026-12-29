@@ -28,7 +28,7 @@
   }
   .sf-mobile-head-meta span { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sf-mobile-head-meta a { color: #8cd8c4; text-decoration: underline; text-underline-offset: 2px; }
-  .sf-index { position: static; margin-top: 10px; }
+  .sf-index { position: static; margin-top: 10px; font-size: 12.5px; }
   /* Gesture overlay over the whole bottom icon row: horizontal drag scrubs anywhere. */
   .sf-scrub-zone {
     position: absolute; z-index: 12; left: 0; right: 0; bottom: 0; display: block;
@@ -44,18 +44,24 @@
     display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
     pointer-events: none;
   }
-  .sf-mobile-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-  .sf-mobile-avatar {
-    flex-shrink: 0; width: 40px; height: 40px; display: grid; place-items: center;
-    border-radius: 50%; border: 2px solid rgba(255, 255, 255, .85);
-    background: linear-gradient(145deg, #2f6e64, #58c6a6); font-size: 13px; font-weight: 750;
+  .sf-mobile-info {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+    min-width: 0; flex: 1; padding-bottom: 4px;
+  }
+  .sf-mobile-account {
+    max-width: 100%; font-size: 12px; font-weight: 650; color: #f6f4ed;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .65);
   }
   .sf-follow-btn {
-    flex-shrink: 0; min-height: 28px; padding: 4px 10px; border: 0; border-radius: 999px;
-    background: #58c6a6; color: #0c1614; font-size: 10px; font-weight: 750;
+    flex-shrink: 0; min-height: 26px; padding: 4px 12px;
+    border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px;
+    background: #58c6a6; color: #0c1614; font-size: 11px; font-weight: 750;
     pointer-events: auto; cursor: pointer;
   }
-  .sf-follow-btn.is-followed { background: rgba(255, 255, 255, .2); color: #f6f4ed; }
+  .sf-follow-btn.is-followed {
+    background: rgba(255, 255, 255, .18); color: #f6f4ed;
+  }
   .sf-mobile-actions { display: flex; align-items: flex-end; gap: 6px; flex-shrink: 0; }
   .sf-mobile-btn, .sf-more-btn {
     min-width: 46px; min-height: 52px; display: flex; flex-direction: column;

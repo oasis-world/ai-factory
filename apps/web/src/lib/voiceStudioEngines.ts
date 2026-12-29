@@ -2,7 +2,7 @@ import type { VoiceLanguage } from './voiceLanguages'
 import type { VoiceMode } from './voiceStudio'
 
 /** TTS engines the Voice Studio can drive through local ComfyUI workflows. */
-export type StudioEngine = 'qwen3' | 'voxcpm2' | 'kokoro' | 'ming3' | 'caramel2' | 'custom'
+export type StudioEngine = 'qwen3' | 'voxcpm2' | 'kokoro' | 'caramel2' | 'custom'
 
 export interface EngineVoice {
   id: string
@@ -14,7 +14,6 @@ export const ENGINE_LABELS: Record<StudioEngine, string> = {
   qwen3: 'Qwen3-TTS',
   voxcpm2: 'VoxCPM2',
   kokoro: 'Kokoro-82M',
-  ming3: 'Ming-3.0 TTS',
   caramel2: 'Caramel-2',
   custom: '自定义 MLX',
 }
@@ -23,7 +22,6 @@ export const ENGINE_MODES: Record<StudioEngine, VoiceMode[]> = {
   qwen3: ['design', 'clone', 'preset'],
   voxcpm2: ['design', 'clone'],
   kokoro: ['preset'],
-  ming3: ['design', 'clone', 'preset'],
   caramel2: ['preset'],
   custom: ['design', 'clone'],
 }
@@ -33,7 +31,6 @@ export const ENGINE_LANGUAGE_CODES: Record<StudioEngine, Partial<Record<VoiceLan
   qwen3: {},
   voxcpm2: {},
   kokoro: { mandarin: 'z', 'en-us': 'a', 'en-gb': 'b', ja: 'j' },
-  ming3: { mandarin: 'zh', 'en-us': 'en', 'en-gb': 'en', ja: 'ja', ko: 'ko' },
   caramel2: {},
   custom: {},
 }
@@ -81,30 +78,9 @@ const KOKORO_VOICES: Record<string, EngineVoice[]> = {
   ],
 }
 
-const MING3_VOICES: Record<string, EngineVoice[]> = {
-  mandarin: [
-    { id: '灵小柔', label: '灵小柔 · 温柔女声', detail: '内置中文音色' },
-    { id: 'US_James', label: 'James · 美式男声', detail: '内置英文音色' },
-    { id: 'US_Emma', label: 'Emma · 美式女声', detail: '内置英文音色' },
-  ],
-  'en-us': [
-    { id: 'US_Emma', label: 'Emma · 美式女声', detail: 'US_Emma' },
-    { id: 'US_James', label: 'James · 美式男声', detail: 'US_James' },
-    { id: 'US_Stella', label: 'Stella · 明亮女声', detail: 'US_Stella' },
-  ],
-  'en-gb': [
-    { id: 'UK_Charlotte', label: 'Charlotte · 英式女声', detail: 'UK_Charlotte' },
-    { id: 'UK_George', label: 'George · 英式男声', detail: 'UK_George' },
-  ],
-  ja: [{ id: 'US_Emma', label: 'Emma · 日语朗读', detail: '配合 ja 语种提示' }],
-  ko: [{ id: 'US_Emma', label: 'Emma · 韩语朗读', detail: '配合 ko 语种提示' }],
-  cantonese: [{ id: '灵小柔', label: '灵小柔 · 粤语朗读', detail: '配合粤语文字提示' }],
-}
-
 export function engineVoicesFor(engine: StudioEngine, language: VoiceLanguage): EngineVoice[] {
   if (engine === 'caramel2') return CARAMEL_VOICES
   if (engine === 'kokoro') return KOKORO_VOICES[ENGINE_LANGUAGE_CODES.kokoro[language] ?? ''] ?? []
-  if (engine === 'ming3') return MING3_VOICES[language] ?? MING3_VOICES.mandarin
   return []
 }
 
@@ -116,4 +92,18 @@ export function engineSupportsLanguage(engine: StudioEngine, language: VoiceLang
   if (engine === 'caramel2') return language === 'en-us' || language === 'en-gb'
   if (engine === 'kokoro') return !!ENGINE_LANGUAGE_CODES.kokoro[language]
   return true
+}
+
+/** Speaker / instruction adjustments when the engine or language changes. */
+export function syncSpeakerFor(
+  engine: StudioEngine | undefined, language: VoiceLanguage,
+  speaker: string, instruction: string,
+): { speaker?: string; instruction?: string } {
+  if (!engine) return {}
+  const voices = engineVoicesFor(engine, language)
+  if (!voices.length) return {}
+  return {
+    speaker: voices.some((item) => item.id === speaker) ? undefined : defaultSpeakerFor(engine, language),
+    instruction: engine === 'caramel2' && !instruction ? 'normal' : undefined,
+  }
 }

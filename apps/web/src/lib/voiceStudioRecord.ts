@@ -1,4 +1,5 @@
 import { QWEN_SPEAKERS } from './comicVoiceTypes'
+import { persistReferenceClip } from './voiceStudio'
 import type { StudioEngine } from './voiceStudioEngines'
 import { engineVoicesFor } from './voiceStudioEngines'
 import type { StudioVoice, VoiceMode } from './voiceStudio'
@@ -18,22 +19,23 @@ export interface BuildVoiceArgs {
   instruction: string
   cloneStyle: string
   referenceName?: string
-  referenceRef?: StudioVoice['referenceRef']
+  referenceFile?: File
   referenceText?: string
   result: StudioRunResult
 }
 
 /** Build the saved Voice Studio record from one synthesis run. */
-export function buildStudioVoice(args: BuildVoiceArgs): StudioVoice {
-  const { language, mode, engine, speaker, referenceName, referenceRef, referenceText, result } = args
+export async function buildStudioVoice(args: BuildVoiceArgs): Promise<StudioVoice> {
+  const { language, mode, engine, speaker, referenceName, referenceFile, referenceText, result } = args
+  const referenceRef = mode === 'clone' && referenceFile
+    ? await persistReferenceClip(referenceFile) : undefined
   const speakerInfo = QWEN_SPEAKERS.find((item) => item.id === speaker)
   const engineVoice = engine
     ? engineVoicesFor(engine, language).find((item) => item.id === speaker) : undefined
   const descUsed = mode === 'design' ? args.description.trim()
     : mode === 'clone' ? args.cloneStyle.trim()
       : engine === 'caramel2' ? args.instruction.trim()
-        : engine === 'ming3' && args.instruction.trim() ? args.instruction.trim()
-          : engineVoice?.label ?? args.instruction.trim()
+        : engineVoice?.label ?? args.instruction.trim()
 
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

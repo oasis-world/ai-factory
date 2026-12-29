@@ -10,10 +10,16 @@ interface Props {
   pending?: boolean
   onApprove?: () => void
   onReject?: () => void
+  cloudUploading?: boolean
+  cloudNote?: string
+  cloudError?: string
+  onRetryCloud?: () => void
 }
 
 /** Freshly generated clip: immediate audition plus approve / download actions. */
-export function VoiceResultCard({ voice, pending, onApprove, onReject }: Props) {
+export function VoiceResultCard({
+  voice, pending, onApprove, onReject, cloudUploading, cloudNote, cloudError, onRetryCloud,
+}: Props) {
   const src = audioUrl(voice.audio)
   return (
     <article className="vs-latest" aria-label="最新生成的音色">
@@ -46,7 +52,7 @@ export function VoiceResultCard({ voice, pending, onApprove, onReject }: Props) 
       <div className="vs-latest-foot">
         {pending ? (
           <>
-            <span>试听满意后点「通过」保存到我的音色</span>
+            <span>试听满意后点「通过」保存到本地并同步云端</span>
             <div className="vs-latest-actions">
               <button type="button" className="vs-text-btn" onClick={onReject}>放弃</button>
               <button type="button" className="vs-approve-btn" onClick={onApprove}>
@@ -61,6 +67,18 @@ export function VoiceResultCard({ voice, pending, onApprove, onReject }: Props) 
           <Icon name="download" size={14} /> 下载音频
         </a>
       </div>
+      {!pending && (cloudUploading || cloudNote || cloudError) && (
+        <div className={`vs-cloud-status${cloudError ? ' is-error' : ''}`}
+          role={cloudError ? 'alert' : 'status'}>
+          <Icon name={cloudUploading ? 'upload' : cloudError ? 'info' : 'check'} size={13} />
+          <span>{cloudUploading ? '正在同步到云端…' : cloudError || cloudNote}</span>
+          {cloudError && onRetryCloud && (
+            <button type="button" className="vs-text-btn vs-cloud-retry" onClick={onRetryCloud}>
+              <Icon name="refresh" size={13} /> 重试上传云端
+            </button>
+          )}
+        </div>
+      )}
     </article>
   )
 }

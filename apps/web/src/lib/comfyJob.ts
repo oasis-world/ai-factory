@@ -11,6 +11,8 @@ export interface ComfyJobOptions<T> {
   timeoutMessage: string
   onProgress?: (step: number, max: number, node?: string) => void
   onSubmitted?: (promptId: string) => void
+  /** False keeps the ComfyUI job running when the browser disconnects (for resume). */
+  cancelOnAbort?: boolean
 }
 
 /** Submit one API graph, watch sampling progress and poll until `extract` finds output. */
@@ -26,7 +28,9 @@ export async function runComfyJob<T>(options: ComfyJobOptions<T>): Promise<T[]> 
     activeId = promptId
     options.onSubmitted?.(promptId)
     if (signal.aborted) {
-      await stopPrompt(promptId).catch(() => { /* best effort */ })
+      if (options.cancelOnAbort !== false) {
+        await stopPrompt(promptId).catch(() => { /* best effort */ })
+      }
       return []
     }
     const deadline = Date.now() + timeoutMs

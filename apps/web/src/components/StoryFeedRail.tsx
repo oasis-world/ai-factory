@@ -15,7 +15,7 @@ interface Props {
   onNext: () => void
 }
 
-/** Desktop right-hand rail: prev/next arrows, avatar and social actions. */
+/** Desktop right-hand rail: prev/next arrows and social actions. */
 export function StoryFeedRail({
   url, liked, saved, autoNext, onToggleAutoNext, onToggleLike, onComment,
   onToggleSave, onShare, onPrev, onNext,
@@ -32,7 +32,6 @@ export function StoryFeedRail({
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
-      <span className="sf-avatar" title="我的书架">我</span>
       <button
         type="button"
         className={`sf-rail-btn${liked ? ' is-liked' : ''}`}

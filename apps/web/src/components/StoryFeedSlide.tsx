@@ -143,6 +143,16 @@ export const StoryFeedSlide = forwardRef<StoryFeedSlideHandle, Props>(function S
           <strong>{book.title}</strong>
           <span className="sf-source">
             {book.siteName && <em>{book.siteName}</em>}
+            {book.siteName && (
+              <button
+                type="button"
+                className={`sf-foot-follow${followed ? ' is-followed' : ''}`}
+                aria-pressed={followed}
+                onClick={onToggleFollow}
+              >
+                {followed ? '已关注' : '+ 关注'}
+              </button>
+            )}
             <a href={book.url} target="_blank" rel="noreferrer">原文链接</a>
           </span>
         </div>
@@ -152,6 +162,7 @@ export const StoryFeedSlide = forwardRef<StoryFeedSlideHandle, Props>(function S
       </div>
       <StoryFeedMobileBar
         url={book.url}
+        siteName={book.siteName}
         followed={followed}
         liked={liked}
         saved={saved}

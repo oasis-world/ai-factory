@@ -33,10 +33,14 @@
   position: relative; flex-shrink: 0; align-self: center; display: flex;
 }
 .story-recent-del {
-  width: 30px; height: 30px; display: grid; place-items: center;
+  width: 38px; height: 38px; display: grid; place-items: center;
   border: 0; border-radius: 50%; background: transparent; color: #9aa5a1;
-  transition: background 0.2s, color 0.2s;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.18s, background 0.2s, color 0.2s;
 }
+.story-recent-item:hover .story-recent-del,
+.story-recent-item:focus-within .story-recent-del,
+.story-recent-del.is-open { opacity: 1; pointer-events: auto; }
 .story-recent-del:hover,
 .story-recent-del.is-open { background: #fdeceb; color: #a33e37; }
 /* Rendered in a body portal so card overflow never clips the popover. */
@@ -61,6 +65,7 @@
 @media (hover: none), (pointer: coarse) {
   .story-recent-item:hover { border-color: var(--line); background: #fbfcfc; }
   .story-recent-item.is-active:hover { border-color: var(--accent); background: linear-gradient(160deg, #f1faf7, #e6f4ef); }
+  .story-recent-del { opacity: 1; pointer-events: auto; }
   .story-recent-del:hover { background: transparent; color: #9aa5a1; }
   .story-recent-del.is-open { background: #fdeceb; color: #a33e37; }
 }

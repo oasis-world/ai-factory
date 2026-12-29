@@ -3,7 +3,8 @@ import { loadCloudStoryBooks, STORY_BOOKS_UPDATED_EVENT } from '../lib/cloudStor
 import { toAudioVersion } from '../lib/storyAudioVersions'
 import { coverImageFor, useDesktopScreen } from '../lib/storyCoverVariant'
 import { navigate, PATHS } from '../lib/router'
-import { loadStoryProjects } from '../lib/storyStore'
+import { loadStoryProjects, STORY_PROJECTS_UPDATED_EVENT } from '../lib/storyStore'
+import { mergeFeedBooks } from '../lib/storyFeedMerge'
 import { readJson, STORAGE_KEYS, writeJson } from '../lib/storage'
 import type { StoryFeedBook } from '../lib/storyFeedTypes'
 import { useStoryFeedPlayer } from '../lib/useStoryFeedPlayer'
@@ -37,12 +38,14 @@ function collectBooks(desktop: boolean): StoryFeedBook[] {
 export function StoryFeed({ standalone }: { standalone?: boolean }) {
   const desktop = useDesktopScreen()
   const [cloudBooks, setCloudBooks] = useState<StoryFeedBook[]>([])
-  const books = useMemo(() => {
-    const map = new Map<string, StoryFeedBook>()
-    for (const item of collectBooks(desktop)) map.set(item.id, item)
-    for (const item of cloudBooks) map.set(item.id, item)
-    return [...map.values()].sort((a, b) => b.createdAt - a.createdAt)
-  }, [desktop, cloudBooks])
+  const [localBooks, setLocalBooks] = useState<StoryFeedBook[]>(() => collectBooks(desktop))
+  const books = useMemo(() => mergeFeedBooks(localBooks, cloudBooks), [localBooks, cloudBooks])
+  useEffect(() => {
+    const refresh = () => setLocalBooks(collectBooks(desktop))
+    refresh()
+    window.addEventListener(STORY_PROJECTS_UPDATED_EVENT, refresh)
+    return () => window.removeEventListener(STORY_PROJECTS_UPDATED_EVENT, refresh)
+  }, [desktop])
 
   useEffect(() => {
     let alive = true
@@ -53,14 +56,11 @@ export function StoryFeed({ standalone }: { standalone?: boolean }) {
     window.addEventListener(STORY_BOOKS_UPDATED_EVENT, refresh)
     return () => { alive = false; window.removeEventListener(STORY_BOOKS_UPDATED_EVENT, refresh) }
   }, [desktop])
-  const [activeIndex, setActiveIndex] = useState(() =>
-    Math.max(0, readJson<number>(STORAGE_KEYS.storyFeedActiveIndex, 0)))
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, readJson<number>(STORAGE_KEYS.storyFeedActiveIndex, 0)))
   const initialIndexRef = useRef(activeIndex)
-  const [autoNext, setAutoNext] = useState(() =>
-    readJson<boolean>(STORAGE_KEYS.storyFeedAutoNext, true) !== false)
+  const [autoNext, setAutoNext] = useState(() => readJson<boolean>(STORAGE_KEYS.storyFeedAutoNext, true) !== false)
   const toggleAutoNext = useCallback(() => setAutoNext((prev) => {
-    writeJson(STORAGE_KEYS.storyFeedAutoNext, !prev)
-    return !prev
+    writeJson(STORAGE_KEYS.storyFeedAutoNext, !prev); return !prev
   }), [])
   const [likes, setLikes] = useState<Record<string, boolean>>({})
   const [saves, setSaves] = useState<Record<string, boolean>>({})
@@ -156,7 +156,7 @@ export function StoryFeed({ standalone }: { standalone?: boolean }) {
           <button type="button" className="story-btn primary" onClick={goCreate}>
             去创作第一本
           </button>
-          <small>社区点赞、评论、分享与关注功能已预留</small>
+          <small>社区点赞、评论、分享功能已预留</small>
         </div>
       ) : (
         <div className="sf-feed" ref={containerRef}>

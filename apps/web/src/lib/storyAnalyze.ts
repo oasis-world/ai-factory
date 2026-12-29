@@ -99,7 +99,7 @@ export async function analyzeStoryPage(
   provider: LLMProvider,
   model: string,
   signal?: AbortSignal,
-  mode: StoryMode = 'video',
+  mode: StoryMode = 'book',
   analyzeMode: StoryAnalyzeMode = 'verbatim',
 ): Promise<StoryAnalysis> {
   if (!model.trim()) throw new Error('请先选择本地或云端模型。')

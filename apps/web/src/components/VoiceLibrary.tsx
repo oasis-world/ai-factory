@@ -166,7 +166,7 @@ export function VoiceLibrary({
               })}
             </ul>
             )}
-            <p className="vs-lib-note">音色记录保存在浏览器，音频文件保存在本机 ComfyUI 输出目录。</p>
+            <p className="vs-lib-note">音色记录保存在浏览器 IndexedDB，通过后同步到云端 Supabase，改名会同步云端表，删除时一并移除云端记录与音频；本机 ComfyUI 输出目录的原始文件不受影响。</p>
           </>
         ) : (
           <div className="vs-lib-empty">
