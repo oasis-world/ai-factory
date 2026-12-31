@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { saveAnalyzedPage } from '../lib/storyStore'
+import { ensureStoryDraft, saveExtractedStoryPage } from '../lib/storyDrafts'
 import { useComfyWorkflows } from '../lib/useComfyWorkflows'
 import { useImageEditWorkflows } from '../lib/useImageEditWorkflows'
 import { useStoryCover } from '../lib/useStoryCover'
@@ -47,24 +48,30 @@ export function StoryWorkspace({
       : undefined,
     mode,
     (page, analysis) => saveAnalyzedPage(page, analysis, mode, analysis.analyzeMode ?? 'verbatim'),
+    (url, analyzeMode) => ensureStoryDraft(url, mode, analyzeMode),
+    (page, analyzeMode, previousId) => saveExtractedStoryPage(page, mode, analyzeMode, previousId),
   )
   const t2i = useComfyWorkflows()
-  const bookCover = useStoryCover(t2i, source.epoch, initial?.coverImage ?? null)
+  const articleId = source.page?.url || initial?.id || ''
+  const bookCover = useStoryCover(t2i, articleId, source.epoch, initial?.coverImage ?? null)
   const imageEdit = useImageEditWorkflows()
   const images = useStoryImages(
     imageEdit,
     source.analysis,
     source.epoch,
+    articleId,
     initial ? { results: initial.styleResults, activeId: initial.activeStyleId } : undefined,
   )
   const video = useStoryVideo(
+    articleId,
     initial ? { clips: initial.videoClips, activeId: initial.activeVideoId } : undefined,
   )
-  const mux = useStoryMux(initial ? { finalClip: initial.finalClip } : undefined)
+  const mux = useStoryMux(articleId, initial ? { finalClip: initial.finalClip } : undefined)
   const narration = useStoryNarration(source, initial?.narration, mode)
   const voice = useStoryVoice(
+    articleId,
+    { getProvider: provider.provider, model: provider.model },
     initial ? { clips: initial.voiceClips, activeId: initial.activeVoiceId } : undefined,
-    { pageUrl: source.page?.url ?? '', narration: narration.text },
   )
 
   const online = !!t2i.status || !!imageEdit.status || !!video.status || !!voice.status
@@ -142,6 +149,10 @@ export function StoryWorkspace({
             <StoryCoverCard
               t2i={t2i}
               cover={bookCover}
+              title={source.analysis?.title || source.page.title}
+              summary={source.analysis?.summary || ''}
+              keywords={source.analysis?.keywords || []}
+              llm={{ getProvider: provider.provider, model: provider.model }}
               onRefresh={() => void t2i.refresh()}
             />
             {hasCover && (

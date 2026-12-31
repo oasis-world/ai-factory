@@ -1,0 +1,49 @@
+/* Share dialog for the storybook feed (WeChat QR / copy link / native share). */
+.sf-share-mask {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center;
+  padding: 16px; background: rgba(5, 14, 12, .68); backdrop-filter: blur(6px);
+}
+.sf-share-sheet {
+  width: min(360px, 100%); max-height: calc(100vh - 32px); overflow-y: auto;
+  -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  padding: 18px; border-radius: 20px; background: #fbfcfb; color: #1d2a27;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .35);
+}
+.sf-share-head { display: flex; align-items: center; justify-content: space-between; }
+.sf-share-head strong { font-size: 16px; }
+.sf-share-close {
+  width: 30px; height: 30px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; background: #e9efed; color: #4a5753; cursor: pointer;
+}
+.sf-share-book { display: flex; align-items: center; gap: 11px; margin-top: 14px; }
+.sf-share-book img, .sf-share-cover-empty {
+  width: 46px; height: 46px; flex: none; border-radius: 10px; object-fit: cover;
+}
+.sf-share-cover-empty { display: grid; place-items: center; background: #e5efeb; color: #3f7a6d; }
+.sf-share-book strong { display: block; font-size: 14px; line-height: 1.4; }
+.sf-share-book small { display: block; margin-top: 3px; font-size: 11.5px; color: #6d7a76; }
+.sf-share-qr { display: flex; flex-direction: column; align-items: center; margin: 16px 0 12px; }
+.sf-share-qr img {
+  width: 156px; height: 156px; padding: 8px; border: 1px solid #d8e4e0;
+  border-radius: 12px; background: #fff;
+}
+.sf-share-qr p { margin: 8px 0 0; font-size: 11.5px; color: #6d7a76; text-align: center; }
+.sf-share-url-row { display: flex; gap: 7px; }
+.sf-share-url {
+  flex: 1; min-width: 0; height: 36px; padding: 0 10px; font-size: 11.5px;
+  border: 1px solid #d3e0dc; border-radius: 10px; background: #fff; color: #3d4a46;
+}
+.sf-share-copy {
+  flex: none; height: 36px; padding: 0 13px; border: 0; border-radius: 10px;
+  background: #2f6e64; color: #fff; font-size: 12px; font-weight: 650; cursor: pointer;
+}
+.sf-share-hint { margin: 10px 0 0; font-size: 11.5px; line-height: 1.65; color: #6d7a76; }
+.sf-share-native {
+  width: 100%; height: 40px; margin-top: 12px; border: 1px solid #cfe2db; border-radius: 11px;
+  background: #eef7f4; color: #2f6e64; font-size: 13px; font-weight: 650; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.sf-share-note { margin: 8px 0 0; font-size: 11.5px; color: #a33e37; }
+@media (hover: none), (pointer: coarse) {
+  .sf-share-copy:hover, .sf-share-native:hover { opacity: 1; }
+}

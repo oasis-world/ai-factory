@@ -6,7 +6,12 @@ import {
 import type { SegmentMeta, VoiceIdentity } from './types.ts'
 
 const LANGUAGE_CODES: Record<string, Record<string, string>> = {
-  kokoro: { mandarin: 'z', 'en-us': 'a', 'en-gb': 'b', ja: 'j' },
+  // Qwen3-TTS codec language ids; 'auto' can drift into another language.
+  qwen3: {
+    mandarin: 'chinese', cantonese: 'chinese',
+    'en-us': 'english', 'en-gb': 'english',
+    ja: 'japanese', ko: 'korean',
+  },
 }
 
 function write(graph: ApiGraph, slot: { nodeId: string; inputName: string } | null, value: string): boolean {
@@ -29,6 +34,7 @@ export function buildSegmentGraph(
   identity: VoiceIdentity,
   segment: Pick<SegmentMeta, 'text' | 'cue' | 'index' | 'seed' | 'speed'>,
   workflowPath: string,
+  temperature?: number,
 ): BuiltSegmentGraph {
   const graph = structuredClone(template)
   const textSlot = pickTextSlot(graph)
@@ -50,6 +56,12 @@ export function buildSegmentGraph(
     if (write(graph, findStringSlot(graph, ['instruction', 'instruct', 'voice_description']), segment.cue)) {
       sampling.cue = segment.cue
     }
+  }
+  if (typeof temperature === 'number') {
+    for (const node of Object.values(graph)) {
+      if (typeof node.inputs.temperature === 'number') node.inputs.temperature = temperature
+    }
+    sampling.temperature = temperature
   }
   pinSeeds(graph, segment.seed)
   return { graph, sampling }

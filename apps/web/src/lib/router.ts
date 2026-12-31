@@ -27,7 +27,8 @@ export function parsePath(pathname: string): Route {
   // Legacy standalone comic page: the creator now lives on the home page.
   if (id === 'comic') return { page: 'home' }
   if (id === 'admin') return { page: 'admin' }
-  if (id === 'story-feed') return { page: 'story-feed' }
+  // Share links like /s/<code> open the storybook feed directly.
+  if (id === 'story-feed' || id === 's') return { page: 'story-feed' }
   return { page: 'soon', id }
 }
 

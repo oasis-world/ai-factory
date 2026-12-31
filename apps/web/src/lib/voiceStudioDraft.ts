@@ -3,6 +3,9 @@ import { readJson, STORAGE_KEYS, storage, writeJson } from './storage'
 import { VOICE_IDEAS_BY_LANGUAGE } from './voiceLanguages'
 import type { VoiceIdea, VoiceLanguage } from './voiceLanguages'
 
+export const CUSTOM_TAG_ID = 'custom'
+const CUSTOM_IDEA: VoiceIdea = { id: CUSTOM_TAG_ID, label: '自定义', text: '' }
+
 interface StoredDrafts {
   selectedByLang: Partial<Record<VoiceLanguage, string>>
   drafts: Record<string, string>
@@ -13,6 +16,7 @@ function defaultIdea(language: VoiceLanguage): VoiceIdea {
 }
 
 function ideaOf(language: VoiceLanguage, id: string | undefined): VoiceIdea | undefined {
+  if (id === CUSTOM_TAG_ID) return CUSTOM_IDEA
   return VOICE_IDEAS_BY_LANGUAGE[language]?.find((item) => item.id === id)
 }
 
@@ -76,7 +80,14 @@ export function useVoiceDescriptionDraft(language: VoiceLanguage) {
   const setDescription = useCallback((value: string) => {
     setStored((prev) => {
       const id = validId(language, prev.selectedByLang[language])
-      const next = { ...prev, drafts: { ...prev.drafts, [keyOf(language, id)]: value } }
+      // Editing away from a preset switches the active tag to "自定义".
+      const activeId = id !== CUSTOM_TAG_ID && value !== ideaOf(language, id)?.text
+        ? CUSTOM_TAG_ID : id
+      const next = {
+        ...prev,
+        selectedByLang: { ...prev.selectedByLang, [language]: activeId },
+        drafts: { ...prev.drafts, [keyOf(language, activeId)]: value },
+      }
       persist(next)
       return next
     })

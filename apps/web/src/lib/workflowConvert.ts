@@ -48,6 +48,8 @@ const WIDGET_NAMES: Record<string, string[]> = {
   MfluxModelLoader: ['model', 'quantize', 'base_model', 'model_path', 'lora', 'controlnet_path', 'controlnet_strength', 'keep_loaded', 'free_comfy_first', 'bake_lora'],
   MfluxModelSampler: ['prompt', 'params_mode', 'negative_prompt', 'seed', 'control_after_generate', 'steps', 'guidance', 'width', 'height', 'scheduler', 'preset', 'strict_caption_validation', 'image_strength', 'mask_mode', 'mask_feather', 'live_preview', 'preview_stride', 'control_type', 'pid_decode', 'pid_degrade_sigma', 'shift', 'sigma_schedule', 'mcf_max_change'],
   MfluxImage: ['strength'],
+  LTX2MLXModelLoader: ['model_dir', 'pipeline_type', 'low_ram', 'custom_model_dir'],
+  LTX2MLXGenerate: ['prompt', 'height', 'width', 'num_frames', 'seed', 'control_after_generate', 'cfg_scale', 'frame_rate', 'filename_prefix', 'seconds'],
 }
 
 function isNote(type: string): boolean {
@@ -170,16 +172,24 @@ function fromFlatGraph(flat: FlatGraph): WorkflowGraph {
       }
       if (input.widgetValue !== undefined) inputs[input.name] = input.widgetValue
     }
+    const positional = new Map<string, unknown>()
+    const names = widgetNames(node)
+    node.widgets_values?.forEach((value, index) => {
+      const name = names[index]
+      if (name) positional.set(name, value)
+    })
     if (node.widgets_values_named) {
       for (const [name, value] of Object.entries(node.widgets_values_named)) {
         if (!(name in inputs)) inputs[name] = value
       }
-    } else {
-      const names = widgetNames(node)
-      node.widgets_values?.forEach((value, index) => {
-        const name = names[index]
-        if (name && !(name in inputs)) inputs[name] = value
-      })
+    }
+    // Newer frontends also serialize `widgets_values_named`, which can be stale
+    // for optional widgets (e.g. LTX2MLXModelLoader.custom_model_dir = "" while
+    // the positional widgets_values has the local model path). Fill missing
+    // inputs from positional values and repair empty strings with them.
+    for (const [name, value] of positional) {
+      if (!(name in inputs)) { inputs[name] = value; continue }
+      if (inputs[name] === '' && typeof value === 'string' && value !== '') inputs[name] = value
     }
     graph[id] = { class_type: node.type, inputs }
     classes.add(node.type)

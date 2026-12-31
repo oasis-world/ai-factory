@@ -179,9 +179,10 @@ export function useStoryFeedPlayer({
 
   const seek = useCallback((ratio: number) => {
     const element = audioRef.current
-    if (!element || !element.duration || !trackRef.current) return
-    manualSeekUntilRef.current = performance.now() + 800
-    element.currentTime = Math.max(0, Math.min(1, ratio)) * element.duration
+    const duration = element?.duration ?? 0
+    if (!element || !Number.isFinite(duration) || duration <= 0 || !trackRef.current) return
+    manualSeekUntilRef.current = performance.now() + 2500 // long drags + end-wrap guard
+    element.currentTime = Math.max(0, Math.min(1, ratio)) * duration
     lastTimeRef.current = element.currentTime
     setTime(element.currentTime)
     savePosition(trackRef.current.bookId, element.currentTime)

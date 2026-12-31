@@ -1,61 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { loadCloudStoryBooks, STORY_BOOKS_UPDATED_EVENT } from '../lib/cloudStoryBooks'
-import { toAudioVersion } from '../lib/storyAudioVersions'
-import { coverImageFor, useDesktopScreen } from '../lib/storyCoverVariant'
+import { useDesktopScreen } from '../lib/storyCoverVariant'
 import { navigate, PATHS } from '../lib/router'
-import { loadStoryProjects, STORY_PROJECTS_UPDATED_EVENT } from '../lib/storyStore'
 import { mergeFeedBooks } from '../lib/storyFeedMerge'
+import { parseStoryShare } from '../lib/storyShare'
 import { readJson, STORAGE_KEYS, writeJson } from '../lib/storage'
 import type { StoryFeedBook } from '../lib/storyFeedTypes'
+import { useStoryFeedBooks } from '../lib/useStoryFeedBooks'
 import { useStoryFeedPlayer } from '../lib/useStoryFeedPlayer'
 import { useStoryFeedWheel } from '../lib/useStoryFeedWheel'
 import { Icon } from './Icon'
 import { StoryFeedSlide } from './StoryFeedSlide'
-
-function collectBooks(desktop: boolean): StoryFeedBook[] {
-  return loadStoryProjects()
-    .filter((item) => item.mode === 'book')
-    .map((item) => {
-      const versions = item.voiceClips.map(toAudioVersion)
-      if (!versions.length) return null
-      let host = ''
-      try { host = new URL(item.url || item.page.url).hostname.replace(/^www\./, '') } catch { /* ignore */ }
-      return {
-        id: item.id,
-        title: item.analysis.title || item.page.title,
-        url: item.url || item.page.url,
-        siteName: item.page.siteName || host,
-        versions,
-        activeVersionId: item.activeVoiceId || versions[0].id,
-        cover: coverImageFor(item.coverImage, desktop),
-        createdAt: item.updatedAt,
-      }
-    })
-    .filter((item): item is StoryFeedBook => item !== null)
-}
+import { StoryShareSheet } from './StoryShareSheet'
+import '../styles/story-share.css'
 
 /** Full-screen vertical swipe feed for generated audio storybooks. */
 export function StoryFeed({ standalone }: { standalone?: boolean }) {
   const desktop = useDesktopScreen()
-  const [cloudBooks, setCloudBooks] = useState<StoryFeedBook[]>([])
-  const [localBooks, setLocalBooks] = useState<StoryFeedBook[]>(() => collectBooks(desktop))
-  const books = useMemo(() => mergeFeedBooks(localBooks, cloudBooks), [localBooks, cloudBooks])
-  useEffect(() => {
-    const refresh = () => setLocalBooks(collectBooks(desktop))
-    refresh()
-    window.addEventListener(STORY_PROJECTS_UPDATED_EVENT, refresh)
-    return () => window.removeEventListener(STORY_PROJECTS_UPDATED_EVENT, refresh)
-  }, [desktop])
-
-  useEffect(() => {
-    let alive = true
-    const refresh = () => void loadCloudStoryBooks(desktop)
-      .then((items) => { if (alive) setCloudBooks(items) })
-      .catch(() => { /* cloud optional; local books still work */ })
-    refresh()
-    window.addEventListener(STORY_BOOKS_UPDATED_EVENT, refresh)
-    return () => { alive = false; window.removeEventListener(STORY_BOOKS_UPDATED_EVENT, refresh) }
-  }, [desktop])
+  const shareTarget = useMemo(() => parseStoryShare(), [])
+  const shareFocusedRef = useRef(false)
+  const { localBooks, cloudBooks, sharedBook } = useStoryFeedBooks(desktop, shareTarget?.bookId ?? '')
+  const cloudList = useMemo(() => sharedBook && !cloudBooks.some((b) => b.id === sharedBook.id)
+    ? [sharedBook, ...cloudBooks] : cloudBooks, [cloudBooks, sharedBook])
+  const books = useMemo(() => mergeFeedBooks(localBooks, cloudList), [localBooks, cloudList])
   const [activeIndex, setActiveIndex] = useState(() => Math.max(0, readJson<number>(STORAGE_KEYS.storyFeedActiveIndex, 0)))
   const initialIndexRef = useRef(activeIndex)
   const [autoNext, setAutoNext] = useState(() => readJson<boolean>(STORAGE_KEYS.storyFeedAutoNext, true) !== false)
@@ -66,6 +32,7 @@ export function StoryFeed({ standalone }: { standalone?: boolean }) {
   const [saves, setSaves] = useState<Record<string, boolean>>({})
   const [follows, setFollows] = useState<Record<string, boolean>>({})
   const [selectedVersions, setSelectedVersions] = useState<Record<string, string>>({})
+  const [shareBook, setShareBook] = useState<StoryFeedBook | null>(null)
   const [toast, setToast] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -98,6 +65,31 @@ export function StoryFeed({ standalone }: { standalone?: boolean }) {
   }, [])
 
   useEffect(() => { writeJson(STORAGE_KEYS.storyFeedActiveIndex, activeIndex) }, [activeIndex])
+
+  // A shared link lands directly on its storybook (and requested voice version).
+  useEffect(() => {
+    const target = shareTarget
+    if (!target || shareFocusedRef.current) return
+    const index = books.findIndex((item) => item.id === target.bookId)
+    if (index < 0) return
+    shareFocusedRef.current = true
+    queueMicrotask(() => {
+      initialIndexRef.current = index
+      setActiveIndex(index)
+      if (target.versionId && books[index]?.versions.some((v) => v.id === target.versionId)) {
+        setSelectedVersions((prev) => ({ ...prev, [books[index].id]: target.versionId! }))
+      }
+      const container = containerRef.current
+      if (container) container.scrollTop = index * container.clientHeight
+    })
+  }, [books, shareTarget])
+
+  // WeChat's webview unlocks audio on this bridge event without a tap.
+  useEffect(() => {
+    const onBridge = () => { void audioRef.current?.play().catch(() => { /* needs a tap */ }) }
+    document.addEventListener('WeixinJSBridgeReady', onBridge, false)
+    return () => document.removeEventListener('WeixinJSBridgeReady', onBridge)
+  }, [audioRef])
 
   useEffect(() => {
     const container = containerRef.current
@@ -156,7 +148,7 @@ export function StoryFeed({ standalone }: { standalone?: boolean }) {
           <button type="button" className="story-btn primary" onClick={goCreate}>
             去创作第一本
           </button>
-          <small>社区点赞、评论、分享功能已预留</small>
+          <small>生成后可分享到微信，朋友打开链接即可直接收听</small>
         </div>
       ) : (
         <div className="sf-feed" ref={containerRef}>
@@ -184,7 +176,7 @@ export function StoryFeed({ standalone }: { standalone?: boolean }) {
                 onToggleSave={() => toggleSave(book.id)}
                 onPrev={() => jump(-1)}
                 onComment={() => showToast('评论功能已预留，社区上线后开放')}
-                onShare={() => showToast('分享功能已预留，社区上线后开放')}
+                onShare={() => setShareBook(book)}
                 onNext={() => jump(1)}
               />
             </div>
@@ -195,6 +187,13 @@ export function StoryFeed({ standalone }: { standalone?: boolean }) {
       {/* One shared element keeps iOS/Android background audio sessions alive. */}
       <audio ref={audioRef} preload="metadata" />
       {toast && <div className="sf-toast" role="status">{toast}</div>}
+      {shareBook && (
+        <StoryShareSheet
+          book={shareBook}
+          versionId={selectedVersions[shareBook.id] || shareBook.activeVersionId}
+          onClose={() => setShareBook(null)}
+        />
+      )}
     </div>
   )
 }

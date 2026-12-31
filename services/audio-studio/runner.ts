@@ -1,10 +1,16 @@
 /** Long-form narration job runner: fixed identity → segments → ffmpeg master. */
 
-import { checkAudio, downloadAudio, loadWorkflowGraph, stopPrompt, submitGraph, waitForAudio } from './comfy.ts'
-import { buildSegmentGraph } from './graph.ts'
+import { cancelActiveSegment } from './cancel.ts'
+import { loadWorkflowGraph } from './comfy.ts'
+import { FAST_PACE_CHARS_PER_SEC, spokenChars } from './pace.ts'
 import { planNarration } from './plan.ts'
-import type {
-  AudioStudioJob, CreateJobRequest, FfmpegTools, SegmentMeta, VoiceIdentity,
+import { synthesizeSegment } from './segment.ts'
+import { synthesizePokkaSegment } from './pokka-segment.ts'
+import { asrAvailable } from './asr.ts'
+import {
+  CHAPTER_TAKE_CHUNK, FULL_NARRATION_CHUNK,
+  type AudioStudioJob, type CreateJobRequest, type FfmpegTools, type PauseStyle,
+  type SegmentMeta, type VoiceIdentity,
 } from './types.ts'
 
 export interface StudioStore {
@@ -25,7 +31,7 @@ export class AudioStudioRunner {
   private ffmpeg: FfmpegTools
   private segmentTimeoutMs: number
 
-  constructor(store: StudioStore, ffmpeg: FfmpegTools, segmentTimeoutMs = 60 * 60 * 1000) {
+  constructor(store: StudioStore, ffmpeg: FfmpegTools, segmentTimeoutMs = 150 * 1000) {
     this.store = store
     this.ffmpeg = ffmpeg
     this.segmentTimeoutMs = segmentTimeoutMs
@@ -53,21 +59,7 @@ export class AudioStudioRunner {
     const job = this.jobs.get(id)
     if (!job || !ACTIVE.includes(job.status)) return false
     this.controllers.get(id)?.abort()
-    const activeSeg = [...job.segments].reverse().find((s) => s.promptId && !s.audioFile)
-    const promptId = activeSeg?.promptId
-    if (activeSeg && promptId) {
-      const seg = activeSeg
-      // If ComfyUI already finished this segment, keep its audio instead of
-      // discarding work that completed right as cancel arrived.
-      void checkAudio(promptId).then(async (ref) => {
-        if (!ref) return
-        const file = `seg-${String(seg.index).padStart(3, '0')}.wav`
-        await this.saveSegmentAudio(job.id, seg, file, ref)
-        job.progress.done += 1
-        await this.store.saveJob(job)
-      }).catch(() => { /* best effort */ })
-      void stopPrompt(promptId).catch(() => { /* best effort */ })
-    }
+    cancelActiveSegment(job, this.store, this.ffmpeg)
     job.status = 'cancelled'
     job.stage = '已取消'
     job.updatedAt = Date.now()
@@ -79,31 +71,33 @@ export class AudioStudioRunner {
     const text = req.text.trim()
     if (text.length < 20) throw new Error('旁白文本至少需要 20 个字符。')
     if (text.length > 60000) throw new Error('单次任务最多 60000 字符，请分章节提交。')
-    if (!req.identity?.referenceFile) throw new Error('缺少固定声音参考音频，无法进行长文合成。')
+    const isPokka = req.identity?.engine === 'pokka'
+    if (isPokka && !req.identity?.pokkaVoiceRef) throw new Error('缺少 Pokka 克隆参考音频，请先选择「我的音色」。')
+    if (!isPokka && !req.identity?.referenceFile) throw new Error('缺少固定声音参考音频，无法进行长文合成。')
+    const pauseStyle: PauseStyle = req.pauseStyle === 'calm' || req.pauseStyle === 'brisk'
+      ? req.pauseStyle : 'natural'
     const id = `as-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     const job: AudioStudioJob = {
       id, status: 'queued', stage: '排队中',
       progress: { done: 0, total: 0 },
       identity: req.identity, text,
       llmModel: req.llmModel || 'qwen4:35b-a3b-nvfp4',
-      outputFormat: req.outputFormat ?? 'mp3',
-      chunkTarget: Math.min(400, Math.max(80, req.chunkTarget ?? 180)),
+      outputFormat: req.outputFormat ?? 'opus',
+      chunkTarget: req.chunkTarget === FULL_NARRATION_CHUNK || req.chunkTarget === CHAPTER_TAKE_CHUNK
+        ? req.chunkTarget
+        : Math.min(400, Math.max(80, req.chunkTarget ?? 180)),
       expressive: req.expressive !== false,
-      speed: req.speed ?? 1,
+      // Legacy global tempo (anchor takes / old callers); targetPace overrides it.
+      speed: Number.isFinite(req.speed) ? Math.min(1.5, Math.max(0.6, req.speed!)) : 0.9,
+      targetPace: Number.isFinite(req.targetPace)
+        ? Math.min(6, Math.max(2.5, req.targetPace!)) : undefined,
+      pauseStyle,
       segments: [], createdAt: Date.now(), updatedAt: Date.now(),
     }
     this.jobs.set(id, job)
     void this.store.saveJob(job)
     void this.run(job)
     return job
-  }
-
-  private async saveSegmentAudio(
-    jobId: string, seg: SegmentMeta, file: string, ref: { filename: string; subfolder: string; type: string },
-  ): Promise<void> {
-    await this.store.saveAudio(jobId, file, await downloadAudio(ref))
-    seg.audioFile = file
-    seg.durationSec = await this.ffmpeg.probeDuration(this.store.audioAbsPath(jobId, file))
   }
 
   private update(job: AudioStudioJob, status: JobStatus, stage: string): void {
@@ -117,9 +111,19 @@ export class AudioStudioRunner {
     const abort = new AbortController()
     this.controllers.set(job.id, abort)
     try {
-      this.update(job, 'planning', 'LLM 正在分析文本与段落情绪…')
-      const planned = await planNarration(job.text, job.llmModel, job.chunkTarget, job.expressive)
-      const template = await loadWorkflowGraph(job.identity.workflowPath)
+      const fullTake = job.chunkTarget === FULL_NARRATION_CHUNK
+      const chapterTake = job.chunkTarget === CHAPTER_TAKE_CHUNK
+      this.update(job, 'planning', fullTake
+        ? '正在准备整篇旁白并规划朗读节奏…'
+        : chapterTake
+          ? '正在按章节切分长段并规划朗读节奏…'
+          : '正在按段落拆分并规划朗读节奏…')
+      const planned = await planNarration(
+        job.text, job.llmModel, job.chunkTarget, job.expressive,
+        job.identity.engine, job.pauseStyle ?? 'natural',
+      )
+      const isPokka = job.identity.engine === 'pokka'
+      const template = isPokka ? null : await loadWorkflowGraph(job.identity.workflowPath)
       const identity: VoiceIdentity = job.identity
       job.segments = planned.map((part, index): SegmentMeta => {
         const pos = job.text.indexOf(part.text)
@@ -128,60 +132,69 @@ export class AudioStudioRunner {
           modelVersion: identity.engineLabel, workflowPath: identity.workflowPath,
           referenceFile: identity.referenceFile, referenceText: identity.referenceText,
           seed: identity.seed + index * 7,
-          speed: job.speed, sampling: {},
+          speed: job.targetPace ?? job.speed, sampling: {},
+          boundaryAfter: part.boundaryAfter, gapBeforeSec: part.gapBeforeSec,
           contextBefore: pos >= 0 ? job.text.slice(Math.max(0, pos - 80), pos) : '',
           contextAfter: pos >= 0 ? job.text.slice(pos + part.text.length, pos + part.text.length + 80) : '',
         }
       })
+      const verifyText = await asrAvailable()
       job.progress = { done: 0, total: job.segments.length }
-      this.update(job, 'synthesizing', `正在分段合成 0/${job.segments.length}…`)
+      const synthStage = (done: number) => fullTake
+        ? '正在一次性合成整篇旁白…'
+        : chapterTake
+          ? `正在按章长段合成 ${done}/${job.segments.length}…`
+          : `正在分段合成 ${done}/${job.segments.length}…`
+      // Long takes (whole text / chapter) can run far longer than a short segment.
+      const timeoutMs = fullTake || chapterTake
+        ? Math.max(this.segmentTimeoutMs, 20 * 60 * 1000)
+        : this.segmentTimeoutMs
+      this.update(job, 'synthesizing', synthStage(0))
       for (const seg of job.segments) {
         if (abort.signal.aborted) throw new Error('已取消')
-        const file = `seg-${String(seg.index).padStart(3, '0')}.wav`
-        let lastError: unknown = null
-        for (let attempt = 0; attempt < 2; attempt += 1) {
-          try {
-            if (attempt > 0 && seg.promptId) {
-              // A slow model may finish just after a wait timed out: adopt that
-              // audio instead of paying for a second full render.
-              const finished = await checkAudio(seg.promptId)
-              if (finished) {
-                await this.saveSegmentAudio(job.id, seg, file, finished)
-                seg.retries = attempt - 1
-                lastError = null
-                break
-              }
-            }
-            const built = buildSegmentGraph(template, identity, {
-              ...seg, seed: seg.seed + attempt * 1009,
-            }, identity.workflowPath)
-            seg.sampling = built.sampling
-            const promptId = await submitGraph(built.graph, this.clientId)
-            seg.promptId = promptId
-            void this.store.saveJob(job)
-            const ref = await waitForAudio(promptId, abort.signal, this.segmentTimeoutMs)
-            await this.saveSegmentAudio(job.id, seg, file, ref)
-            seg.retries = attempt
-            lastError = null
-            break
-          } catch (cause) {
-            lastError = cause
-            if (abort.signal.aborted) {
-              if (seg.promptId) void stopPrompt(seg.promptId).catch(() => { /* best effort */ })
-              throw cause
-            }
-          }
+        if (isPokka) {
+          await synthesizePokkaSegment({
+            jobId: job.id, seg, identity, timeoutMs,
+            signal: abort.signal, store: this.store, ffmpeg: this.ffmpeg,
+            quality: { targetPace: job.targetPace, verifyText },
+          })
+        } else {
+          await synthesizeSegment({
+            jobId: job.id, seg, template: template!, identity,
+            clientId: this.clientId, timeoutMs,
+            signal: abort.signal, store: this.store, ffmpeg: this.ffmpeg,
+            quality: { targetPace: job.targetPace, verifyText },
+          })
         }
-        if (lastError) throw lastError
         job.progress.done += 1
-        this.update(job, 'synthesizing', `正在分段合成 ${job.progress.done}/${job.progress.total}…`)
+        void this.store.saveJob(job)
+        this.update(job, 'synthesizing', synthStage(job.progress.done))
       }
-      this.update(job, 'postprocessing', '正在拼接、淡入淡出、修剪静音与统一响度…')
+      this.update(job, 'postprocessing', '正在逐段裁剪、响度对齐、语速校准与拼接母带…')
       const finalName = `${job.id}.${job.outputFormat}`
-      const inputs = job.segments.map((s) => this.store.audioAbsPath(job.id, s.audioFile!))
-      await this.ffmpeg.master(inputs, this.store.audioAbsPath(job.id, finalName), job.speed)
+      const clips = job.segments.map((seg, index) => ({
+        file: this.store.audioAbsPath(job.id, seg.audioFile!),
+        spokenChars: spokenChars(seg.text),
+        gapBeforeSec: index === 0 ? 0 : (seg.gapBeforeSec ?? 0.3),
+      }))
+      const outputPath = this.store.audioAbsPath(job.id, finalName)
+      const mastered = await this.ffmpeg.master(clips, outputPath, {
+        targetPace: job.targetPace, speed: job.speed,
+      })
+      mastered.appliedTempos.forEach((tempo, index) => {
+        if (job.segments[index]) job.segments[index].tempo = tempo
+      })
       job.audioFile = finalName
-      this.update(job, 'done', '完成')
+      // Report the measured pace of the final master (not a formula over raw segments).
+      const durationSec = mastered.durationSec || await this.ffmpeg.probeDuration(outputPath)
+      const spokenTotal = job.segments.reduce((sum, s) => sum + spokenChars(s.text), 0)
+      const listenPace = durationSec > 0 ? spokenTotal / durationSec : 0
+      job.audioDurationSec = Number(durationSec.toFixed(2))
+      job.listenPace = Number(listenPace.toFixed(2))
+      const fastSegments = job.segments.filter((s) => (s.pace ?? 0) * job.speed > FAST_PACE_CHARS_PER_SEC).length
+      const note = listenPace > 0 ? ` · 约 ${listenPace.toFixed(1)} 字/秒（≈${Math.round(listenPace * 60)} 字/分）` : ''
+      const hint = !job.targetPace && fastSegments > 0 ? `（${fastSegments} 段偏快，可降低朗读节奏）` : ''
+      this.update(job, 'done', `完成${note}${hint}`)
     } catch (cause) {
       if (abort.signal.aborted) {
         this.update(job, 'cancelled', '已取消')

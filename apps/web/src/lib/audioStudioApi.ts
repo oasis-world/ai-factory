@@ -20,10 +20,12 @@ export async function createStudioJob(body: {
   identity: VoiceIdentity
   text: string
   llmModel?: string
-  outputFormat?: 'wav' | 'mp3' | 'm4a'
+  outputFormat?: 'wav' | 'mp3' | 'm4a' | 'opus'
   chunkTarget?: number
   expressive?: boolean
   speed?: number
+  targetPace?: number
+  pauseStyle?: 'natural' | 'calm' | 'brisk'
 }): Promise<AudioStudioJob> {
   const data = await json<{ job: AudioStudioJob }>('/jobs', {
     method: 'POST',
@@ -35,6 +37,17 @@ export async function createStudioJob(body: {
 
 export async function cancelStudioJob(id: string): Promise<void> {
   await json(`/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' })
+}
+
+/** Upload a 5–10 s reference clip for Pokka voice cloning; returns its content key. */
+export async function uploadPokkaVoice(blob: Blob, ext: string): Promise<string> {
+  const cleanExt = ext.toLowerCase().replace(/[^a-z0-9]/g, '') || 'wav'
+  const res = await fetch(`${BASE}/pokka/voices?ext=${encodeURIComponent(cleanExt)}`, {
+    method: 'POST', headers: { 'Content-Type': blob.type || 'application/octet-stream' }, body: blob,
+  })
+  const data = await res.json().catch(() => ({})) as { key?: string; error?: string }
+  if (!res.ok || !data.key) throw new Error(data.error || `上传参考音频失败（${res.status}）`)
+  return data.key
 }
 
 export function studioAudioUrl(job: AudioStudioJob): string {

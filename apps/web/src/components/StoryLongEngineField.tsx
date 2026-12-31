@@ -1,3 +1,5 @@
+import { CHUNK_OPTIONS, PAUSE_STYLE_OPTIONS, TARGET_PACE_OPTIONS } from '../lib/storyVoiceOptions'
+import type { PauseStyle } from '../lib/audioStudioTypes'
 import type { StudioWorkflow } from '../lib/voiceStudio'
 
 interface Props {
@@ -6,18 +8,23 @@ interface Props {
   onChange: (path: string) => void
   chunkTarget: number
   onChunkTarget: (value: number) => void
+  targetPace: number
+  onTargetPace: (value: number) => void
+  pauseStyle: PauseStyle
+  onPauseStyle: (value: PauseStyle) => void
   disabled: boolean
 }
 
-/** Long narration (>=180 chars) always uses one of the three engineering clone engines. */
+/** Story narration always uses one of the engineering clone engines. */
 export function StoryLongEngineField({
-  workflows, value, onChange, chunkTarget, onChunkTarget, disabled,
+  workflows, value, onChange, chunkTarget, onChunkTarget,
+  targetPace, onTargetPace, pauseStyle, onPauseStyle, disabled,
 }: Props) {
   if (!workflows.length) return null
   return (
-    <div className="story-toolbar">
+    <div className="story-toolbar story-long-engine-row">
       <label className="story-field story-field-grow">
-        <span>长文工程引擎（≥180 字自动启用）</span>
+        <span>长文工程引擎</span>
         <select
           className="story-select"
           aria-label="长文工程引擎"
@@ -39,9 +46,37 @@ export function StoryLongEngineField({
           disabled={disabled}
           onChange={(event) => onChunkTarget(Number(event.target.value))}
         >
-          <option value={100}>100 字 · 更快</option>
-          <option value={140}>140 字 · 均衡</option>
-          <option value={180}>180 字 · 连贯</option>
+          {CHUNK_OPTIONS.map((item) => (
+            <option key={item.value} value={item.value}>{item.label}</option>
+          ))}
+        </select>
+      </label>
+      <label className="story-field">
+        <span>目标语速</span>
+        <select
+          className="story-select"
+          aria-label="目标语速"
+          value={targetPace}
+          disabled={disabled}
+          onChange={(event) => onTargetPace(Number(event.target.value))}
+        >
+          {TARGET_PACE_OPTIONS.map((item) => (
+            <option key={item.value} value={item.value}>{item.label}</option>
+          ))}
+        </select>
+      </label>
+      <label className="story-field">
+        <span>停顿风格</span>
+        <select
+          className="story-select"
+          aria-label="停顿风格"
+          value={pauseStyle}
+          disabled={disabled}
+          onChange={(event) => onPauseStyle(event.target.value as PauseStyle)}
+        >
+          {PAUSE_STYLE_OPTIONS.map((item) => (
+            <option key={item.value} value={item.value}>{item.label}</option>
+          ))}
         </select>
       </label>
     </div>

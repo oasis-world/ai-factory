@@ -129,7 +129,7 @@ export function StoryMoreMenu({ url, autoNext, onToggleAutoNext, onShare, align 
                   className="sf-more-item"
                   onClick={() => { setMoreOpen(false); onShare() }}
                 >
-                  <span>分享（即将开放）</span>
+                  <span>分享到微信</span>
                   <span aria-hidden="true">›</span>
                 </button>
               )}

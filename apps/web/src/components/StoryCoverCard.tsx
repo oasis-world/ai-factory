@@ -1,7 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { LLMProvider } from '@llm'
 import { pickRandomCoverTheme, type CoverThemeCategory } from '../lib/coverThemes'
 import { buildStoryCoverPrompt, STORY_COVER_STYLES } from '../lib/storyCoverPrompt'
-import { coverImageFor, coverUrl, useDesktopScreen } from '../lib/storyCoverVariant'
+import {
+  buildSummaryCoverScene, loadCoverConcept, saveCoverConcept, type CoverConceptCache,
+  type CoverConceptMode,
+} from '../lib/storyCoverSummary'
 import type { StoryCoverState } from '../lib/useStoryCover'
 import type { ComfyWorkflows } from '../lib/useComfyWorkflows'
 import { Icon } from './Icon'
@@ -9,23 +13,33 @@ import { StoryCard } from './StoryCard'
 import { StoryClearableTextarea } from './StoryField'
 import { StorySpinner } from './StoryLoader'
 import { StoryProgressBar } from './StoryProgressBar'
-import { StoryCoverThemePicker } from './StoryCoverThemePicker'
+import { StoryCoverConceptPanel } from './StoryCoverConceptPanel'
+import { StoryCoverResult } from './StoryCoverResult'
 
 interface Props {
   t2i: ComfyWorkflows
   cover: StoryCoverState
+  title: string
+  summary: string
+  keywords: string[]
+  llm: { getProvider: () => LLMProvider; model: string }
   onRefresh: () => void
 }
 
-/** 图文版 step 02: random real-world theme → mobile + desktop covers with one seed. */
-export function StoryCoverCard({ t2i, cover, onRefresh }: Props) {
+/** 图文版 step 02: random real-world theme or central idea → mobile + desktop covers. */
+export function StoryCoverCard({
+  t2i, cover, title, summary, keywords, llm, onRefresh,
+}: Props) {
   const [styleId, setStyleId] = useState(STORY_COVER_STYLES[0].id)
   const [category, setCategory] = useState<CoverThemeCategory | 'all'>('all')
   const [theme, setTheme] = useState(() => pickRandomCoverTheme('all'))
   const recent = useRef<string[]>([theme.id])
   const [custom, setCustom] = useState({ key: '', text: '' })
   const [editing, setEditing] = useState(false)
-  const preview = coverImageFor(cover.cover, useDesktopScreen())
+  const [concept, setConcept] = useState<CoverConceptCache>(() => loadCoverConcept(summary))
+  const [sceneLoading, setSceneLoading] = useState(false); const [sceneError, setSceneError] = useState('')
+  const variantRef = useRef(0)
+  const requestedRef = useRef('')
 
   const roll = (nextCategory: CoverThemeCategory | 'all' = category) => {
     setCategory(nextCategory)
@@ -34,21 +48,58 @@ export function StoryCoverCard({ t2i, cover, onRefresh }: Props) {
     setTheme(next)
   }
 
-  const promptKey = `${theme.id}|${styleId}`
+  const buildScene = useCallback(async (variant: number) => {
+    if (!summary.trim()) return
+    setSceneLoading(true); setSceneError('')
+    try {
+      const scene = await buildSummaryCoverScene(
+        { title, summary, keywords, variant }, llm.getProvider(), llm.model,
+      )
+      const next: CoverConceptCache = { mode: 'summary', summary, scene }
+      setConcept(next)
+      saveCoverConcept(next)
+    } catch (cause) {
+      setSceneError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setSceneLoading(false)
+    }
+  }, [title, summary, keywords, llm])
+
+  const validScene = concept.summary === summary ? concept.scene : ''
+  useEffect(() => {
+    if (concept.mode !== 'summary' || validScene || !summary.trim()) return
+    const key = `${summary}|${variantRef.current}`
+    if (requestedRef.current === key) return
+    requestedRef.current = key
+    void buildScene(variantRef.current)
+  }, [concept.mode, validScene, summary, buildScene])
+
+  const setMode = (mode: CoverConceptMode) => {
+    const next = { ...concept, mode }
+    setConcept(next)
+    saveCoverConcept(next)
+  }
+
+  const activeScene = concept.mode === 'summary' ? (validScene || theme.scene) : theme.scene
+  const promptKey = `${concept.mode}|${activeScene}|${styleId}`
   const override = custom.key === promptKey ? custom.text : ''
   const prompt = useMemo(
-    () => buildStoryCoverPrompt(theme.scene, styleId, override),
-    [theme.scene, styleId, override],
+    () => buildStoryCoverPrompt(activeScene, styleId, override),
+    [activeScene, styleId, override],
   )
   const online = !!t2i.status
   const effectivePath = t2i.selectedPath || t2i.workflows[0]?.path || ''
-  const canGenerate = Boolean(online && effectivePath && !cover.busy)
+  const canGenerate = Boolean(online && effectivePath && !cover.busy
+    && (concept.mode === 'theme' || (!!validScene && !sceneLoading)))
 
   const handleGenerate = () => {
     if (!canGenerate) return
     if (!t2i.selectedPath && effectivePath) void t2i.selectWorkflow(effectivePath)
     void cover.generate({
-      prompt, styleId, idea: `随机主题：${theme.label}`,
+      prompt, styleId,
+      idea: concept.mode === 'summary'
+        ? `中心思想：${summary.trim().slice(0, 36)}${summary.trim().length > 36 ? '…' : ''}`
+        : `随机主题：${theme.label}`,
       workflowPath: effectivePath,
     })
   }
@@ -58,7 +109,7 @@ export function StoryCoverCard({ t2i, cover, onRefresh }: Props) {
       cardId="cover"
       step="02"
       title="封面配图"
-      hint="从自然风景、天气天象、城市社会、花草动物等真实场景里随机抽一个主题画封面；自动画手机 720×1280 与电脑 1920×1080 两张，显示时按屏幕自动切换。"
+      hint="可选随机真实场景，或按文章中心思想构思画面；自动画手机 720×1280 与电脑 1920×1080 两张，显示时按屏幕自动切换。"
       className="story-cover-card"
     >
       <div className="story-cover-styles" role="group" aria-label="封面风格">
@@ -76,11 +127,13 @@ export function StoryCoverCard({ t2i, cover, onRefresh }: Props) {
         ))}
       </div>
 
-      <StoryCoverThemePicker
-        theme={theme}
-        category={category}
-        onCategory={roll}
-        onRoll={() => roll()}
+      <StoryCoverConceptPanel
+        mode={concept.mode} onMode={setMode} hasSummary={!!summary.trim()}
+        theme={theme} category={category} onCategory={roll} onRoll={() => roll()}
+        title={title} summary={summary} keywords={keywords}
+        scene={validScene}
+        sceneLoading={sceneLoading} sceneError={sceneError}
+        onBuildScene={() => { variantRef.current += 1; void buildScene(variantRef.current) }}
         disabled={cover.busy}
       />
 
@@ -117,7 +170,7 @@ export function StoryCoverCard({ t2i, cover, onRefresh }: Props) {
             value={override}
             onChange={(value) => setCustom({ key: promptKey, text: value })}
             disabled={cover.busy}
-            placeholder="留空则自动使用随机主题与所选风格…"
+            placeholder="留空则自动使用主题或中心思想画面与所选风格…"
           />
         ) : (
           <p>{prompt}</p>
@@ -140,30 +193,7 @@ export function StoryCoverCard({ t2i, cover, onRefresh }: Props) {
       )}
 
       {cover.cover && (
-        <div className="story-cover-result">
-          <figure className="story-cover-frame">
-            {preview && <img src={coverUrl(preview)} alt={`封面 · ${cover.cover.idea}`} />}
-          </figure>
-          <div className="story-cover-meta">
-            <span className="story-cover-badge"><Icon name="check" size={12} /> 已选封面</span>
-            <span>手机 720×1280 · 电脑 1920×1080 · {cover.cover.styleLabel} · 按屏幕自动切换</span>
-          </div>
-          {cover.candidates.length > 1 && (
-            <div className="story-cover-candidates" role="group" aria-label="切换候选封面">
-              {cover.candidates.map((item, index) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`story-cover-thumb${cover.cover?.id === item.id ? ' is-active' : ''}`}
-                  aria-label={`使用第 ${cover.candidates.length - index} 张封面`}
-                  onClick={() => cover.select(item)}
-                >
-                  <img src={coverUrl(item.image)} alt="" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <StoryCoverResult cover={cover.cover} candidates={cover.candidates} onSelect={cover.select} />
       )}
     </StoryCard>
   )

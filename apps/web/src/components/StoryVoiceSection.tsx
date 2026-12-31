@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react'
 import type { LLMProvider } from '@llm'
-import { QWEN_SPEAKERS, VOICE_DESCRIPTIONS } from '../lib/comicVoiceTypes'
+import { audioUrl } from '../lib/comfyAudio'
 import { loadApprovedVoices } from '../lib/studioVoiceIdb'
 import { modeLabel } from '../lib/voiceStudio'
-import { workflowForStudioVoice } from '../lib/studioVoiceWorkflow'
+import { languageShort } from '../lib/voiceLanguages'
 import type { StudioVoice } from '../lib/voiceStudio'
 import { StoryCard } from './StoryCard'
 import { StoryClearableTextarea } from './StoryField'
 import { Icon } from './Icon'
 import { StoryLoadingPill, StorySpinner } from './StoryLoader'
-import { StoryVoiceFields } from './StoryVoiceFields'
 import { StoryVoiceHistory } from './StoryVoiceHistory'
 import { StoryVoiceProgress } from './StoryVoiceProgress'
-import { studioVoiceSource, type VoiceKind } from '../lib/storyVoiceSource'
 import { longFormWorkflows } from '../lib/storyVoiceIdentity'
+import { loadNarrationSelection, type StoryNarrationSelection } from '../lib/storyVoiceOptions'
+import { StoryAnchorField } from './StoryAnchorField'
 import { StoryLongEngineField } from './StoryLongEngineField'
 import type { StoryVoiceState } from '../lib/useStoryVoice'
 
@@ -24,13 +24,8 @@ interface Props {
   llm?: { getProvider: () => LLMProvider; model: string }
 }
 
-/** Step 04: narration text → audio with TTS workflows and crafted voices. */
+/** Step 04: fixed Voice Identity → long-form engineering narration → Ogg Opus. */
 export function StoryVoiceSection({ voice, narration, onNarration, llm }: Props) {
-  const [chosenPath, setChosenPath] = useState('')
-  const [kind, setKind] = useState<VoiceKind>('preset')
-  const [speaker, setSpeaker] = useState(QWEN_SPEAKERS[0].id)
-  const [instruct, setInstruct] = useState('')
-  const [description, setDescription] = useState(VOICE_DESCRIPTIONS[0].description)
   const [studioVoices, setStudioVoices] = useState<StudioVoice[]>([])
   useEffect(() => {
     let alive = true
@@ -38,131 +33,102 @@ export function StoryVoiceSection({ voice, narration, onNarration, llm }: Props)
     return () => { alive = false }
   }, [])
   const [studioVoiceId, setStudioVoiceId] = useState('')
-  const [expressive, setExpressive] = useState(true)
-  const [enginePath, setEnginePath] = useState('')
-  const [chunkTarget, setChunkTarget] = useState(140)
+  const [options, setOptions] = useState<StoryNarrationSelection>(loadNarrationSelection)
+  const { enginePath, chunkTarget, targetPace, pauseStyle } = options
 
-  const selectedStudio = kind === 'studio'
-    ? (studioVoices.find((item) => item.id === studioVoiceId) ?? studioVoices[0])
-    : undefined
+  const selectedStudio = studioVoices.find((item) => item.id === studioVoiceId) ?? studioVoices[0]
   const longEngines = longFormWorkflows(voice.workflows)
   const effectiveEngine = longEngines.find((item) => item.path === enginePath) ?? longEngines[0]
-  const isLong = narration.trim().length >= 180
-  const modeWorkflows = kind === 'studio'
-    ? []
-    : voice.workflows.filter((item) => item.mode === kind)
-  const chosen = modeWorkflows.find((item) => item.path === chosenPath)
-  const effectivePath = kind === 'studio'
-    ? workflowForStudioVoice(voice.workflows, selectedStudio)
-    : (chosen?.path ?? modeWorkflows[0]?.path ?? '')
-  const voiceSource = studioVoiceSource(kind, speaker, instruct, description, selectedStudio)
+  const isPokka = effectiveEngine?.engine === 'pokka'
   const online = !!voice.status
   const canGenerate = online && !!narration.trim() && !voice.busy
-    && (isLong ? (!!selectedStudio && !!effectiveEngine) : (!!effectivePath && !!voiceSource))
-  const active = voice.activeClip
-
-  const workflowSlot = (
-    <>
-      {kind !== 'studio' && !isLong && (
-        <div className="story-toolbar">
-          <label className="story-field story-field-grow">
-            <span>TTS 工作流</span>
-            <select
-              className="story-select"
-              aria-label="TTS 工作流"
-              value={effectivePath}
-              disabled={voice.loadingWorkflows || voice.busy || !online}
-              onChange={(event) => setChosenPath(event.target.value)}
-            >
-              <option value="">{online ? '请选择 TTS 工作流' : 'ComfyUI 未连接'}</option>
-              {modeWorkflows.map((item) => (
-                <option key={item.path} value={item.path}>
-                  {modeLabel(item.mode)} · {item.engineLabel} · {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="story-btn ghost"
-            disabled={voice.loadingWorkflows}
-            onClick={() => void voice.refresh()}
-          >
-            <Icon name="refresh" size={13} /> 刷新
-          </button>
-        </div>
-      )}
-      {voice.loadingWorkflows && (
-        <StoryLoadingPill label="正在读取 TTS 工作流…" hint="连接本机 ComfyUI" />
-      )}
-      {!voice.loadingWorkflows && !online && (
-        <p className="story-notice">连接不到本机 ComfyUI，请先启动它再点刷新连接。</p>
-      )}
-      {kind !== 'studio' && !isLong && !voice.loadingWorkflows && online && modeWorkflows.length === 0 && (
-        <p className="story-notice">
-          {kind === 'preset'
-            ? '未找到预设音色工作流。请在 ComfyUI 中保存 Qwen3-TTS MLX CustomVoice 工作流，再点刷新。'
-            : '未找到描述造声工作流。请在 ComfyUI 中保存 VoiceDesign / VoxCPM2 工作流，再点刷新。'}
-        </p>
-      )}
-    </>
-  )
+    && !!selectedStudio && !!effectiveEngine
 
   const handleGenerate = () => {
-    if (!canGenerate) return
-    const source = voiceSource ?? (selectedStudio
-      ? { kind: 'studio' as const, voice: selectedStudio } : null)
-    if (!source) return
+    if (!canGenerate || !selectedStudio) return
     void voice.generate({
-      workflowPath: effectivePath, text: narration, source,
-      expressive, llm,
+      text: narration,
       studioVoice: selectedStudio,
       longFormWorkflowPath: effectiveEngine?.path,
       chunkTarget,
+      targetPace,
+      pauseStyle,
+      llm,
     })
   }
 
   return (
     <StoryCard
       cardId="voice"
-      domId="story-voice"
       step="04"
       title="文字配音"
-      hint="短旁白（<180 字）快速合成；长文自动切换工程模式：固定音色身份 + Qwen3 Base / VoxCPM2 逐段合成与 ffmpeg 母带。"
+      hint="长文工程模式：固定音色身份 + Pokka 1.1 / Qwen3 Base / VoxCPM2 逐段合成，支持分段 / 长段一次生成，目标语速 4.0 字/秒 + 自然停顿，逐段质量门与 ffmpeg 母带输出 Ogg Opus 48 kbps。"
     >
-      {isLong && <StoryLongEngineField
+      {voice.loadingWorkflows && (
+        <StoryLoadingPill label="正在读取配音工作流…" hint="连接本机 ComfyUI" />
+      )}
+      {!voice.loadingWorkflows && !online && (
+        <p className="story-notice">连接不到本机 ComfyUI，请先启动它再点刷新连接。</p>
+      )}
+      <StoryLongEngineField
         workflows={longEngines}
         value={effectiveEngine?.path ?? ''}
-        onChange={setEnginePath}
+        onChange={(enginePath) => setOptions((prev) => ({ ...prev, enginePath }))}
         chunkTarget={chunkTarget}
-        onChunkTarget={setChunkTarget}
-        disabled={voice.busy}
-      />}
-      {isLong && !selectedStudio && (
-        <p className="story-notice">
-          长文工程模式需要固定声音身份，请切到「我的音色」选择一个在「创作音色」里通过试听的音色。
-          <button type="button" className="story-text-btn" onClick={() => setKind('studio')}>切换</button>
-        </p>
-      )}
-      <StoryVoiceFields
-        kind={kind}
-        workflowSlot={workflowSlot}
-        onKind={(next) => { setKind(next); setChosenPath('') }}
-        speaker={speaker}
-        onSpeaker={setSpeaker}
-        instruct={instruct}
-        onInstruct={setInstruct}
-        description={description}
-        onDescription={setDescription}
-        studioVoices={studioVoices}
-        studioVoiceId={studioVoiceId}
-        onStudioVoice={setStudioVoiceId}
-        selectedStudio={selectedStudio}
-        expressive={expressive}
-        onExpressive={setExpressive}
-        hideExpressive={isLong}
+        onChunkTarget={(chunkTarget) => setOptions((prev) => ({ ...prev, chunkTarget }))}
+        targetPace={targetPace}
+        onTargetPace={(targetPace) => setOptions((prev) => ({ ...prev, targetPace }))}
+        pauseStyle={pauseStyle}
+        onPauseStyle={(pauseStyle) => setOptions((prev) => ({ ...prev, pauseStyle }))}
         disabled={voice.busy}
       />
+      {selectedStudio && effectiveEngine && (
+        <StoryAnchorField
+          voice={selectedStudio}
+          workflow={effectiveEngine}
+          disabled={voice.busy}
+          onUpdated={(next) => setStudioVoices((prev) => prev.map((item) => (item.id === next.id ? next : item)))}
+        />
+      )}
+      <div className="story-voice-panel">
+        {!studioVoices.length ? (
+          <p className="story-notice">
+            还没有自己的音色。请先在顶部「创作音色」标签页制作并通过一个音色，再回来生成长文配音。
+          </p>
+        ) : (
+          <>
+            <label className="story-field">
+              <span>选择我的音色</span>
+              <select
+                className="story-select"
+                aria-label="我的音色"
+                value={selectedStudio?.id ?? studioVoiceId}
+                disabled={voice.busy}
+                onChange={(event) => setStudioVoiceId(event.target.value)}
+              >
+                {studioVoices.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title}{languageShort(item.language) ? ` · ${languageShort(item.language)}` : ''} · {modeLabel(item.mode)} · {item.engineLabel}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {selectedStudio && (
+              <audio
+                className="story-audio-preview"
+                controls
+                preload="metadata"
+                src={audioUrl(selectedStudio.audio)}
+              />
+            )}
+            {isPokka && (
+              <p className="story-notice">
+                Pokka 1.1 本地 Metal：会克隆所选音色的参考音频（取前 10 秒有效语音）来朗读旁白，不使用内置音色。
+              </p>
+            )}
+          </>
+        )}
+      </div>
 
       <label className="story-field story-narration-field">
         <span className="story-label-row">
@@ -188,14 +154,14 @@ export function StoryVoiceSection({ voice, narration, onNarration, llm }: Props)
           onClick={handleGenerate}
         >
           {voice.busy ? <StorySpinner size={14} light /> : <Icon name="wave" size={15} />}
-          {voice.busy ? '正在合成配音…' : voice.clips.length ? '再生成一条配音' : '生成配音'}
+          {voice.busy ? '正在合成配音…' : '生成配音'}
         </button>
         {voice.busy && (
           <button
             type="button"
             className="story-btn ghost story-stop-action"
             aria-label="停止合成配音"
-            title="停止合成配音"
+            title="停止"
             onClick={voice.stop}
           >
             <Icon name="stop" size={13} /> 停止
@@ -210,7 +176,7 @@ export function StoryVoiceSection({ voice, narration, onNarration, llm }: Props)
         <div className="story-audio-result">
           <StoryVoiceHistory
             clips={voice.clips}
-            activeId={active?.id}
+            activeId={voice.activeId}
             onSelect={voice.selectClip}
             onDelete={voice.removeClip}
           />

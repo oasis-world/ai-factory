@@ -7,20 +7,12 @@ type Result = Pick<StudioWorkflow, 'mode' | 'engine' | 'engineLabel'>
 export function classifyStudioGraph(graph: ComfyApiGraph): Result | null {
   const entries = Object.entries(graph)
   const has = (pattern: RegExp) => entries.some(([, node]) => pattern.test(node.class_type))
-  // AI Factory Caramel-2 node (Apple Silicon MLX, 2 voices + 6 tones).
-  if (has(/AIFactoryCaramel2/i)) {
-    return { mode: 'preset', engine: 'caramel2', engineLabel: 'Caramel-2 拟真人声' }
-  }
   // ComfyUI-MLX-Audio MLXVoiceClone: mode comes from model/custom_model + ref_audio.
   const mlx = entries.find(([, node]) => /MLXVoiceClone/i.test(node.class_type))?.[1]
   if (mlx) {
     const info = `${String(mlx.inputs?.model ?? '')} ${String(mlx.inputs?.custom_model ?? '')}`.toLowerCase()
-    const custom = String(mlx.inputs?.custom_model ?? '').toLowerCase()
     const isVox = /voxcpm/.test(info)
     const clone = Array.isArray(mlx.inputs?.ref_audio) || has(/LoadAudio/i)
-    if (/kokoro/.test(custom)) {
-      return { mode: 'preset', engine: 'kokoro', engineLabel: 'Kokoro-82M' }
-    }
     if (clone) {
       return isVox
         ? { mode: 'clone', engine: 'voxcpm2', engineLabel: 'VoxCPM2 MLX Clone' }

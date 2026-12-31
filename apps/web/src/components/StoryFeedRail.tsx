@@ -62,11 +62,11 @@ export function StoryFeedRail({
         </svg>
         <small>{saved ? '已藏' : '收藏'}</small>
       </button>
-      <button type="button" className="sf-rail-btn" aria-label="分享（即将开放）" onClick={onShare}>
+      <button type="button" className="sf-rail-btn" aria-label="分享这本书" title="分享到微信" onClick={onShare}>
         <Icon name="share" size={23} />
         <small>分享</small>
       </button>
-      <StoryMoreMenu url={url} autoNext={autoNext} onToggleAutoNext={onToggleAutoNext} />
+      <StoryMoreMenu url={url} autoNext={autoNext} onToggleAutoNext={onToggleAutoNext} onShare={onShare} />
     </div>
   )
 }

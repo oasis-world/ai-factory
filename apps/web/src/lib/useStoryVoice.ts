@@ -1,74 +1,77 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LLMProvider } from '@llm'
-import { stopPrompt } from './comfyClient'
-import { storyClientId } from './comfyJob'
-import { clearVoiceJob } from './storyVoiceJob'
-import { generateStoryVoice } from './storyVoiceGenerate'
-import { generateLongFormStoryAudio } from './storyLongFormRender'
-import { resumeVoiceJobOnLoad } from './storyVoiceResume'
+import { cancelStudioJob } from './audioStudioApi'
+import {
+  generateLongFormStoryAudio, longFormResultFromJob, watchLongFormStudioJob,
+  type LongFormRenderResult,
+} from './storyLongFormRender'
+import {
+  clearStageJob, loadStageJob, patchStageJob, saveStageJob,
+} from './storyStageJobs'
+import { voiceClipFromResult, type VoiceJobPayload } from './storyVoiceJob'
+import { longFormWorkflows } from './storyVoiceIdentity'
 import { useVoiceStudioRun } from './useVoiceStudioRun'
-import type { StudioVoice } from './voiceStudio'
-import type { StoryVoiceSource } from './storyVoiceSource'
+import type { StudioVoice, StudioWorkflow } from './voiceStudio'
 import type { VoiceLanguage } from './voiceLanguages'
-import type { StoryAudioClip, StoryProgress } from './storyTypes'
-
-export type { StoryVoiceSource }
-
-const LONG_FORM_MIN = 180
+import type { StoryAudioClip, StoryNarrationOptions, StoryProgress } from './storyTypes'
 
 function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-function newClipId(): string {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-}
-
 export interface StoryVoiceGenerateRequest {
-  workflowPath: string
   text: string
-  source: StoryVoiceSource
+  /** Saved timbre locked as the fixed Voice Identity for long narration. */
+  studioVoice: StudioVoice
+  /** One of the Qwen3 Base / VoxCPM2 clone workflows. */
+  longFormWorkflowPath?: string
   language?: VoiceLanguage
-  compact?: boolean
-  expressive?: boolean
   llm?: { getProvider: () => LLMProvider; model: string }
   translate?: { getProvider: () => LLMProvider; model: string }
-  /** Saved timbre used as the fixed Voice Identity in long-form engineering mode. */
-  studioVoice?: StudioVoice
-  /** One of Qwen3 Base / VoxCPM2 clone workflows for long narration. */
-  longFormWorkflowPath?: string
   chunkTarget?: number
+  /** Target listening pace (spoken chars/second); master tempo-aligns each segment. */
+  targetPace?: number
+  /** Pause personality used between segments (natural / calm / brisk). */
+  pauseStyle?: 'natural' | 'calm' | 'brisk'
+  /** Selected long-form controls shown on this take in the playback preview. */
+  narrationOptions?: StoryNarrationOptions
 }
 
-/** Story Studio step 4: short text uses browser TTS; long text uses the local engineering engine. */
+interface VoiceResumeOptions {
+  startedAt: number
+  workflow?: StudioWorkflow
+  studioJobId?: string
+}
+
+/** Story Studio step 04: long-form engineering voice engine with a fixed Voice Identity. */
 export function useStoryVoice(
+  articleId: string,
+  llm?: { getProvider: () => LLMProvider; model: string },
   initial?: { clips: StoryAudioClip[]; activeId: string },
-  context?: { pageUrl: string; narration: string },
 ) {
   const studio = useVoiceStudioRun()
+  const [initialJob] = useState(() => loadStageJob(articleId, 'voice'))
   const [clips, setClips] = useState<StoryAudioClip[]>(() => initial?.clips ?? [])
   const [activeId, setActiveId] = useState(() => initial?.activeId ?? '')
-  const [busy, setBusy] = useState(false)
-  const [phase, setPhase] = useState<'idle' | 'translating' | 'cues' | 'tts'>('idle')
-  const [progress, setProgress] = useState<StoryProgress | null>(null)
+  const [busy, setBusy] = useState(() => !!initialJob)
+  const [phase, setPhase] = useState<'idle' | 'translating' | 'tts'>(
+    () => (initialJob ? (initialJob.phase === 'translating' ? 'translating' : 'tts') : 'idle'),
+  )
+  const [progress, setProgress] = useState<StoryProgress | null>(
+    () => (initialJob ? (initialJob.progress ?? { done: 0, total: 1 }) : null),
+  )
   const [error, setError] = useState('')
-  const clientId = useRef('')
-  const activePromptId = useRef('')
   const abortRef = useRef<AbortController | null>(null)
-  const longAbortRef = useRef<AbortController | null>(null)
-  const narrationRef = useRef(context?.narration ?? '')
-  const resumedRef = useRef('')
-  const disposedRef = useRef(false)
-  const pageUrl = context?.pageUrl ?? ''
+  const activeStudioJobId = useRef(initialJob?.studioJobId ?? '')
+  const articleRef = useRef(articleId)
+  const llmRef = useRef(llm)
+  const stopRequested = useRef(false)
+  const prepStartedRef = useRef(false)
 
-  useEffect(() => () => {
-    disposedRef.current = true
-    // Only abort the browser fast TTS path on unmount; long-form jobs keep
-    // running on the local server even when switching Story tabs.
-    abortRef.current?.abort()
-  }, [])
-
-  useEffect(() => { narrationRef.current = context?.narration ?? '' }, [context?.narration])
+  useEffect(() => { articleRef.current = articleId }, [articleId])
+  useEffect(() => { llmRef.current = llm }, [llm])
+  // Abort polling on unmount, but keep the server job alive for resume.
+  useEffect(() => () => { abortRef.current?.abort(); abortRef.current = null }, [])
 
   const activeClip = useMemo(
     () => clips.find((item) => item.id === activeId) ?? null,
@@ -81,30 +84,143 @@ export function useStoryVoice(
   }, [clips])
 
   const stop = useCallback(() => {
-    abortRef.current?.abort()
-    longAbortRef.current?.abort()
-    if (activePromptId.current) {
-      void stopPrompt(activePromptId.current).catch(() => { /* best effort */ })
-      activePromptId.current = ''
-    }
-    clearVoiceJob(clientId.current || undefined)
+    stopRequested.current = true
+    prepStartedRef.current = true
+    const owner = articleRef.current
+    const job = owner ? loadStageJob(owner, 'voice') : null
+    const jobId = activeStudioJobId.current || job?.studioJobId
+    if (jobId) void cancelStudioJob(jobId).catch(() => { /* best effort */ })
+    if (owner) clearStageJob(owner, 'voice')
+    if (abortRef.current) abortRef.current.abort()
+    else { setBusy(false); setPhase('idle'); setProgress(null) }
   }, [])
 
-  useEffect(() => {
-    if (!pageUrl) return
+  const rateClip = useCallback((id: string, rating: number | undefined) => {
+    setClips((prev) => prev.map((item) => item.id === id ? { ...item, rating } : item))
+  }, [])
+
+  const runVoice = useCallback(async (payload: VoiceJobPayload, opts: VoiceResumeOptions) => {
+    const owner = articleRef.current
+    if (!owner) { setError('文章尚未加载完成，无法生成配音。'); return }
     const abort = new AbortController()
     abortRef.current = abort
-    const timer = window.setTimeout(() => {
-      void resumeVoiceJobOnLoad({
-        pageUrl, narration: narrationRef.current, signal: abort.signal,
-        clientIdRef: clientId, activePromptIdRef: activePromptId, resumedRef,
-        onBusy: setBusy, onPhase: setPhase, onProgress: setProgress,
-        onClip: (clip) => { setClips((prev) => [clip, ...prev]); setActiveId(clip.id) },
-        onError: setError,
-      }).finally(() => { if (abortRef.current === abort) abortRef.current = null })
-    }, 0)
-    return () => { clearTimeout(timer); abort.abort() }
-  }, [pageUrl])
+    stopRequested.current = false
+    setBusy(true)
+    setError('')
+    if (!opts.studioJobId) saveStageJob({
+      id: `voice-${opts.startedAt}`, articleId: owner, kind: 'voice', startedAt: opts.startedAt,
+      phase: payload.language && payload.language !== 'mandarin' ? 'translating' : 'tts',
+      label: payload.language && payload.language !== 'mandarin' ? '翻译旁白中' : '合成配音中',
+      progress: { done: 0, total: 1 }, payload,
+    })
+    const saveProgress = (next: StoryProgress) => {
+      setProgress(next)
+      patchStageJob(owner, 'voice', {
+        progress: next, label: next.stage || '合成配音中',
+      })
+    }
+    try {
+      let rendered: LongFormRenderResult | null
+      if (opts.studioJobId) {
+        setPhase('tts')
+        patchStageJob(owner, 'voice', { phase: 'tts' })
+        const current = await watchLongFormStudioJob(opts.studioJobId, abort.signal, saveProgress)
+        if (abort.signal.aborted) return
+        rendered = longFormResultFromJob(current, {
+          originalText: payload.language && payload.language !== 'mandarin' ? payload.text : undefined,
+          workflowName: payload.workflowName,
+        })
+      } else {
+        if (!opts.workflow) throw new Error('请选择长文工程引擎（Pokka / Qwen3 Base / VoxCPM2）。')
+        const ctx = llmRef.current
+        rendered = await generateLongFormStoryAudio({
+          text: payload.text, studioVoice: payload.studioVoice, workflow: opts.workflow,
+          language: payload.language, llm: ctx, translate: ctx,
+          chunkTarget: payload.chunkTarget, targetPace: payload.targetPace,
+          pauseStyle: payload.pauseStyle, signal: abort.signal,
+          onPhase: (next) => {
+            setPhase(next)
+            patchStageJob(owner, 'voice', {
+              phase: next,
+              label: next === 'translating' ? '翻译旁白中' : '合成配音中',
+            })
+          },
+          onProgress: saveProgress,
+          onJobCreated: (job) => {
+            activeStudioJobId.current = job.id
+            if (stopRequested.current) {
+              void cancelStudioJob(job.id).catch(() => { /* best effort */ })
+              return
+            }
+            patchStageJob(owner, 'voice', { studioJobId: job.id })
+          },
+        })
+      }
+      if (!rendered || abort.signal.aborted || stopRequested.current) return
+      clearStageJob(owner, 'voice')
+      const clip = voiceClipFromResult(rendered, payload, opts.startedAt)
+      setClips((prev) => [clip, ...prev])
+      setActiveId(clip.id)
+      setProgress({ done: 1, total: 1 })
+    } catch (cause) {
+      if (!abort.signal.aborted) {
+        clearStageJob(owner, 'voice')
+        setError(toMessage(cause))
+      }
+    } finally {
+      if (abortRef.current === abort) {
+        abortRef.current = null
+        activeStudioJobId.current = ''
+        stopRequested.current = false
+        setBusy(false)
+        setPhase('idle')
+        setProgress(null)
+      }
+    }
+  }, [])
+
+  // Resume a job already running on the local audio engine (switch back / reload).
+  useEffect(() => {
+    if (!initialJob?.studioJobId) return
+    const payload = initialJob.payload as VoiceJobPayload | undefined
+    if (!payload?.text || !payload.studioVoice) {
+      clearStageJob(articleId, 'voice')
+      return
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void runVoice(payload, { startedAt: initialJob.startedAt, studioJobId: initialJob.studioJobId })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Resume a job interrupted before the server job id was assigned.
+  useEffect(() => {
+    if (!initialJob || initialJob.studioJobId || prepStartedRef.current) return
+    const payload = initialJob.payload as VoiceJobPayload | undefined
+    if (!payload?.text || !payload.studioVoice) {
+      clearStageJob(articleId, 'voice')
+      return
+    }
+    if (studio.loadingWorkflows) return
+    if (!studio.status) {
+      prepStartedRef.current = true
+      clearStageJob(articleId, 'voice')
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setBusy(false); setPhase('idle'); setProgress(null)
+      setError('连接不到本机 ComfyUI，请先启动它并点击刷新连接。')
+      return
+    }
+    const workflow = longFormWorkflows(studio.workflows)
+      .find((item) => item.path === payload.longFormWorkflowPath)
+    if (!workflow) {
+      prepStartedRef.current = true
+      clearStageJob(articleId, 'voice')
+      setBusy(false); setPhase('idle'); setProgress(null)
+      setError('找不到之前选择的长文工程引擎，请重新生成配音。')
+      return
+    }
+    prepStartedRef.current = true
+    void runVoice(payload, { startedAt: initialJob.startedAt, workflow })
+  }, [articleId, initialJob, runVoice, studio.loadingWorkflows, studio.status, studio.workflows])
 
   const generate = useCallback(async (request: StoryVoiceGenerateRequest) => {
     if (busy) return
@@ -114,74 +230,32 @@ export function useStoryVoice(
       setError('连接不到本机 ComfyUI，请先启动它并点击刷新连接。')
       return
     }
-    const longForm = request.text.trim().length >= LONG_FORM_MIN
-    if (!longForm && !request.workflowPath) { setError('请先选择文字转语音（TTS）工作流。'); return }
-    const abort = new AbortController()
-    if (longForm) longAbortRef.current = abort
-    else abortRef.current = abort
-    setBusy(true)
-    setProgress({ done: 0, total: 1 })
-    const startedAt = Date.now()
-    try {
-      let result: {
-        ref: StoryAudioClip['ref']; text: string; originalText?: string
-        voiceLabel: string; workflowFile: string; audioFormat?: string
-      } | null = null
-      if (longForm) {
-        if (!request.studioVoice) {
-          throw new Error('长文工程模式需要先在「创作音色」里创建并通过一个音色，再在这里选择它。')
-        }
-        const workflow = studio.workflows.find((w) => w.path === request.longFormWorkflowPath)
-        if (!workflow) throw new Error('请选择长文工程引擎（Qwen3 Base / VoxCPM2）。')
-        const rendered = await generateLongFormStoryAudio({
-          text: request.text, studioVoice: request.studioVoice, workflow,
-          language: request.language, llm: request.llm, translate: request.translate,
-          chunkTarget: request.chunkTarget,
-          signal: abort.signal, onPhase: setPhase, onProgress: setProgress,
-        })
-        if (rendered) result = { ...rendered, workflowFile: rendered.workflowName }
-      } else {
-        if (!clientId.current) clientId.current = storyClientId('voice')
-        result = await generateStoryVoice({
-          pageUrl, clientId: clientId.current, workflowPath: request.workflowPath,
-          text: request.text, source: request.source, language: request.language,
-          compact: request.compact, expressive: request.expressive,
-          llm: request.llm, translate: request.translate, signal: abort.signal,
-          startedAt, onPhase: setPhase, onProgress: setProgress,
-          onPromptId: (id) => { activePromptId.current = id },
-        })
-      }
-      if (!result || abort.signal.aborted) return
-      const id = newClipId()
-      setClips((prev) => [{
-        id, ref: result!.ref, text: result!.text, originalText: result!.originalText,
-        voiceLabel: result!.voiceLabel, workflowName: result!.workflowFile,
-        language: request.language, audioFormat: result!.audioFormat,
-        createdAt: Date.now(), durationMs: Date.now() - startedAt,
-      }, ...prev])
-      setActiveId(id)
-      setProgress({ done: 1, total: 1 })
-    } catch (cause) {
-      if (!abort.signal.aborted) setError(toMessage(cause))
-    } finally {
-      if (abortRef.current === abort || longAbortRef.current === abort) {
-        if (!(disposedRef.current && abort.signal.aborted)) clearVoiceJob(clientId.current)
-        abortRef.current = null
-        longAbortRef.current = null
-        activePromptId.current = ''
-        clientId.current = ''
-        setBusy(false)
-        setPhase('idle')
-        setProgress(null)
-      }
+    if (!request.studioVoice) {
+      setError('请先在「创作音色」里创建并通过一个音色，再在这里选择它。')
+      return
     }
-  }, [busy, pageUrl, studio.status, studio.workflows])
+    const workflow = longFormWorkflows(studio.workflows)
+      .find((w) => w.path === request.longFormWorkflowPath)
+    if (!workflow) {
+      setError('请选择长文工程引擎（Pokka / Qwen3 Base / VoxCPM2）。')
+      return
+    }
+    if (!articleRef.current) { setError('文章尚未加载完成，无法生成配音。'); return }
+    const payload: VoiceJobPayload = {
+      text: request.text, studioVoice: request.studioVoice,
+      longFormWorkflowPath: request.longFormWorkflowPath, language: request.language,
+      chunkTarget: request.chunkTarget, targetPace: request.targetPace,
+      pauseStyle: request.pauseStyle,
+      narrationOptions: request.narrationOptions, workflowName: workflow.name,
+    }
+    await runVoice(payload, { startedAt: Date.now(), workflow })
+  }, [busy, runVoice, studio.status, studio.workflows])
 
   return {
     status: studio.status, workflows: studio.workflows,
     loadingWorkflows: studio.loadingWorkflows, connectError: studio.connectError,
     refresh: studio.refresh,
-    clips, activeClip, activeId, selectClip: setActiveId, removeClip,
+    clips, activeClip, activeId, selectClip: setActiveId, removeClip, rateClip,
     generate, stop, busy, phase, progress, error,
   }
 }

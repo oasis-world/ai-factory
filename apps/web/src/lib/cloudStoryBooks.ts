@@ -1,40 +1,16 @@
 import { audioUrl } from './comfyAudio'
 import { imageUrl } from './comfyClient'
 import { ensureCloudUserId } from './cloudAuth'
+import type { CloudStoryBookRow, CloudVersion } from './cloudStoryBookFeed'
 import type { ComfyOutputImage } from './comfyTypes'
-import { coverImageFor, isDesktopScreen } from './storyCoverVariant'
 import { compressCoverImage } from './storyImageCompress'
 import type { StoryCoverImage } from './storyCoverPrompt'
 import type { StoryAudioVersion } from './storyTypes'
-import type { VoiceLanguage } from './voiceLanguages'
-import type { StoryFeedBook } from './storyFeedTypes'
 import { getSupabaseClient } from './supabaseClient'
 import { isSupabaseConfigured } from './supabaseConfig'
 
 export const STORY_BOOKS_BUCKET = 'story-books'
 export const STORY_BOOKS_UPDATED_EVENT = 'ai-factory:story-books-updated'
-
-interface CloudVersion {
-  id: string
-  language: string | null
-  text: string
-  voiceLabel: string
-  audioFormat: string | null
-  audio_path: string
-  filename: string
-}
-
-interface CloudStoryBookRow {
-  id: string
-  title: string
-  url: string
-  site_name: string
-  narration: string
-  cover_path: string | null
-  cover_desktop_path: string | null
-  versions: CloudVersion[]
-  created_at: string
-}
 
 export interface StoryBookUploadInput {
   id: string
@@ -50,10 +26,6 @@ function hashText(text: string): string {
   let hash = 5381
   for (let i = 0; i < text.length; i += 1) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0
   return hash.toString(36)
-}
-
-function publicUrl(client: Awaited<ReturnType<typeof getSupabaseClient>>, path: string): string {
-  return client.storage.from(STORY_BOOKS_BUCKET).getPublicUrl(path).data.publicUrl
 }
 
 async function fetchBlob(url: string): Promise<Blob> {
@@ -85,10 +57,6 @@ async function uploadCover(
       return await uploadBlob(client, `${ownerId}/${key}/${name}.${ext}`, await fetchBlob(imageUrl(image)))
     } catch { return null }
   }
-}
-
-function toImage(url: string, filename: string): ComfyOutputImage {
-  return { filename, subfolder: '', type: 'output', dataUrl: url }
 }
 
 function friendlyError(cause: unknown): string {
@@ -128,6 +96,7 @@ export async function uploadStoryBookToCloud(input: StoryBookUploadInput): Promi
       versions.push({
         id: version.id, language: version.language ?? null, text: version.text,
         voiceLabel: version.voiceLabel, audioFormat: version.audioFormat ?? null,
+        narrationOptions: version.narrationOptions, rating: version.rating,
         audio_path: path, filename: version.audio.filename,
       })
     }
@@ -143,34 +112,6 @@ export async function uploadStoryBookToCloud(input: StoryBookUploadInput): Promi
   } catch (cause) {
     throw new Error(friendlyError(cause), { cause })
   }
-}
-
-/** Read public cloud storybooks so phones and deployed sites can play them. */
-export async function loadCloudStoryBooks(desktop = isDesktopScreen()): Promise<StoryFeedBook[]> {
-  if (!isSupabaseConfigured()) return []
-  const client = await getSupabaseClient()
-  const { data, error } = await client.from('story_books')
-    .select('*').order('created_at', { ascending: false }).limit(24)
-  if (error || !data) return []
-  return (data as CloudStoryBookRow[]).map((row) => {
-    const versions: StoryAudioVersion[] = (row.versions ?? []).map((item) => ({
-      id: item.id, language: (item.language ?? undefined) as VoiceLanguage | undefined, text: item.text,
-      voiceLabel: item.voiceLabel, audioFormat: item.audioFormat ?? undefined,
-      audio: { filename: item.filename || `${item.id}.mp3`, subfolder: '', type: 'output', dataUrl: publicUrl(client, item.audio_path) },
-    }))
-    const image = row.cover_path ? toImage(publicUrl(client, row.cover_path), 'cover.jpg') : null
-    const desktopImage = row.cover_desktop_path
-      ? toImage(publicUrl(client, row.cover_desktop_path), 'cover-desktop.jpg') : null
-    const cover: StoryCoverImage | null = image ? {
-      id: row.id, image, desktopImage, styleId: 'picture-book', styleLabel: '云端封面',
-      prompt: '', idea: '', createdAt: Date.parse(row.created_at) || 0, durationMs: 0,
-    } : null
-    return {
-      id: row.id, title: row.title, url: row.url || row.id, siteName: row.site_name || '',
-      versions, activeVersionId: versions[0]?.id ?? '',
-      cover: coverImageFor(cover, desktop), createdAt: Date.parse(row.created_at) || 0,
-    }
-  }).filter((book) => book.versions.length > 0)
 }
 
 /** Delete an uploaded storybook row and its cover/audio files (session-scoped). */

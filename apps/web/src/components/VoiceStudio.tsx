@@ -1,21 +1,21 @@
 import { useState } from 'react'
-import { deleteCloudVoice, deleteCloudVoices } from '../lib/cloudVoiceDelete'
-import { renameCloudVoice } from '../lib/cloudVoiceRename'
-import { clearStudioVoices, deleteStudioVoice, putStudioVoice } from '../lib/studioVoiceIdb'
+import { putStudioVoice } from '../lib/studioVoiceIdb'
 import { buildStudioVoice } from '../lib/voiceStudioRecord'
 import { useVoiceCloudSync } from '../lib/useVoiceCloudSync'
 import { useVoiceStudioReuse } from '../lib/useVoiceStudioReuse'
 import { useVoiceDescriptionDraft } from '../lib/voiceStudioDraft'
+import { useVoiceAuditionDraft } from '../lib/voiceAuditionDraft'
 import { useVoiceReference } from '../lib/useVoiceReference'
 import { useVoiceStudioRun } from '../lib/useVoiceStudioRun'
 import { useVoiceStudioLibrary } from '../lib/useVoiceStudioLibrary'
-import { SAMPLE_TEXTS, type StudioVoice, type VoiceMode } from '../lib/voiceStudio'
-import { engineSupportsLanguage, syncSpeakerFor, type StudioEngine } from '../lib/voiceStudioEngines'
-import { SAMPLE_TEXTS_BY_LANGUAGE, speakersForLanguage, voiceLanguageOf, type VoiceLanguage } from '../lib/voiceLanguages'
+import type { StudioEngine } from '../lib/voiceStudioEngines'
+import { speakersForLanguage, voiceLanguageOf, type VoiceLanguage } from '../lib/voiceLanguages'
+import type { StudioVoice, VoiceMode } from '../lib/voiceStudio'
 import { pickVoiceName } from '../lib/voiceNames'
-import { VoiceLibrary, type VoiceFilter } from './VoiceLibrary'
+import { type VoiceFilter } from './VoiceLibrary'
 import { VoiceStudioForm } from './VoiceStudioForm'
 import { VoiceStudioHeader } from './VoiceStudioHeader'
+import { VoiceStudioLibraryPanel } from './VoiceStudioLibraryPanel'
 import '../styles/voice-studio.css'
 import '../styles/voice-studio-fields.css'
 import '../styles/voice-studio-library.css'
@@ -36,7 +36,7 @@ export function VoiceStudio() {
   const [referenceText, setReferenceText] = useState('')
   const [cloneStyle, setCloneStyle] = useState('')
   const { reference, pickReference, clearReference } = useVoiceReference()
-  const [text, setText] = useState<string>(SAMPLE_TEXTS[0].text)
+  const { text, textId, setText, selectTag: selectTextTag } = useVoiceAuditionDraft(language)
   const [libraryFilter, setLibraryFilter] = useState<VoiceFilter>('all')
   const [pendingVoice, setPendingVoice] = useState<StudioVoice | null>(null)
   const cloud = useVoiceCloudSync()
@@ -47,35 +47,24 @@ export function VoiceStudio() {
     : (modeWorkflows[0]?.path ?? '')
   const selectedWorkflow = modeWorkflows.find((item) => item.path === workflowPath); const selectedEngine = selectedWorkflow?.engine as StudioEngine | undefined
   const canGenerate = !!workflowPath && !!text.trim() && (mode === 'design'
-    ? !!description.trim() : mode === 'clone' ? !!reference : !!speaker)
-
-  const syncSpeaker = (engine: StudioEngine | undefined, next: VoiceLanguage) => {
-    const patch = syncSpeakerFor(engine, next, speaker, instruction)
-    if (patch.speaker !== undefined) setSpeaker(patch.speaker)
-    if (patch.instruction !== undefined) setInstruction(patch.instruction)
-  }
+    ? !!description.trim() : mode === 'clone'
+      ? !!reference && (selectedEngine !== 'qwen3' || !!referenceText.trim()) : !!speaker)
 
   const changeMode = (next: VoiceMode) => {
     setMode(next)
-    const nextWorkflow = run.workflows.find((item) => item.mode === next)
-    syncSpeaker(nextWorkflow?.engine as StudioEngine | undefined, language)
     run.setError('')
   }
 
   const changeLanguage = (next: VoiceLanguage) => {
     setLanguage(next)
     library.setVoiceName(pickVoiceName(next, library.usedTitles))
-    setText(SAMPLE_TEXTS_BY_LANGUAGE[next][0].text)
     const allowed = speakersForLanguage(next)
     if (!allowed.some((item) => item.id === speaker)) setSpeaker(allowed[0]?.id ?? '')
-    syncSpeaker(selectedEngine, next)
     run.setError('')
   }
 
   const changeWorkflow = (path: string) => {
     setWorkflowByMode((prev) => ({ ...prev, [mode]: path }))
-    const next = run.workflows.find((item) => item.path === path)
-    syncSpeaker(next?.engine as StudioEngine | undefined, language)
     run.setError('')
   }
 
@@ -87,19 +76,17 @@ export function VoiceStudio() {
 
   const handleGenerate = async () => {
     if (!canGenerate || run.generating) return
-    if (selectedEngine && !engineSupportsLanguage(selectedEngine, language)) {
-      run.setError('当前生成引擎不支持这个语种，请切换语种或换一个生成引擎。')
-      return
-    }
     setPendingVoice(null)
     cloud.reset()
+    // Qwen3-TTS reference cloning cannot take a style instruct.
+    const effectiveCloneStyle = selectedEngine === 'qwen3' ? '' : cloneStyle
     const result = await run.generate({
       mode,
       engine: selectedEngine,
       language,
       workflowPath,
       text,
-      description: mode === 'clone' ? cloneStyle : description,
+      description: mode === 'clone' ? effectiveCloneStyle : description,
       instruction,
       speaker,
       referenceFile: reference?.file ?? null,
@@ -108,10 +95,10 @@ export function VoiceStudio() {
     if (!result) return
     const voice = await buildStudioVoice({
       title: library.voiceName.trim() || pickVoiceName(language, library.usedTitles),
-      language, mode, engine: selectedEngine,
+      language, mode,
       engineLabel: selectedWorkflow?.engineLabel ?? 'TTS',
       workflowName: selectedWorkflow?.name ?? workflowPath.split('/').pop() ?? '',
-      description, text, speaker, instruction, cloneStyle,
+      description, text, speaker, instruction, cloneStyle: effectiveCloneStyle,
       referenceName: reference?.file.name, referenceFile: reference?.file, referenceText,
       result,
     })
@@ -126,25 +113,6 @@ export function VoiceStudio() {
     setPendingVoice(null)
     void putStudioVoice(voice).catch(() => { /* localStorage + cloud still save it */ })
     void cloud.sync(voice)
-  }
-
-  const renameVoice = (id: string, title: string) => {
-    const next = library.rename(id, title)
-    if (next) void renameCloudVoice(id, next)
-  }
-
-  const shuffleVoiceTitle = (id: string) => {
-    const next = library.shuffleTitle(id)
-    if (next) void renameCloudVoice(id, next)
-  }
-
-  const removeVoice = (id: string) => {
-    library.remove(id); void deleteStudioVoice(id).catch(() => {}); void deleteCloudVoice(id)
-  }
-
-  const clearAllVoices = () => {
-    const ids = library.voices.map((item) => item.id)
-    library.clearAll(); void clearStudioVoices().catch(() => {}); void deleteCloudVoices(ids)
   }
 
   return (
@@ -175,7 +143,8 @@ export function VoiceStudio() {
           fields={{
             description, descriptionId, onDescription: setDescription, onDescriptionIdea: selectIdea, speaker, onSpeaker: setSpeaker,
             instruction, onInstruction: setInstruction, reference, onReference: pickReference, onClearReference: clearReference,
-            referenceText, onReferenceText: setReferenceText, cloneStyle, onCloneStyle: setCloneStyle, text, onText: setText,
+            referenceText, onReferenceText: setReferenceText, cloneStyle, onCloneStyle: setCloneStyle,
+            text, textId, onText: setText, onTextTag: selectTextTag,
           }}
           generating={run.generating}
           progress={run.progress}
@@ -192,16 +161,12 @@ export function VoiceStudio() {
           cloudError={cloud.error}
           onRetryCloud={() => library.latest && void cloud.sync(library.latest)}
         />
-        <VoiceLibrary
-          voices={library.voices}
-          onDelete={removeVoice}
-          onDeleteAll={clearAllVoices}
-          onRename={renameVoice}
-          onShuffleTitle={shuffleVoiceTitle}
-          onReuse={(voice) => void handleReuse(voice)}
-          reusingId={reusingId}
+        <VoiceStudioLibraryPanel
+          library={library}
           filter={libraryFilter}
           onFilter={setLibraryFilter}
+          onReuse={(voice) => void handleReuse(voice)}
+          reusingId={reusingId}
         />
       </div>
     </section>

@@ -2,6 +2,7 @@
 .vs-field { display: flex; flex-direction: column; gap: 7px; margin-top: 16px; min-width: 0; }
 .vs-field-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .vs-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.vs-field-row.is-single { grid-template-columns: 1fr; }
 .vs-field-row .vs-field { margin-top: 16px; }
 .vs-label { font-size: 13px; font-weight: 650; color: #3e4744; }
 .vs-optional { margin-left: 5px; font-size: 11px; font-weight: 500; color: var(--muted); }
@@ -41,6 +42,8 @@
   border-color: var(--accent); background: var(--accent-soft);
   color: var(--accent); font-weight: 650;
 }
+.vs-chip-custom { border-style: dashed; }
+.vs-chip-custom.is-active { border-style: solid; }
 
 .vs-speakers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .vs-speaker {

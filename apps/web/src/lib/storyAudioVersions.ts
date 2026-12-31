@@ -9,6 +9,8 @@ export function toAudioVersion(clip: StoryAudioClip): StoryAudioVersion {
     text: clip.text,
     voiceLabel: clip.voiceLabel,
     audioFormat: clip.audioFormat,
+    narrationOptions: clip.narrationOptions,
+    rating: clip.rating,
   }
 }
 

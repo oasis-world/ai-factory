@@ -1,6 +1,7 @@
 import type { ComfyApiGraph, ComfyApiNode } from './comfyTypes'
-import { CARAMEL_TONES, ENGINE_LANGUAGE_CODES, defaultSpeakerFor, type StudioEngine } from './voiceStudioEngines'
+import { ENGINE_LANGUAGE_CODES, type StudioEngine } from './voiceStudioEngines'
 import type { StudioRunRequest } from './voiceStudioRun'
+
 function findNode(graph: ComfyApiGraph, pattern: RegExp): ComfyApiNode | null {
   return Object.values(graph).find((node) => pattern.test(node.class_type)) ?? null
 }
@@ -9,26 +10,12 @@ function setString(node: ComfyApiNode, name: string, value: string | boolean | n
   if (name in (node.inputs ?? {})) node.inputs[name] = value
 }
 
-/** Caramel-2 has its own node, voices and 6 delivery tones (no voice design/clone). */
-export function applyCaramelParams(graph: ComfyApiGraph, request: StudioRunRequest): boolean {
-  const node = findNode(graph, /AIFactoryCaramel2/i)
-  if (!node) return false
-  const tone = CARAMEL_TONES.some((item) => item.id === request.instruction)
-    ? request.instruction : 'normal'
-  setString(node, 'text', request.text.trim())
-  setString(node, 'voice', request.speaker || 'caramel-2-female')
-  setString(node, 'tone', tone)
-  return true
-}
-
-/** Kokoro-specific widget overrides: G2P language codes and fixed voice presets. */
+/** Qwen3-specific language override on the MLXVoiceClone node. */
 export function applyEngineOverrides(
   graph: ComfyApiGraph, request: StudioRunRequest, engine: StudioEngine,
 ): void {
+  if (engine !== 'qwen3') return
   const node = findNode(graph, /MLXVoiceClone/i)
-  if (!node || engine !== 'kokoro') return
-  setString(node, 'language', ENGINE_LANGUAGE_CODES.kokoro[request.language] ?? 'a')
-  setString(node, 'voice', request.speaker || defaultSpeakerFor('kokoro', request.language))
-  setString(node, 'instruct', '')
-  setString(node, 'ref_text', '')
+  if (!node) return
+  setString(node, 'language', ENGINE_LANGUAGE_CODES.qwen3[request.language] ?? 'auto')
 }

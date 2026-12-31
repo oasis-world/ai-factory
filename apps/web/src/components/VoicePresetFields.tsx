@@ -1,12 +1,9 @@
 import { PRESET_INSTRUCTIONS } from '../lib/voiceStudio'
-import type { StudioEngine } from '../lib/voiceStudioEngines'
 import { languageOption, speakersForLanguage } from '../lib/voiceLanguages'
 import type { VoiceLanguage } from '../lib/voiceLanguages'
-import { EnginePresetFields } from './EnginePresetFields'
 import { ClearableInput } from './VoiceTextInputs'
 
 interface Props {
-  engine?: StudioEngine
   language: VoiceLanguage
   speaker: string
   onSpeaker: (value: string) => void
@@ -23,21 +20,8 @@ function speakerTone(label: string): { tone: string; lang: string } {
 
 /** Qwen3-TTS CustomVoice: built-in speakers filtered to the chosen language. */
 export function VoicePresetFields({
-  engine, language, speaker, onSpeaker, instruction, onInstruction, disabled,
+  language, speaker, onSpeaker, instruction, onInstruction, disabled,
 }: Props) {
-  if (engine === 'caramel2' || engine === 'kokoro') {
-    return (
-      <EnginePresetFields
-        engine={engine}
-        language={language}
-        speaker={speaker}
-        onSpeaker={onSpeaker}
-        instruction={instruction}
-        onInstruction={onInstruction}
-        disabled={disabled}
-      />
-    )
-  }
   const speakers = speakersForLanguage(language).map((item) => ({
     id: item.id, ...speakerTone(item.label),
   }))

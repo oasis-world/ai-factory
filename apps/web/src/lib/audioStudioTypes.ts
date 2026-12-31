@@ -1,5 +1,13 @@
 /** Frontend view of the local long-form TTS job and Voice Identity contracts. */
 
+/** chunkTarget sentinel: render the entire narration as one unsplit segment. */
+export const FULL_NARRATION_CHUNK = 0
+
+/** chunkTarget sentinel: split at paragraph boundaries into ~1200-char chapter takes. */
+export const CHAPTER_TAKE_CHUNK = 1200
+
+export type PauseStyle = 'natural' | 'calm' | 'brisk'
+
 export interface VoiceIdentity {
   id: string
   title: string
@@ -10,6 +18,8 @@ export interface VoiceIdentity {
   referenceFile: string
   referenceText: string
   seed: number
+  /** Uploaded reference clip key for Pokka voice cloning (engine === 'pokka'). */
+  pokkaVoiceRef?: string
 }
 
 export interface SegmentMeta {
@@ -28,6 +38,8 @@ export interface SegmentMeta {
   contextAfter: string
   audioFile?: string
   durationSec?: number
+  /** Measured spoken characters per second of raw TTS audio. */
+  pace?: number
   retries?: number
 }
 
@@ -41,12 +53,17 @@ export interface AudioStudioJob {
   identity: VoiceIdentity
   text: string
   llmModel: string
-  outputFormat: 'wav' | 'mp3' | 'm4a'
+  outputFormat: 'wav' | 'mp3' | 'm4a' | 'opus'
   chunkTarget: number
   expressive: boolean
   speed: number
+  /** Target listening pace in spoken chars/second; master tempo-aligns every segment. */
+  targetPace?: number
+  pauseStyle?: PauseStyle
   segments: SegmentMeta[]
   audioFile?: string
+  audioDurationSec?: number
+  listenPace?: number
   error?: string
   createdAt: number
   updatedAt: number

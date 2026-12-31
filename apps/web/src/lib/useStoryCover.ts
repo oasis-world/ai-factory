@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { extractImages, stopPrompt } from './comfyClient'
+import { stopPrompt } from './comfyClient'
 import { cacheImages } from './imageCache'
-import {
-  buildTextToImageGraph,
-} from './comfyTextToImage'
-import { runComfyJob, storyClientId } from './comfyJob'
-import type { ComfyApiGraph } from './comfyTypes'
-import { readGraphSeed } from './comfyWorkflowLibrary'
-import { validateCheckpoint } from './comfyValidate'
-import {
-  coverStyleOf, STORY_COVER_DESKTOP_RESOLUTION, STORY_COVER_MOBILE_RESOLUTION,
-  type StoryCoverImage,
-} from './storyCoverPrompt'
+import { storyClientId } from './comfyJob'
+import { coverJobProgress, loadCoverJob, saveCoverJob, watchCoverPrompt, type StoryCoverJobCache } from './storyCoverJob'
+import { makeCoverItem, runDesktopCoverStage, runMobileCoverStage } from './storyCoverStages'
+import type { StoryCoverImage } from './storyCoverPrompt'
 import type { ComfyWorkflows } from './useComfyWorkflows'
 import type { StoryProgress } from './storyTypes'
 
@@ -19,42 +12,146 @@ function toMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
-/** 图文版 step 02: one prompt → mobile + desktop resolution covers with the same seed. */
+const newJobId = () => `cover-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+
+/** 图文版 step 02: one prompt → mobile + desktop covers, with resumable local progress. */
 export function useStoryCover(
   t2i: ComfyWorkflows,
+  articleId: string,
   epoch: number,
   initial?: StoryCoverImage | null,
 ) {
+  const [resumed] = useState<StoryCoverJobCache | null>(() => {
+    const job = loadCoverJob(articleId)
+    return job && job.epoch === epoch && job.promptId ? job : null
+  })
   const [cover, setCover] = useState<StoryCoverImage | null>(() => initial ?? null)
   const [candidates, setCandidates] = useState<StoryCoverImage[]>([])
-  const [busy, setBusy] = useState(false)
-  const [phase, setPhase] = useState<'idle' | 'mobile' | 'desktop'>('idle')
-  const [progress, setProgress] = useState<StoryProgress | null>(null)
+  const [busy, setBusy] = useState(() => !!resumed)
+  const [phase, setPhase] = useState<'idle' | 'mobile' | 'desktop'>(() => resumed?.phase ?? 'idle')
+  const [progress, setProgress] = useState<StoryProgress | null>(() => resumed ? coverJobProgress(resumed) : null)
   const [error, setError] = useState('')
   const [seenEpoch, setSeenEpoch] = useState(epoch)
-  const clientId = useRef('')
+  const jobRef = useRef<StoryCoverJobCache | null>(null)
   const activePromptId = useRef('')
   const abortRef = useRef<AbortController | null>(null)
   const epochRef = useRef(epoch)
+  const previousEpochRef = useRef(epoch)
+  const articleRef = useRef(articleId)
 
+  useEffect(() => { articleRef.current = articleId }, [articleId])
   useEffect(() => { epochRef.current = epoch }, [epoch])
+  // Abort polling on unmount, but keep the ComfyUI job and its cached progress.
+  useEffect(() => () => { abortRef.current?.abort(); abortRef.current = null }, [])
+
+  useEffect(() => {
+    if (previousEpochRef.current === epoch) return
+    previousEpochRef.current = epoch
+    const tracked = jobRef.current
+    abortRef.current?.abort()
+    abortRef.current = null
+    jobRef.current = null
+    if (tracked) saveCoverJob(tracked.articleId, null)
+  }, [epoch])
 
   if (seenEpoch !== epoch) {
-    setSeenEpoch(epoch)
-    setCover(null)
-    setCandidates([])
-    setError('')
+    setSeenEpoch(epoch); setCover(null); setCandidates([]); setError('')
+    setBusy(false); setPhase('idle'); setProgress(null)
   }
 
-  const stop = useCallback(() => {
-    abortRef.current?.abort()
-    if (activePromptId.current) {
-      void stopPrompt(activePromptId.current).catch(() => { /* best effort */ })
-      activePromptId.current = ''
-    }
+  const persistJob = useCallback((job: StoryCoverJobCache) => {
+    jobRef.current = job
+    saveCoverJob(job.articleId, job)
+    setPhase(job.phase)
+    setProgress(coverJobProgress(job))
+    setBusy(true)
+    return job
   }, [])
 
+  const updateJob = useCallback((patch: Partial<StoryCoverJobCache>) => {
+    return jobRef.current ? persistJob({ ...jobRef.current, ...patch }) : null
+  }, [persistJob])
+
+  const finish = useCallback(() => {
+    const tracked = jobRef.current
+    if (tracked) saveCoverJob(tracked.articleId, null)
+    abortRef.current = null
+    activePromptId.current = ''
+    jobRef.current = null
+    setBusy(false)
+    setPhase('idle')
+    setProgress(null)
+  }, [])
+
+  const stop = useCallback(() => {
+    const promptId = jobRef.current?.promptId || activePromptId.current
+    abortRef.current?.abort()
+    if (promptId) void stopPrompt(promptId).catch(() => { /* best effort */ })
+    finish()
+  }, [finish])
+
   const select = useCallback((item: StoryCoverImage) => setCover(item), [])
+
+  const runDesktop = useCallback(async (job: StoryCoverJobCache, signal: AbortSignal) => {
+    updateJob({ phase: 'desktop', done: 1, total: 2, step: 0, stepMax: 0, promptId: undefined })
+    try {
+      const desktop = await runDesktopCoverStage(job, signal, {
+        onSubmitted: (promptId) => { activePromptId.current = promptId; updateJob({ promptId }) },
+        onProgress: (step, max) => updateJob({ step, stepMax: max }),
+      })
+      if (signal.aborted || epochRef.current !== job.epoch || !desktop[0] || !job.mobileItem) return
+      const item: StoryCoverImage = { ...job.mobileItem, desktopImage: desktop[0] }
+      setCandidates((prev) => prev.map((entry) => entry.id === item.id ? item : entry))
+      setCover(item)
+      void cacheImages([desktop[0]])
+      updateJob({ done: 2, total: 2, step: 0, stepMax: 0, promptId: undefined })
+    } catch (cause) {
+      if (!signal.aborted) setError(`电脑版封面生成失败，已先用手机版：${toMessage(cause)}`)
+    } finally {
+      if (abortRef.current?.signal === signal) finish()
+    }
+  }, [finish, updateJob])
+
+  // Resume after reload: cached progress is already shown, now keep polling ComfyUI.
+  useEffect(() => {
+    const cached = loadCoverJob(articleId)
+    if (!cached || cached.epoch !== epoch || !cached.promptId) {
+      if (cached) saveCoverJob(articleId, null)
+      return
+    }
+    const abort = new AbortController()
+    abortRef.current = abort
+    jobRef.current = cached
+    activePromptId.current = cached.promptId
+    void (async () => {
+      try {
+        const images = await watchCoverPrompt(
+          cached.clientId, cached.promptId!, cached.startedAt, abort.signal,
+          (step, max) => updateJob({ step, stepMax: max }),
+        )
+        if (abort.signal.aborted || !images[0]) return
+        if (cached.phase === 'desktop') {
+          if (cached.mobileItem) {
+            const item: StoryCoverImage = { ...cached.mobileItem, desktopImage: images[0] }
+            setCandidates((prev) => prev.map((entry) => entry.id === item.id ? item : entry))
+            setCover(item)
+            void cacheImages([images[0]])
+          }
+          finish()
+          return
+        }
+        const item = makeCoverItem(images[0], cached)
+        setCandidates((prev) => [item, ...prev].slice(0, 6))
+        setCover(item)
+        void cacheImages([item.image])
+        updateJob({ mobileItem: item, promptId: undefined })
+        await runDesktop(jobRef.current!, abort.signal)
+      } catch (cause) {
+        if (!abort.signal.aborted) { setError(toMessage(cause)); finish() }
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const generate = useCallback(async (request: {
     prompt: string
@@ -72,83 +169,37 @@ export function useStoryCover(
       setError('请选择一个文生图工作流（带提示词输入、无 LoadImage 节点）。')
       return
     }
-    if (!clientId.current) clientId.current = storyClientId('cover')
+    const owner = articleRef.current
+    if (!owner) {
+      setError('文章尚未加载完成，无法生成封面。')
+      return
+    }
     const abort = new AbortController()
     abortRef.current = abort
-    const startEpoch = epochRef.current
-    const startedAt = Date.now()
-    const runGraph = (graph: ComfyApiGraph) => runComfyJob({
-      graph,
-      clientId: clientId.current,
-      signal: abort.signal,
-      extract: extractImages,
-      timeoutMs: 15 * 60 * 1000,
-      timeoutMessage: '等待 ComfyUI 生成封面超时（15 分钟）。',
-      onSubmitted: (promptId) => { activePromptId.current = promptId },
-      onProgress: (step, max) => setProgress((prev) => prev
-        ? { ...prev, step, stepMax: max } : prev),
+    const job = persistJob({
+      id: newJobId(), articleId: owner, epoch: epochRef.current, clientId: storyClientId('cover'),
+      phase: 'mobile', done: 0, total: 2, step: 0, stepMax: 0,
+      startedAt: Date.now(), prompt: request.prompt, styleId: request.styleId,
+      idea: request.idea, workflowPath: path,
+      seed: Math.floor(Math.random() * 2 ** 31),
     })
     setError('')
-    setBusy(true)
-    setProgress({ done: 0, total: 2 })
     try {
-      setPhase('mobile')
-      const mobileGraph = await buildTextToImageGraph(
-        path, request.prompt, STORY_COVER_MOBILE_RESOLUTION,
-      )
-      if (abort.signal.aborted || epochRef.current !== startEpoch) return
-      await validateCheckpoint(mobileGraph, abort.signal)
-      const mobile = await runGraph(mobileGraph)
-      if (abort.signal.aborted || epochRef.current !== startEpoch || !mobile[0]) return
-      const style = coverStyleOf(request.styleId)
-      let item: StoryCoverImage = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        image: mobile[0],
-        styleId: style.id,
-        styleLabel: style.label,
-        prompt: request.prompt,
-        idea: request.idea,
-        createdAt: Date.now(),
-        durationMs: Date.now() - startedAt,
-      }
+      const mobile = await runMobileCoverStage(job, job.seed, abort.signal, {
+        onSubmitted: (promptId) => { activePromptId.current = promptId; updateJob({ promptId }) },
+        onProgress: (step, max) => updateJob({ step, stepMax: max }),
+      })
+      if (abort.signal.aborted || epochRef.current !== job.epoch || !mobile[0]) return
+      const item = makeCoverItem(mobile[0], job)
       setCandidates((prev) => [item, ...prev].slice(0, 6))
       setCover(item)
       void cacheImages([item.image])
-      setProgress({ done: 1, total: 2 })
-
-      setPhase('desktop')
-      try {
-        const seed = readGraphSeed(mobileGraph)
-        const desktopGraph = await buildTextToImageGraph(
-          path, request.prompt, STORY_COVER_DESKTOP_RESOLUTION, seed,
-        )
-        if (abort.signal.aborted || epochRef.current !== startEpoch) return
-        await validateCheckpoint(desktopGraph, abort.signal)
-        const desktop = await runGraph(desktopGraph)
-        if (desktop[0]) {
-          item = { ...item, desktopImage: desktop[0] }
-          setCandidates((prev) => prev.map((entry) => entry.id === item.id ? item : entry))
-          setCover(item)
-          void cacheImages([desktop[0]])
-        }
-      } catch (cause) {
-        if (!abort.signal.aborted) {
-          setError(`电脑版封面生成失败，已先用手机版：${toMessage(cause)}`)
-        }
-      }
-      setProgress({ done: 2, total: 2 })
+      updateJob({ mobileItem: item, done: 1, step: 0, stepMax: 0, promptId: undefined })
+      await runDesktop(jobRef.current!, abort.signal)
     } catch (cause) {
-      if (!abort.signal.aborted) setError(toMessage(cause))
-    } finally {
-      if (abortRef.current === abort) {
-        abortRef.current = null
-        activePromptId.current = ''
-        setBusy(false)
-        setPhase('idle')
-        setProgress(null)
-      }
+      if (!abort.signal.aborted) { setError(toMessage(cause)); finish() }
     }
-  }, [busy, t2i])
+  }, [busy, finish, persistJob, runDesktop, updateJob, t2i])
 
   return { cover, candidates, busy, phase, progress, error, generate, stop, select, setError }
 }

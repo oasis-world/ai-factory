@@ -162,7 +162,10 @@ export default function Home() {
 
       {tab === 'voice' && <VoiceStudio />}
 
-      {tab === 'story' && <StoryStudio onGoVoiceStudio={() => setTab('voice')} />}
+      {/* Keep Story Studio mounted so background narration jobs survive tab switches. */}
+      <div hidden={tab !== 'story'}>
+        <StoryStudio onGoVoiceStudio={() => setTab('voice')} />
+      </div>
 
       {novelComic && (
         <NovelReader comic={novelComic} ai={fillinAi} onClose={() => setNovelComicId(null)} />

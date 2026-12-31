@@ -68,6 +68,13 @@ export interface StoryVideoClip {
   durationMs: number
 }
 
+/** The three long-form engine controls captured on each generated narration. */
+export interface StoryNarrationOptions {
+  engineLabel?: string
+  chunkLabel?: string
+  speedLabel?: string
+}
+
 export interface StoryAudioClip {
   id: string
   ref: ComicAudioRef
@@ -80,6 +87,12 @@ export interface StoryAudioClip {
   originalText?: string
   /** Compact codec label when the raw WAV was transcoded. */
   audioFormat?: string
+  /** Effective listening pace in spoken characters per second. */
+  pace?: number
+  /** Selected long-form engine / chunk size / tempo for this take. */
+  narrationOptions?: StoryNarrationOptions
+  /** User's 1–5 score for this take. */
+  rating?: number
   createdAt: number
   durationMs: number
 }
@@ -92,6 +105,8 @@ export interface StoryAudioVersion {
   text: string
   voiceLabel: string
   audioFormat?: string
+  narrationOptions?: StoryNarrationOptions
+  rating?: number
 }
 
 export interface StoryFinalClip {

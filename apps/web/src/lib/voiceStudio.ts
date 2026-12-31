@@ -44,6 +44,11 @@ export interface StudioVoice {
   referenceRef?: ComicAudioRef
   /** Transcript of the reference clip, when provided in Voice Studio. */
   referenceText?: string
+  /** Approved article-prose anchor ("定妆音") reused as the fixed reference for long narration. */
+  anchorRef?: ComicAudioRef
+  anchorText?: string
+  anchorEngine?: string
+  anchorCreatedAt?: number
   audio: ComicAudioRef
   /** Seed used when this voice was created; reused for consistent narration. */
   seed?: number
@@ -78,7 +83,7 @@ const MODE_ORDER: Record<VoiceMode, number> = { design: 0, clone: 1, preset: 2 }
 const ENGINE_ORDER: Record<VoiceMode, string[]> = {
   design: ['qwen3', 'voxcpm2', 'custom'],
   clone: ['qwen3', 'voxcpm2', 'custom'],
-  preset: ['qwen3', 'caramel2', 'kokoro'],
+  preset: ['qwen3'],
 }
 
 export function modeLabel(mode: VoiceMode): string {

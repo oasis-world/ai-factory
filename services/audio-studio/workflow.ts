@@ -19,7 +19,8 @@ const WIDGET_NAMES: Record<string, string[]> = {
     'model', 'text', 'seed', 'control_after_generate', 'steps', 'cfg',
     'temperature', 'unload_after', 'ref_text', 'instruct', 'voice', 'language', 'custom_model',
   ],
-  AIFactoryCaramel2: ['text', 'voice', 'tone', 'seed', 'steps', 'best_of', 'unload_after'],
+  LTX2MLXModelLoader: ['model_dir', 'pipeline_type', 'low_ram', 'custom_model_dir'],
+  LTX2MLXGenerate: ['prompt', 'height', 'width', 'num_frames', 'seed', 'control_after_generate', 'cfg_scale', 'frame_rate', 'filename_prefix', 'seconds'],
 }
 
 export function isApiGraph(raw: unknown): raw is ApiGraph {
@@ -55,21 +56,23 @@ export function convertWorkflow(raw: unknown): ApiGraph {
       for (const [name, value] of Object.entries(node.widgets_values_named)) {
         if (!(name in inputs)) inputs[name] = value
       }
-    } else {
-      const names = declared.flatMap((i) => i.widget?.name ? [i.widget.name] : [])
-      const use = names.length >= (node.widgets_values?.length ?? 0)
-        ? names : (WIDGET_NAMES[node.type] ?? names)
-      ;(node.widgets_values ?? []).forEach((value, index) => {
-        const name = use[index]
-        if (name && !(name in inputs)) inputs[name] = value
-      })
     }
+    const widgetDeclared = (node.inputs ?? []).flatMap((input) => input.widget?.name ? [input.widget.name] : [])
+    const use = widgetDeclared.length >= (node.widgets_values?.length ?? 0)
+      ? widgetDeclared : (WIDGET_NAMES[node.type] ?? widgetDeclared)
+    ;(node.widgets_values ?? []).forEach((value, index) => {
+      const name = use[index]
+      if (!name) return
+      if (!(name in inputs) || (inputs[name] === '' && typeof value === 'string' && value !== '')) {
+        inputs[name] = value
+      }
+    })
     graph[id] = { class_type: node.type, inputs }
   }
   return graph
 }
 
-const TTS_NODE = /tts|qwen.*tts|voxcpm|mlxvoiceclone|caramel2/i
+const TTS_NODE = /tts|qwen.*tts|voxcpm|mlxvoiceclone/i
 
 export interface TextSlot { nodeId: string; inputName: string }
 

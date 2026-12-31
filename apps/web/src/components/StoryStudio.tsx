@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { deleteCloudStoryBook } from '../lib/cloudStoryBooks'
+import { clearArticleJobs } from '../lib/storyActivity'
 import { useComicProvider } from '../lib/useComicProvider'
 import { StoryCardFocusContext } from '../lib/storyCardFocus'
 import { useStoryCardFocusMode } from '../lib/useStoryCardFocusMode'
@@ -55,14 +56,20 @@ export function StoryStudio({ onGoVoiceStudio }: { onGoVoiceStudio?: () => void 
   ], [hasRecent, hasPage, mode, hasCover])
   const focus = useStoryCardFocusMode(visibleIds)
 
+  const allowAutoOpenRef = useRef(true)
   useEffect(() => {
     const refresh = () => {
       const next = loadStoryProjects()
       setProjects(next)
       setSaveError('')
       const active = loadActiveStoryId()
+      // Only the initial IndexedDB hydration may reopen the saved active story;
+      // later updates (e.g. creating a draft while extracting) must not remount
+      // the workspace the user is currently editing.
+      const allowAutoOpen = allowAutoOpenRef.current
+      allowAutoOpenRef.current = false
       setSession((prev) => {
-        if (prev.record || prev.key > 0 || !active) return prev
+        if (!allowAutoOpen || prev.record || prev.key > 0 || !active) return prev
         const record = next.find((item) => item.id === active)
         return record ? { key: prev.key + 1, record, autoFocusUrl: false } : prev
       })
@@ -107,6 +114,7 @@ export function StoryStudio({ onGoVoiceStudio }: { onGoVoiceStudio?: () => void 
 
   const deleteProject = (id: string) => {
     void deleteCloudStoryBook(id)
+    clearArticleJobs(id)
     const next = loadStoryProjects().filter((item) => item.id !== id)
     saveStoryProjects(next)
     setProjects(next)

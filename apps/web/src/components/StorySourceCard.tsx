@@ -97,9 +97,9 @@ export function StorySourceCard({
             )}
           </div>
           {source.error && <p className="story-error" role="alert">{source.error}</p>}
-          {loading && <StoryFetching label="正在读取网页并提取图片与正文…" />}
         </>
       )}
+      {loading && <StoryFetching label="正在读取网页并提取图片与正文…" />}
 
       {!page && !loading && (
         <div className="story-empty">

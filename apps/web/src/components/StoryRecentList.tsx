@@ -2,6 +2,9 @@ import { useEffect, useState, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { StoryCard } from './StoryCard'
+import { StorySpinner } from './StoryLoader'
+import { storyActivityOf } from '../lib/storyActivity'
+import { STORY_JOBS_UPDATED_EVENT } from '../lib/storyStageJobs'
 import type { StoryProjectRecord } from '../lib/storyStore'
 
 interface Props {
@@ -41,6 +44,13 @@ function formatWhen(timestamp: number): string {
 /** Locally saved analyzed pages; click one to resume editing. */
 export function StoryRecentList({ projects, activeId, onOpen, onDelete, onNew }: Props) {
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
+  const [, setJobVersion] = useState(0)
+
+  useEffect(() => {
+    const bump = () => setJobVersion((value) => value + 1)
+    window.addEventListener(STORY_JOBS_UPDATED_EVENT, bump)
+    return () => window.removeEventListener(STORY_JOBS_UPDATED_EVENT, bump)
+  }, [])
 
   useEffect(() => {
     if (!confirm) return
@@ -95,6 +105,7 @@ export function StoryRecentList({ projects, activeId, onOpen, onDelete, onNew }:
             const title = item.analysis.title || item.page.title
             const active = item.id === activeId
             const confirming = confirm?.id === item.id
+            const activity = storyActivityOf(item.id)
             return (
               <div key={item.id} className={`story-recent-item${active ? ' is-active' : ''}`}>
                 <button
@@ -112,6 +123,12 @@ export function StoryRecentList({ projects, activeId, onOpen, onDelete, onNew }:
                     {item.finalClip && <span className="story-recent-tag">已成片</span>}
                   </span>
                 </button>
+                {activity && (
+                  <span className="story-recent-status" title={activity.label}>
+                    <StorySpinner size={11} />
+                    <span>进行中 · {activity.label}{activity.count > 1 ? ` 等${activity.count}项` : ''}</span>
+                  </span>
+                )}
                 <div className="story-recent-del-wrap">
                   <button
                     type="button"

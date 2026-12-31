@@ -12,7 +12,7 @@ import { randomizeSeeds } from './comfyWorkflowLibrary'
 import { convertWorkflow } from './workflowConvert'
 import type { VoiceMode } from './voiceStudio'
 import type { StudioEngine } from './voiceStudioEngines'
-import { applyCaramelParams, applyEngineOverrides } from './voiceStudioEngineParams'
+import { applyEngineOverrides } from './voiceStudioEngineParams'
 import type { VoiceLanguage } from './voiceLanguages'
 import { speakerAccentHint, withLanguageHint } from './voiceLanguages'
 
@@ -54,6 +54,15 @@ function write(graph: ComfyApiGraph, slot: VoiceInputRef | null, value: string):
   return true
 }
 
+/** Qwen3-TTS Base reference cloning rejects any `instruct` input. */
+function isQwenClone(graph: ComfyApiGraph, engine?: StudioEngine): boolean {
+  if (engine === 'qwen3') return true
+  const info = Object.values(graph)
+    .map((node) => `${node.class_type} ${String(node.inputs?.model ?? '')} ${String(node.inputs?.custom_model ?? '')}`)
+    .join(' ').toLowerCase()
+  return /qwen3/.test(info) && /ref_audio|voiceclone|loadaudio/.test(info)
+}
+
 /** Load a saved TTS workflow and inject this run's voice parameters. */
 export async function buildStudioGraph(request: StudioRunRequest): Promise<ComfyApiGraph> {
   const converted = convertWorkflow(await loadWorkflow(request.workflowPath))
@@ -63,12 +72,6 @@ export async function buildStudioGraph(request: StudioRunRequest): Promise<Comfy
     throw new Error('这个工作流找不到文本输入，无法合成试听台词。')
   }
   graph[textSlot.nodeId].inputs[textSlot.inputName] = request.text.trim()
-
-  if (request.engine === 'caramel2') {
-    applyCaramelParams(graph, request)
-    randomizeSeeds(graph)
-    return graph
-  }
 
   if (request.mode === 'design') {
     const description = request.description.trim()
@@ -96,9 +99,23 @@ export async function buildStudioGraph(request: StudioRunRequest): Promise<Comfy
       throw new Error('找不到参考音频输入，无法写入参考音频。')
     }
     const textSlotRef = findStringSlot(graph, ['reference_text', 'prompt_text', 'ref_text'])
+    const cloneStyle = request.description.trim()
+    const qwenClone = isQwenClone(graph, request.engine)
+    if (qwenClone && !request.referenceText.trim()) {
+      throw new Error('Qwen3-TTS 克隆需要填写「参考音频文字」（音频里说的原话），否则无法复制原音色和语种。')
+    }
     write(graph, textSlotRef, request.referenceText)
-    const styleSlot = findStringSlot(graph, ['voice_description', 'instruct'])
-    write(graph, styleSlot, withLanguageHint(request.description, request.language))
+    if (qwenClone) {
+      // The MLX node turns '' into None; any non-empty instruct raises ValueError.
+      for (const node of Object.values(graph)) {
+        if (TTS_NODE.test(node.class_type) && typeof node.inputs?.instruct === 'string') {
+          node.inputs.instruct = ''
+        }
+      }
+    } else if (cloneStyle) {
+      const styleSlot = findStringSlot(graph, ['voice_description', 'instruct'])
+      write(graph, styleSlot, withLanguageHint(cloneStyle, request.language))
+    }
   }
 
   if (request.engine) applyEngineOverrides(graph, request, request.engine)

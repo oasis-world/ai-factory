@@ -17,12 +17,13 @@ interface Props {
   activeId: string
   onSelectVersion: (id: string) => void
   onDeleteVersion?: (id: string) => void
+  onRateVersion?: (id: string, rating: number | undefined) => void
   cover?: ComfyOutputImage | null
 }
 
 /** Distraction-free storybook: blurred cover ambience + language versions + rising text. */
 export function StoryScrollReader({
-  title, versions, activeId, onSelectVersion, onDeleteVersion, cover,
+  title, versions, activeId, onSelectVersion, onDeleteVersion, onRateVersion, cover,
 }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const confirm = useConfirmPopover()
@@ -57,6 +58,7 @@ export function StoryScrollReader({
                   onClick={() => onSelectVersion(version.id)}
                 >
                   {versionVoiceName(version)}
+                  {version.rating ? <b className="story-reader-lang-rate">★{version.rating}</b> : null}
                 </button>
                 {onDeleteVersion && (
                   <button
@@ -78,6 +80,38 @@ export function StoryScrollReader({
           朗读 · {active.voiceLabel}
           {active.audioFormat ? ` · ${active.audioFormat}` : ''}
         </small>
+        {active.narrationOptions && (
+          <div className="story-reader-options" aria-label="这条配音的参数">
+            {active.narrationOptions.engineLabel && (
+              <span>长文工程引擎：{active.narrationOptions.engineLabel}</span>
+            )}
+            {active.narrationOptions.chunkLabel && (
+              <span>每段字数：{active.narrationOptions.chunkLabel}</span>
+            )}
+            {active.narrationOptions.speedLabel && (
+              <span>朗读节奏：{active.narrationOptions.speedLabel}</span>
+            )}
+          </div>
+        )}
+        {onRateVersion && (
+          <div className="story-reader-rating" role="group" aria-label="给这条配音打分">
+            <span>打分</span>
+            {[1, 2, 3, 4, 5].map((score) => (
+              <button
+                type="button"
+                key={score}
+                className={`story-reader-star${(active.rating ?? 0) >= score ? ' is-on' : ''}`}
+                aria-label={`打 ${score} 分`}
+                aria-pressed={(active.rating ?? 0) === score}
+                title={active.rating === score ? '点击取消打分' : `打 ${score} 分`}
+                onClick={() => onRateVersion(active.id, active.rating === score ? undefined : score)}
+              >
+                ★
+              </button>
+            ))}
+            <em>{active.rating ? `${active.rating} / 5` : '未打分'}</em>
+          </div>
+        )}
       </header>
 
       <RisingNarration
